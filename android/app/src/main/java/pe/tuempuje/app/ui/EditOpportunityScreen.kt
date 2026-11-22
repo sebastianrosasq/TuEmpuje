@@ -37,6 +37,10 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
     var noExperience by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.noExperienceRequired) }
     var workMode by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.workMode) }
     var includeBusiness by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.publicBusinessName.isNotBlank()) }
+    val initialDeadline = remember(opportunity.id, opportunity.applicationDeadlineSeconds) { opportunity.applicationDeadlineSeconds?.let(::deadlinePickerMillis) }
+    var deadline by rememberSaveable(opportunity.id) { mutableStateOf(initialDeadline) }
+    var showDeadlinePicker by remember { mutableStateOf(false) }
+    val todayMillis = todayInPeruMillis()
     val initialPay = remember(opportunity.id) { Regex("^S/\\s*([0-9]+(?:[.,][0-9]{1,2})?)\\s*·\\s*(Por hora|Por día|Por tarea|Por mes)$").matchEntire(opportunity.pay) }
     val initialAmount = initialPay?.groupValues?.get(1).orEmpty()
     val initialUnit = initialPay?.groupValues?.get(2) ?: "Por tarea"
@@ -48,10 +52,10 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
     var discard by remember { mutableStateOf(false) }
     val payment = paymentForEdit(opportunity.pay, amount, unit, initialPay != null, initialUnit)
     val valid = title.trim().length in 3..120 && description.trim().length in 10..3000 && location.trim().length in 2..120 &&
-        requirements.trim().length in 2..1500 && schedule.trim().length in 2..120 && vacancies.toIntOrNull() in 1..99 && payment != null && (!includeBusiness || model.profileOrganization.trim().length >= 2)
+        requirements.trim().length in 2..1500 && schedule.trim().length in 2..120 && vacancies.toIntOrNull() in 1..99 && payment != null && (!includeBusiness || model.profileOrganization.trim().length >= 2) && (deadline == initialDeadline || deadline == null || deadline!! >= todayMillis)
     val changed = title != opportunity.title || description != opportunity.description || location != opportunity.location ||
         schedule != opportunity.duration || requirements != opportunity.requirements || vacancies != opportunity.vacancies.toString() ||
-        category != opportunity.category || amount != initialAmount || unit != initialUnit || noExperience != opportunity.noExperienceRequired || workMode != opportunity.workMode || includeBusiness != opportunity.publicBusinessName.isNotBlank()
+        category != opportunity.category || amount != initialAmount || unit != initialUnit || noExperience != opportunity.noExperienceRequired || workMode != opportunity.workMode || includeBusiness != opportunity.publicBusinessName.isNotBlank() || deadline != initialDeadline
     val leave = { if (!model.busy) { if (changed) discard = true else onBack() } }
     BackHandler { leave() }
     if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text("¿Descartar los cambios?") },
@@ -63,8 +67,15 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
             model.error?.let { AppNotice(it, isError = true) }
         } },
         confirmButton = { TextButton(enabled = !model.busy, onClick = {
-            model.editOpportunity(opportunity.id, title, description, location, payment.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience, workMode, includeBusiness) { confirm = false; onBack() }
+            model.editOpportunity(opportunity.id, title, description, location, payment.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience, workMode, includeBusiness, deadline?.let(::deadlineEndMillis), deadline != initialDeadline) { confirm = false; onBack() }
         }) { Text("Guardar") } }, dismissButton = { TextButton(enabled = !model.busy, onClick = { confirm = false }) { Text("Revisar") } })
+    if (showDeadlinePicker) {
+        val selectable = remember(todayMillis) { object : SelectableDates { override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= todayMillis } }
+        val picker = rememberDatePickerState(initialSelectedDateMillis = deadline?.takeIf { it >= todayMillis }, selectableDates = selectable)
+        DatePickerDialog(onDismissRequest = { showDeadlinePicker = false }, confirmButton = { TextButton(enabled = picker.selectedDateMillis != null, onClick = { deadline = picker.selectedDateMillis; showDeadlinePicker = false }) { Text("Usar fecha") } }, dismissButton = { TextButton(onClick = { showDeadlinePicker = false }) { Text("Cancelar") } }) {
+            DatePicker(state = picker, title = { Text("Último día para postular", modifier = Modifier.padding(start = 24.dp, top = 16.dp)) })
+        }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         TextButton(enabled = !model.busy, onClick = leave) { Text("Volver") }
         Text("Editar publicación", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
@@ -103,6 +114,9 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
         }
         OutlinedTextField(location, { location = it.take(120) }, label = { Text("Lugar o modalidad") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(schedule, { schedule = it.take(120) }, label = { Text("Fecha y duración") }, modifier = Modifier.fillMaxWidth())
+        Text("Cierre de postulaciones", style = MaterialTheme.typography.titleMedium)
+        OutlinedButton(onClick = { showDeadlinePicker = true }, modifier = Modifier.fillMaxWidth()) { Text(deadline?.let { "Hasta el ${displayWorkDate(it)}" } ?: "Elegir último día · opcional") }
+        if (deadline != null) TextButton(onClick = { deadline = null }) { Text("Quitar fecha límite") }
         if (initialPay == null) Text("Pago actual: " + opportunity.pay + ". Se conservará si dejas el monto vacío", style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(9) }, label = { Text("Monto") }, prefix = { Text("S/ ") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {

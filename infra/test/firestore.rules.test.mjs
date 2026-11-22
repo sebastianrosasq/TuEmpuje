@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import {
-  Bytes, collection, collectionGroup, deleteDoc, deleteField, doc, getDoc, getDocs, limit, query, runTransaction, serverTimestamp, setDoc, updateDoc, where, writeBatch,
+  Bytes, Timestamp, collection, collectionGroup, deleteDoc, deleteField, doc, getDoc, getDocs, limit, query, runTransaction, serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 
 const projectId = 'demo-tuempuje';
@@ -49,6 +49,19 @@ beforeEach(async () => {
 
 after(async () => {
   if (env) await env.cleanup();
+});
+
+test('la fecha límite impide postulaciones posteriores y puede renovarse', async () => {
+  const owner = user('cliente'); const candidate = user('candidato');
+  const job = doc(owner, 'opportunities', 'con-fecha');
+  const future = Timestamp.fromMillis(Date.now() + 86400000);
+  const past = Timestamp.fromMillis(Date.now() - 86400000);
+  await assertFails(setDoc(job, { ...opportunity('cliente'), applicationDeadline: past }));
+  await assertSucceeds(setDoc(job, { ...opportunity('cliente'), applicationDeadline: future }));
+  await env.withSecurityRulesDisabled(async context => updateDoc(doc(context.firestore(), 'opportunities', 'con-fecha'), { applicationDeadline: past }));
+  await assertFails(setDoc(doc(candidate, 'opportunities', 'con-fecha', 'applications', 'candidato'), application('candidato')));
+  await assertSucceeds(updateDoc(job, { applicationDeadline: future, updatedAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(candidate, 'opportunities', 'con-fecha', 'applications', 'candidato'), application('candidato')));
 });
 
 test('la bitácora es privada y solo la persona titular modifica experiencias válidas', async () => {

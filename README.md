@@ -85,6 +85,8 @@ Las cuentas personales publican como particulares y las empresas usan los datos 
 
 Las oportunidades nuevas indican si el trabajo es presencial, híbrido o remoto, las publicaciones anteriores mantienen su información sin asignarles una modalidad que no declararon
 
+Al publicar o editar se puede indicar el último día para recibir postulaciones, expresado en hora de Perú. Las reglas impiden nuevas postulaciones una vez vencido ese plazo y quien publica puede renovarlo o quitarlo mientras la oportunidad admita edición, las oportunidades anteriores sin fecha límite no se modifican automáticamente
+
 Las personas pueden completar sus habilidades y disponibilidad antes de postular, retirar una candidatura, editar o retirar una publicación sin seleccionados y consultar el historial
 
 Las nuevas publicaciones indican si requieren experiencia previa, la búsqueda permite filtrar las oportunidades que no la requieren y el formulario ofrece plantillas editables

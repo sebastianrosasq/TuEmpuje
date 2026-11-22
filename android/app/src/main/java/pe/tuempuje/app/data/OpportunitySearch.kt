@@ -21,7 +21,7 @@ internal fun searchOpportunities(
             (filters.mode == "Remoto" && item.workMode == null && item.location.contains("remoto", ignoreCase = true))
         item.status == "published" && (filters.category == "Todas" || item.category == filters.category) &&
             (location.isBlank() || item.location.contains(location, ignoreCase = true)) && matchesMode &&
-            (!filters.availableOnly || item.selectedCount < item.vacancies) &&
+            (!filters.availableOnly || (item.selectedCount < item.vacancies && (item.applicationDeadlineSeconds == null || item.applicationDeadlineSeconds > nowSeconds))) &&
             (!filters.noExperienceOnly || item.noExperienceRequired == true) &&
             (filters.recentDays == 0 || (item.createdAtSeconds > 0 && item.createdAtSeconds >= nowSeconds - filters.recentDays * 86400L)) &&
             (query.isBlank() || listOf(item.title, item.organization, item.publicBusinessName, item.publicBusinessSector, item.category, item.location)

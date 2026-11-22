@@ -149,7 +149,7 @@ fun SettingsScreen(preferences: AppPreferences, onTerms: () -> Unit = {}, onBack
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Experiencia", style = MaterialTheme.typography.titleLarge)
-                PreferenceSwitch("Fondo animado", "Formas verdes en movimiento detrás de la aplicación", preferences.animatedBackground, preferences::updateAnimatedBackground)
+                PreferenceSwitch("Fondo animado", "Ondas en movimiento con los colores de tu estilo", preferences.animatedBackground, preferences::updateAnimatedBackground)
                 if (preferences.animatedBackground && preferences.reduceMotion) Text("El fondo queda estático porque está activada la opción Reducir movimiento", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 HorizontalDivider()
                 PreferenceSwitch("Mostrar a Empu", "Mostrar la mascota en la interfaz", preferences.showMascot, preferences::updateShowMascot)

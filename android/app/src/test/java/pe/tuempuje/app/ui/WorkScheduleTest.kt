@@ -14,6 +14,11 @@ class WorkScheduleTest {
         assertFalse(scheduledDatePassed("Fecha por coordinar", today))
         assertFalse(scheduledDatePassed("99/99/2026", today))
     }
+
+    @Test fun deadlinePickerRoundTripsTheSelectedDay() {
+        val day = dateAsUtcMillis(LocalDate.of(2026, 11, 22))
+        assertEquals(day, deadlinePickerMillis(deadlineEndMillis(day) / 1000))
+    }
     @Test fun includesDateAndPreservesDuration() {
         val date = dateAsUtcMillis(LocalDate.of(2026, 11, 15))
         assertEquals("15/11/2026 · 4 horas", workSchedule(date, " 4 horas "))

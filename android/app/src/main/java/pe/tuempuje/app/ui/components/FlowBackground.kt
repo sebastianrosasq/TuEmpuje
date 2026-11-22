@@ -1,7 +1,7 @@
 package pe.tuempuje.app.ui.components
 
 import android.animation.ValueAnimator
-import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
@@ -28,10 +29,10 @@ fun FlowBackground() {
     if (preferences?.animatedBackground != true) return
     val moving = preferences.reduceMotion.not() && ValueAnimator.areAnimatorsEnabled()
     val phase = if (moving) rememberInfiniteTransition(label = "fondo").animateFloat(
-        initialValue = -1f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(4200), RepeatMode.Reverse), label = "flujo",
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(14000, easing = LinearEasing)), label = "flujo",
     ) else rememberUpdatedState(0f)
-    val accent = Color(0xFF20B3A0)
+    val accent = MaterialTheme.colorScheme.primary
     val light = MaterialTheme.colorScheme.background.luminance() > .5f
     Box(Modifier.fillMaxSize().drawWithCache {
         val radius = size.width * .75f
@@ -39,28 +40,53 @@ fun FlowBackground() {
         val second = Offset(size.width * .05f, size.height * .73f)
         val glow1 = Brush.radialGradient(listOf(accent.copy(alpha = if (light) .08f else .30f), Color.Transparent), center = first, radius = radius)
         val glow2 = Brush.radialGradient(listOf(accent.copy(alpha = if (light) .05f else .22f), Color.Transparent), center = second, radius = radius)
-        val wave = Path().apply {
-            moveTo(-size.width * .25f, size.height * .72f)
-            cubicTo(size.width * .2f, size.height * .48f, size.width * .65f, size.height * .86f, size.width * 1.25f, size.height * .52f)
+        val period = size.height * 1.6f
+        val beamOne = Path().apply {
+            moveTo(-size.width * .24f, size.height * .30f)
+            cubicTo(size.width * .18f, size.height * .42f, size.width * .52f, size.height * .12f, size.width * 1.18f, size.height * .03f)
+        }
+        val beamTwo = Path().apply {
+            moveTo(-size.width * .15f, size.height * .91f)
+            cubicTo(size.width * .20f, size.height * .60f, size.width * .58f, size.height * .98f, size.width * 1.18f, size.height * .64f)
+        }
+        val beamThree = Path().apply {
+            moveTo(-size.width * .20f, size.height * 1.31f)
+            cubicTo(size.width * .25f, size.height * 1.08f, size.width * .68f, size.height * 1.46f, size.width * 1.15f, size.height * 1.19f)
         }
         val ribbon = Path().apply {
-            moveTo(-size.width * .35f, size.height * .25f)
-            cubicTo(size.width * .12f, size.height * .1f, size.width * .45f, size.height * .48f, size.width * 1.35f, size.height * .20f)
-            lineTo(size.width * 1.35f, size.height * .28f)
-            cubicTo(size.width * .48f, size.height * .58f, size.width * .08f, size.height * .20f, -size.width * .35f, size.height * .34f)
+            moveTo(-size.width * .28f, size.height * .29f)
+            cubicTo(size.width * .18f, size.height * .41f, size.width * .52f, size.height * .10f, size.width * 1.18f, size.height * .03f)
+            lineTo(size.width * 1.18f, size.height * .13f)
+            cubicTo(size.width * .62f, size.height * .20f, size.width * .18f, size.height * .53f, -size.width * .28f, size.height * .40f)
             close()
         }
+        val facet = Path().apply {
+            moveTo(size.width * .48f, size.height * .78f)
+            quadraticTo(size.width * .82f, size.height * .62f, size.width * 1.1f, size.height * .61f)
+            lineTo(size.width * 1.1f, size.height * .77f)
+            quadraticTo(size.width * .78f, size.height * .79f, size.width * .48f, size.height * .78f)
+            close()
+        }
+        val ribbonTint = Brush.horizontalGradient(listOf(Color.Transparent, accent.copy(alpha = if (light) .04f else .15f), Color.Transparent), startX = 0f, endX = size.width)
+        val lightTrail = Brush.horizontalGradient(listOf(Color.Transparent, accent.copy(alpha = if (light) .14f else .63f), Color.Transparent), startX = 0f, endX = size.width)
+        val diffuse = Brush.horizontalGradient(listOf(Color.Transparent, accent.copy(alpha = if (light) .025f else .08f), Color.Transparent), startX = 0f, endX = size.width)
+        val beams = listOf(beamOne, beamTwo, beamThree)
+        val haloStroke = Stroke(width = 22.dp.toPx(), cap = StrokeCap.Round)
+        val lineStroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
         onDrawBehind {
-            val x = phase.value
-            drawContext.transform.translate(size.width * x * .24f, 0f)
             drawCircle(brush = glow1, radius = radius, center = first)
-            drawContext.transform.translate(-size.width * x * .40f, 0f)
             drawCircle(brush = glow2, radius = radius, center = second)
-            drawContext.transform.translate(size.width * x * .16f, 0f)
-            drawContext.transform.translate(size.width * x * .12f, size.height * x * .09f)
-            drawPath(ribbon, color = accent.copy(alpha = if (light) .055f else .15f))
-            drawPath(wave, color = accent.copy(alpha = if (light) .13f else .36f), style = Stroke(width = 2.5.dp.toPx()))
-            drawContext.transform.translate(-size.width * x * .12f, -size.height * x * .09f)
+            for (tile in -1..1) {
+                val offset = (tile + phase.value) * period
+                drawContext.transform.translate(0f, offset)
+                drawPath(ribbon, brush = ribbonTint)
+                drawPath(facet, brush = ribbonTint)
+                beams.forEach { beam ->
+                    drawPath(beam, brush = diffuse, style = haloStroke)
+                    drawPath(beam, brush = lightTrail, style = lineStroke)
+                }
+                drawContext.transform.translate(0f, -offset)
+            }
         }
     })
 }

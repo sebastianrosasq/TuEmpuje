@@ -14,6 +14,8 @@ import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Source
+import com.google.firebase.Timestamp
+import java.util.Date
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
@@ -41,6 +43,7 @@ data class Opportunity(
     val publicBusinessName: String = "",
     val publicBusinessSector: String = "",
     val publicBusinessDescription: String = "",
+    val applicationDeadlineSeconds: Long? = null,
 )
 
 data class Candidate(val id: String, val name: String, val status: String, val skills: String = "", val experience: String = "", val availability: String = "", val district: String = "", val education: String = "", val portfolio: String = "", val confirmed: Boolean = false)
@@ -253,6 +256,7 @@ class OpportunityViewModel(private val services: FirebaseServices?) : ViewModel(
             publicBusinessName = doc.getString("publicBusinessName").orEmpty(),
             publicBusinessSector = doc.getString("publicBusinessSector").orEmpty(),
             publicBusinessDescription = doc.getString("publicBusinessDescription").orEmpty(),
+            applicationDeadlineSeconds = doc.getTimestamp("applicationDeadline")?.seconds,
         ) to (doc.getTimestamp("createdAt")?.seconds ?: 0L)
     }
 
@@ -298,7 +302,7 @@ class OpportunityViewModel(private val services: FirebaseServices?) : ViewModel(
 
     fun clearError() { error = null }
 
-    fun publish(title: String, description: String, location: String, pay: String, duration: String, requirements: String, vacancies: Int, category: String, noExperienceRequired: Boolean, workMode: String, includeBusiness: Boolean, onSuccess: () -> Unit) {
+    fun publish(title: String, description: String, location: String, pay: String, duration: String, requirements: String, vacancies: Int, category: String, noExperienceRequired: Boolean, workMode: String, includeBusiness: Boolean, applicationDeadlineMillis: Long?, onSuccess: () -> Unit) {
         if (profileAccountType !in listOf("person", "company")) { error = "Selecciona el tipo de cuenta antes de publicar"; return }
         val uid = userId ?: run { error = "Inicia sesión para publicar"; return }
         val db = services?.firestore ?: return
@@ -320,7 +324,7 @@ class OpportunityViewModel(private val services: FirebaseServices?) : ViewModel(
                 "description" to description.trim(), "location" to location.trim(), "pay" to pay.trim(),
                 "duration" to duration.trim(), "requirements" to requirements.trim(), "category" to category, "noExperienceRequired" to noExperienceRequired, "workMode" to workMode,
                 "vacancies" to vacancies, "selectedCount" to 0, "status" to "published", "createdAt" to FieldValue.serverTimestamp(),
-            ) + business).await()
+            ) + business + (applicationDeadlineMillis?.let { mapOf("applicationDeadline" to Timestamp(Date(it))) } ?: emptyMap())).await()
             onSuccess()
         }
     }
@@ -330,6 +334,7 @@ class OpportunityViewModel(private val services: FirebaseServices?) : ViewModel(
         val uid = userId ?: run { error = "Inicia sesión para postular"; return }
         val db = services?.firestore ?: return
         val opportunity = find(id) ?: run { error = "La oportunidad ya no está disponible"; return }
+        if (opportunity.applicationDeadlineSeconds?.let { it <= System.currentTimeMillis() / 1000 } == true) { error = "El plazo para postular terminó"; return }
         if (opportunity.own || (id in applications && applications[id] !in setOf("withdrawn", "cancelled"))) return
         if (!profileReady) { error = "Completa tus habilidades y disponibilidad en tu perfil antes de postular"; return }
         if (cv != null && (cv.size !in 5..700_000 || !cv.take(5).toByteArray().contentEquals("%PDF-".toByteArray()))) { error = "Selecciona un PDF válido de hasta 700 kB"; return }
@@ -498,7 +503,7 @@ class OpportunityViewModel(private val services: FirebaseServices?) : ViewModel(
     }
 
     fun editOpportunity(id: String, title: String, description: String, location: String, pay: String, duration: String,
-        requirements: String, vacancies: Int, category: String, noExperienceRequired: Boolean?, workMode: String?, includeBusiness: Boolean, onSuccess: () -> Unit) {
+        requirements: String, vacancies: Int, category: String, noExperienceRequired: Boolean?, workMode: String?, includeBusiness: Boolean, applicationDeadlineMillis: Long?, deadlineChanged: Boolean, onSuccess: () -> Unit) {
         val db = services?.firestore ?: return
         if (find(id)?.own != true) return
         operation("No se confirmó el cambio, revisa la publicación antes de reintentar") {
@@ -511,7 +516,8 @@ class OpportunityViewModel(private val services: FirebaseServices?) : ViewModel(
                 "duration" to duration.trim(), "requirements" to requirements.trim(), "vacancies" to vacancies,
                 "category" to category, "updatedAt" to FieldValue.serverTimestamp(),
             ) + (if (noExperienceRequired != null) mapOf("noExperienceRequired" to noExperienceRequired) else emptyMap()) +
-                (if (workMode != null) mapOf("workMode" to workMode) else emptyMap()) + business).await()
+                (if (workMode != null) mapOf("workMode" to workMode) else emptyMap()) + business +
+                (if (deadlineChanged) mapOf("applicationDeadline" to (applicationDeadlineMillis?.let { Timestamp(Date(it)) } ?: FieldValue.delete())) else emptyMap())).await()
             onSuccess()
         }
     }

@@ -4,6 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class OpportunitySearchTest {
+    @Test fun `vacantes disponibles excluye plazos vencidos`() {
+        val items = listOf(job("vigente").copy(applicationDeadlineSeconds = 1_000_100), job("vencida").copy(applicationDeadlineSeconds = 999_900), job("sin fecha"))
+        assertEquals(listOf("vigente", "sin fecha"), searchOpportunities(items, OpportunityFilters(availableOnly = true), emptySet(), 1_000_000).map { it.id })
+    }
     private fun job(id: String, category: String = "Diseño", location: String = "Arequipa", mode: String? = null,
         noExperience: Boolean? = null, created: Long = 900_000, selected: Int = 0, status: String = "published",
         business: String = "") = Opportunity(

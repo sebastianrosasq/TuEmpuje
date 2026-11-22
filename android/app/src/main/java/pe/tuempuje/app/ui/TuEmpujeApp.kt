@@ -128,6 +128,7 @@ import java.io.File
 import java.time.LocalDate
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -633,7 +634,8 @@ private fun OpportunityCard(opportunity: Opportunity, status: String? = null, mo
                     Text(opportunity.pay, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                     Text(opportunity.duration, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     val remaining = (opportunity.vacancies - opportunity.selectedCount).coerceAtLeast(0)
-                    Text(when { opportunity.status == "closed" -> "Convocatoria cerrada"; opportunity.status != "published" -> "Publicación retirada"; !availabilityConfirmed -> "Vacantes por confirmar"; remaining == 0 -> "Sin vacantes disponibles"; remaining == 1 -> "1 vacante disponible"; else -> "$remaining vacantes disponibles" }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    val deadlinePassed = opportunity.applicationDeadlineSeconds?.let { it <= Instant.now().epochSecond } == true
+                    Text(when { opportunity.status == "closed" -> "Convocatoria cerrada"; opportunity.status != "published" -> "Publicación retirada"; !availabilityConfirmed -> "Vacantes por confirmar"; deadlinePassed -> "Plazo de postulación finalizado"; remaining == 0 -> "Sin vacantes disponibles"; remaining == 1 -> "1 vacante disponible"; else -> "$remaining vacantes disponibles" }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     if (scheduledDatePassed(opportunity.duration) && opportunity.status == "published") Text("La fecha indicada ya pasó · confirma su vigencia", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -830,6 +832,7 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                     }
                     DetailRow("Pago ofrecido", opportunity.pay)
                     DetailRow("Fecha y duración", opportunity.duration)
+                    opportunity.applicationDeadlineSeconds?.let { DetailRow("Último día para postular", "${displayWorkDate(deadlinePickerMillis(it))} · hora de Perú") }
                     DetailRow("Vacantes", opportunity.vacancies.toString())
                 }
             }
@@ -852,6 +855,8 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                 val canReapply = status in setOf("withdrawn", "cancelled")
                 val applied = status != null && !canReapply
                 val full = opportunity.selectedCount >= opportunity.vacancies
+                val deadlinePassed = opportunity.applicationDeadlineSeconds?.let { it <= Instant.now().epochSecond } == true
+                if (deadlinePassed) AppNotice("El plazo para postular a esta oportunidad terminó")
                 if (status == "cancelled") AppNotice("La selección fue cancelada por quien publicó la oportunidad")
                 if (opportunity.status == "published" && !applied && model.profileAccountType == "person") {
                     Text("Podrás revisar tu perfil y adjuntar un CV antes de enviar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -861,7 +866,7 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                     } else AppPrimaryButton(if (full) "Vacantes cubiertas" else if (canReapply) "Volver a postular" else "Postular", onClick = {
                         selectedCv = model.userId?.let { cvStore.loadPdfUri(it, opportunity.id) ?: cvStore.loadPdfUri(it, null) }
                         cvError = null; cvPreviewError = null; model.clearError(); confirmApplication = true
-                    }, enabled = !full && !model.busy)
+                    }, enabled = !full && !deadlinePassed && !model.busy)
                     OutlinedButton(onClick = { onPrepareCv(opportunity.id) }, modifier = Modifier.fillMaxWidth()) { Text("Preparar mi CV para esta oportunidad") }
                 }
                 if (opportunity.status == "published" && !applied && model.profileAccountType == "company") AppNotice("Las cuentas de empresa pueden consultar oportunidades y publicar, las postulaciones son para cuentas personales")
@@ -1129,6 +1134,7 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
     var showPayUnits by remember { mutableStateOf(false) }
     var duration by rememberSaveable { mutableStateOf("") }
     var selectedDate by rememberSaveable { mutableStateOf<Long?>(null) }
+    var applicationDeadline by rememberSaveable { mutableStateOf<Long?>(null) }
     var flexibleDate by rememberSaveable { mutableStateOf(false) }
     var requirements by rememberSaveable { mutableStateOf("") }
     var vacancies by rememberSaveable { mutableStateOf("1") }
@@ -1142,12 +1148,14 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     var confirmPublish by rememberSaveable { mutableStateOf(false) }
     var showCalendar by rememberSaveable { mutableStateOf(false) }
+    var choosingDeadline by rememberSaveable { mutableStateOf(false) }
     var showAiInfo by rememberSaveable { mutableStateOf(false) }
     var pendingAiDraft by remember { mutableStateOf<AssistantOpportunity?>(null) }
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
     val today = LocalDate.now()
     val todayMillis = dateAsUtcMillis(today)
+    val deadlineTodayMillis = todayInPeruMillis()
     val schedule = workSchedule(selectedDate, duration, flexibleDate)
     val payment = paymentText(payAmount, payUnit)
     val schedulePrefix = workSchedule(selectedDate, "", flexibleDate)
@@ -1165,9 +1173,10 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
         schedule.length !in 2..120 || (selectedDate != null && selectedDate!! < todayMillis),
         invalidVacancies,
         workMode == null,
+        applicationDeadline != null && applicationDeadline!! < deadlineTodayMillis,
     ).count { it }
     val invalidCount = if (step == 0) workErrors else conditionErrors
-    val hasDraft = listOf(title, description, location, payAmount, duration, requirements).any { it.isNotBlank() } || selectedDate != null || flexibleDate || vacancies != "1" || category != "Ayudantía" || payUnit != "Por tarea" || noExperience != null || workMode != null
+    val hasDraft = listOf(title, description, location, payAmount, duration, requirements).any { it.isNotBlank() } || selectedDate != null || applicationDeadline != null || flexibleDate || vacancies != "1" || category != "Ayudantía" || payUnit != "Por tarea" || noExperience != null || workMode != null
 
     fun applyTemplate(template: WorkTemplate) {
         title = template.title
@@ -1231,9 +1240,9 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
             text = { Text("Se mostrará a las personas de TuEmpuje con las condiciones que acabas de revisar") },
             confirmButton = {
                 TextButton(enabled = !model.busy, onClick = {
-                    model.publish(title, description, location, payment.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience == true, workMode.orEmpty(), includeBusiness) {
+                    model.publish(title, description, location, payment.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience == true, workMode.orEmpty(), includeBusiness, applicationDeadline?.let(::deadlineEndMillis)) {
                         title = ""; description = ""; location = ""; payAmount = ""; payUnit = "Por tarea"; duration = ""; selectedDate = null; flexibleDate = false; requirements = ""; vacancies = "1"; category = "Ayudantía"
-                        noExperience = null; workMode = null; showError = false; confirmPublish = false; step = 0
+                        noExperience = null; workMode = null; applicationDeadline = null; showError = false; confirmPublish = false; step = 0
                         onPublished()
                     }
                     confirmPublish = false
@@ -1248,22 +1257,24 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
         val locale = remember { Locale.forLanguageTag("es-PE") }
         val configuration = remember(currentConfiguration, locale) { Configuration(currentConfiguration).apply { setLocale(locale) } }
         val localizedContext = remember(context, configuration) { context.createConfigurationContext(configuration) }
-        val selectable = remember(todayMillis) {
+        val minDate = if (choosingDeadline) deadlineTodayMillis else todayMillis
+        val selectable = remember(minDate) {
             object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= todayMillis
-                override fun isSelectableYear(year: Int) = year >= today.year
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= minDate
+                override fun isSelectableYear(year: Int) = year >= Instant.ofEpochMilli(minDate).atOffset(ZoneOffset.UTC).year
             }
         }
-        val datePicker = remember(selectedDate, todayMillis) {
-            DatePickerState(locale = locale, initialSelectedDateMillis = selectedDate?.takeIf { it >= todayMillis }, selectableDates = selectable)
+        val pickerSelection = if (choosingDeadline) applicationDeadline else selectedDate
+        val datePicker = remember(pickerSelection, minDate, choosingDeadline) {
+            DatePickerState(locale = locale, initialSelectedDateMillis = pickerSelection?.takeIf { it >= minDate }, selectableDates = selectable)
         }
         CompositionLocalProvider(LocalContext provides localizedContext, LocalConfiguration provides configuration) {
             DatePickerDialog(
                 onDismissRequest = { showCalendar = false },
                 confirmButton = {
                     TextButton(enabled = datePicker.selectedDateMillis != null, onClick = {
-                        selectedDate = datePicker.selectedDateMillis
-                        flexibleDate = false
+                        if (choosingDeadline) applicationDeadline = datePicker.selectedDateMillis
+                        else { selectedDate = datePicker.selectedDateMillis; flexibleDate = false }
                         showCalendar = false
                     }) { Text("Usar fecha") }
                 },
@@ -1271,7 +1282,7 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
             ) {
                 DatePicker(
                     state = datePicker,
-                    title = { Text("Selecciona una fecha", modifier = Modifier.padding(start = 24.dp, top = 16.dp)) },
+                    title = { Text(if (choosingDeadline) "Último día para postular" else "Selecciona una fecha", modifier = Modifier.padding(start = 24.dp, top = 16.dp)) },
                     headline = { Text(datePicker.selectedDateMillis?.let(::displayWorkDate) ?: "Elige un día", modifier = Modifier.padding(start = 24.dp, bottom = 12.dp)) },
                 )
             }
@@ -1380,7 +1391,7 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
                 item { FilterChip(selected = selectedDate == dateAsUtcMillis(today.plusDays(1)), onClick = { selectedDate = dateAsUtcMillis(today.plusDays(1)); flexibleDate = false }, label = { Text("Mañana") }) }
                 item { FilterChip(selected = flexibleDate, onClick = { selectedDate = null; flexibleDate = true }, label = { Text("Por coordinar") }) }
             }
-            OutlinedButton(onClick = { showCalendar = true }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { choosingDeadline = false; showCalendar = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(selectedDate?.let { "Cambiar fecha · ${displayWorkDate(it)}" } ?: "Elegir una fecha en el calendario")
             }
             if (showError && selectedDate != null && selectedDate!! < todayMillis) Text("Elige una fecha de hoy en adelante", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -1390,6 +1401,11 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
                 showError, minLength = if (schedulePrefix.isEmpty()) 2 else 0, maxLength = if (schedulePrefix.isEmpty()) 120 else 117 - schedulePrefix.length,
             )
             Text("Por ejemplo: 4 horas, por las tardes o por coordinar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Cierre de postulaciones · opcional", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Elige el último día para recibir solicitudes, hasta las 11:59 p. m. de Perú. La fecha del trabajo se indica por separado", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { choosingDeadline = true; showCalendar = true }, modifier = Modifier.fillMaxWidth()) { Text(applicationDeadline?.let { "Hasta el ${displayWorkDate(it)}" } ?: "Elegir último día") }
+            if (applicationDeadline != null) TextButton(onClick = { applicationDeadline = null }) { Text("Quitar fecha límite") }
+            if (showError && applicationDeadline != null && applicationDeadline!! < deadlineTodayMillis) Text("Elige un día de hoy en adelante", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(
                 value = vacancies,
                 onValueChange = { vacancies = it.filter(Char::isDigit).take(2) },
@@ -1419,6 +1435,7 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
                     DetailRow("Modalidad", workMode.orEmpty())
                     DetailRow("Pago", payment.orEmpty())
                     DetailRow("Fecha y duración", schedule)
+                    DetailRow("Postulaciones", applicationDeadline?.let { "Hasta el ${displayWorkDate(it)}" } ?: "Sin fecha límite indicada")
                     DetailRow("Vacantes", vacancies)
                 }
             }
