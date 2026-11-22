@@ -8,11 +8,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import pe.tuempuje.app.ui.VisualStyle
 
 /** Decorative surfaces are drawn once per size and never intercept input. */
+@Composable
 fun Modifier.stylePanel(style: VisualStyle, accent: Color): Modifier {
-    if (style == VisualStyle.ORIGINAL) return this
+    if (style == VisualStyle.ORIGINAL || MaterialTheme.colorScheme.background.luminance() > .5f) return this
     return drawWithCache {
         val glow = Brush.linearGradient(listOf(accent.copy(alpha = .26f), Color.Transparent, accent.copy(alpha = .08f)), start = Offset(size.width, 0f), end = Offset(0f, size.height))
         val line = accent.copy(alpha = .30f)

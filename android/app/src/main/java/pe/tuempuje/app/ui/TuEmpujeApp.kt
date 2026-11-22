@@ -65,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -538,7 +539,8 @@ private fun Hero() {
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ) {
         val colors = MaterialTheme.colorScheme
-        Row(Modifier.background(Brush.linearGradient(listOf(colors.primaryContainer, colors.secondaryContainer))).stylePanel(LocalAppPreferences.current?.visualStyle ?: VisualStyle.ORIGINAL, colors.primary).padding(start = 20.dp, end = 6.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        val heroBackground = if (colors.background.luminance() > .5f) Modifier.background(colors.primaryContainer) else Modifier.background(Brush.linearGradient(listOf(colors.primaryContainer, colors.secondaryContainer)))
+        Row(heroBackground.stylePanel(LocalAppPreferences.current?.visualStyle ?: VisualStyle.ORIGINAL, colors.primary).padding(start = 20.dp, end = 6.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("HOLA, SOY EMPU", style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp, color = colors.onPrimaryContainer)
                 Text("Tu próximo paso empieza aquí", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.onPrimaryContainer)

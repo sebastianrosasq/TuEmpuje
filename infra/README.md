@@ -140,6 +140,8 @@ El programa muestra un enlace de sesión válido solo mientras el proceso esté 
 
 La persona que envió un reporte puede consultar sus propios reportes desde Perfil, sin acceso a los de otros usuarios. La revisión solo modifica los casos mediante el panel administrativo o la herramienta de consola, el panel local no es un servicio público ni sustituye el control de acceso de un equipo de moderación en producción
 
+Para una revisión de desarrollo, una persona autorizada abre el panel local, consulta los casos pendientes y lee la descripción antes de tomar una decisión. En una oportunidad puede mantenerla o retirarla; en una conversación el panel permite registrar que fue revisada, pero no suspende cuentas ni incluye el historial de mensajes. Si la información es insuficiente, el caso debe permanecer pendiente hasta contar con un canal de soporte y una persona responsable. No se deben solicitar contraseñas ni códigos de acceso para atender un reporte
+
 Los reportes de referencias se consultan con `node functions/moderation.cjs list-disputes --project ID_DEL_PROYECTO` y se resuelven con `resolve-dispute ID_DE_REFERENCIA keep|hide --project ID_DEL_PROYECTO --operator "Nombre" --confirm`, la acción `hide` impide volver a compartir la referencia mientras se mantenga esa resolución
 
 La referencia solo puede crearla quien publicó la oportunidad después de que el trabajo figure como finalizado y el postulante lo confirme, inicialmente es privada entre las partes y el postulante puede compartirla, ocultarla o solicitar revisión, los perfiles autenticados pueden consultar únicamente las referencias compartidas
