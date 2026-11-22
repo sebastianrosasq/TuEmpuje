@@ -53,11 +53,15 @@ private fun idleTilt(allowMotion: Boolean): State<Float> {
 @Composable
 fun EmpuArrival(mood: EmpuMood, modifier: Modifier = Modifier, accessory: EmpuAccessory = EmpuAccessory.NONE) {
     val allowMotion = LocalAppPreferences.current?.reduceMotion != true && ValueAnimator.areAnimatorsEnabled()
+    val transitioning = LocalEmpuInTransition.current
+    var played by remember { mutableStateOf(false) }
     val drop = remember { Animatable(if (allowMotion) -90f else 0f) }
     val swing = remember { Animatable(if (allowMotion) -14f else 0f) }
     val thread = remember { Animatable(if (allowMotion) 1f else 0f) }
-    LaunchedEffect(allowMotion) {
-        if (!allowMotion) { drop.snapTo(0f); swing.snapTo(0f); thread.snapTo(0f); return@LaunchedEffect }
+    LaunchedEffect(allowMotion, transitioning) {
+        if (!allowMotion || transitioning) { drop.snapTo(0f); swing.snapTo(0f); thread.snapTo(0f); played = true; return@LaunchedEffect }
+        if (played) return@LaunchedEffect
+        played = true
         coroutineScope {
             launch { drop.animateTo(0f, keyframes { durationMillis = 700; -90f at 0; 8f at 500; -5f at 590; 0f at 700 }) }
             launch { swing.animateTo(0f, keyframes { durationMillis = 850; -14f at 0; 8f at 500; -4f at 680; 0f at 850 }) }
@@ -65,7 +69,7 @@ fun EmpuArrival(mood: EmpuMood, modifier: Modifier = Modifier, accessory: EmpuAc
         }
     }
     Box(modifier) {
-        if (allowMotion && thread.value > 0f) Canvas(Modifier.matchParentSize()) {
+        if (allowMotion && !transitioning && thread.value > 0f) Canvas(Modifier.matchParentSize()) {
             drawLine(EmpuTeal.copy(alpha = thread.value), Offset(size.width * .5f, 0f),
                 Offset(size.width * .5f + swing.value * density, size.height * .38f), 2f * density, cap = StrokeCap.Round)
         }
@@ -76,12 +80,16 @@ fun EmpuArrival(mood: EmpuMood, modifier: Modifier = Modifier, accessory: EmpuAc
 @Composable
 fun EmpuGreeting(modifier: Modifier = Modifier, accessory: EmpuAccessory = EmpuAccessory.NONE) {
     val allowMotion = LocalAppPreferences.current?.reduceMotion != true && ValueAnimator.areAnimatorsEnabled()
+    val transitioning = LocalEmpuInTransition.current
+    var played by remember { mutableStateOf(false) }
     val idle = idleTilt(allowMotion)
     val drop = remember { Animatable(if (allowMotion) -100f else 0f) }
     val tilt = remember { Animatable(if (allowMotion) -65f else 0f) }
     val wave = remember { Animatable(-1f) }
-    LaunchedEffect(allowMotion) {
-        if (!allowMotion) { drop.snapTo(0f); tilt.snapTo(0f); wave.snapTo(-1f); return@LaunchedEffect }
+    LaunchedEffect(allowMotion, transitioning) {
+        if (!allowMotion || transitioning) { drop.snapTo(0f); tilt.snapTo(0f); wave.snapTo(-1f); played = true; return@LaunchedEffect }
+        if (played) return@LaunchedEffect
+        played = true
         coroutineScope {
             launch { drop.animateTo(0f, keyframes { durationMillis = 700; -100f at 0; 8f at 480; -9f at 570; 0f at 700 }) }
             launch { tilt.animateTo(0f, keyframes { durationMillis = 700; -65f at 0; 16f at 480; -7f at 580; 0f at 700 }) }
@@ -90,21 +98,25 @@ fun EmpuGreeting(modifier: Modifier = Modifier, accessory: EmpuAccessory = EmpuA
         wave.animateTo(2f, tween(700, easing = LinearEasing))
         wave.snapTo(-1f)
     }
-    Empu(EmpuMood.HAPPY, modifier.graphicsLayer { translationY = drop.value * density; rotationZ = tilt.value + idle.value }, accessory, wave = wave.value)
+    Empu(EmpuMood.HAPPY, modifier.graphicsLayer { translationY = drop.value * density; rotationZ = tilt.value + idle.value }, accessory, wave = { wave.value })
 }
 
 @Composable
 fun EmpuWalkIn(mood: EmpuMood, modifier: Modifier = Modifier, accessory: EmpuAccessory = EmpuAccessory.NONE) {
     val allowMotion = LocalAppPreferences.current?.reduceMotion != true && ValueAnimator.areAnimatorsEnabled()
+    val transitioning = LocalEmpuInTransition.current
+    var played by remember { mutableStateOf(false) }
     val idle = idleTilt(allowMotion)
     val distance = remember { Animatable(if (allowMotion) 28f else 0f) }
     val stride = remember { Animatable(0f) }
-    LaunchedEffect(allowMotion) {
-        if (!allowMotion) { distance.snapTo(0f); stride.snapTo(0f); return@LaunchedEffect }
+    LaunchedEffect(allowMotion, transitioning) {
+        if (!allowMotion || transitioning) { distance.snapTo(0f); stride.snapTo(0f); played = true; return@LaunchedEffect }
+        if (played) return@LaunchedEffect
+        played = true
         coroutineScope {
             launch { distance.animateTo(0f, tween(700, easing = FastOutSlowInEasing)) }
             launch { stride.animateTo(12.56637f, tween(700, easing = LinearEasing)); stride.snapTo(0f) }
         }
     }
-    Empu(mood, modifier.graphicsLayer { translationX = distance.value * density; rotationZ = idle.value }, accessory, walkPhase = stride.value)
+    Empu(mood, modifier.graphicsLayer { translationX = distance.value * density; rotationZ = idle.value }, accessory, walkPhase = { stride.value })
 }

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,6 +40,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -67,6 +71,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -94,11 +100,13 @@ import pe.tuempuje.app.ui.components.AppPrimaryButton
 import pe.tuempuje.app.ui.components.AppLoadingState
 import pe.tuempuje.app.ui.components.Empu
 import pe.tuempuje.app.ui.components.EmpuMood
+import pe.tuempuje.app.ui.components.SharedEmpu
 import pe.tuempuje.app.BuildConfig
 import pe.tuempuje.app.R
 import pe.tuempuje.app.profile.ResumePdf
 import pe.tuempuje.app.profile.ResumeDraftStore
 import pe.tuempuje.app.data.FirebaseServices
+import pe.tuempuje.app.data.Opportunity
 import pe.tuempuje.app.ui.ResumeAssistantScreen
 import pe.tuempuje.app.ui.CvOpportunityContext
 import pe.tuempuje.app.ui.TermsScreen
@@ -108,15 +116,21 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 
 @Composable
-fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: () -> Unit, onSaved: () -> Unit, onChoosePurpose: () -> Unit = {}, resetCode: String? = null, onResetConsumed: () -> Unit = {}, authGate: Boolean = false, onHelp: () -> Unit = {}, openWorkProfile: Boolean = false, onWorkProfileOpened: () -> Unit = {}, profileHomeRevision: Int = 0, expectedAccountType: String? = null, cvOpportunity: CvOpportunityContext? = null, onCvClosed: () -> Unit = {}) {
+fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: () -> Unit, onSaved: () -> Unit, onChoosePurpose: () -> Unit = {}, resetCode: String? = null, onResetConsumed: () -> Unit = {}, authGate: Boolean = false, onHelp: () -> Unit = {}, openWorkProfile: Boolean = false, onWorkProfileOpened: () -> Unit = {}, profileHomeRevision: Int = 0, expectedAccountType: String? = null, cvOpportunity: CvOpportunityContext? = null, onCvClosed: () -> Unit = {}, confirmedExperiences: List<Opportunity> = emptyList()) {
     val factory = remember(auth, firestore) { AccountViewModelFactory(auth, firestore) }
     val account: AccountViewModel = viewModel(factory = factory)
     val state by account.state.collectAsState()
     var showExperience by rememberSaveable(state.uid) { mutableStateOf(false) }
     var showReports by rememberSaveable(state.uid) { mutableStateOf(false) }
+    var showJournal by rememberSaveable(state.uid) { mutableStateOf(false) }
+    var journalToCv by rememberSaveable(state.uid) { mutableStateOf<String?>(null) }
     var showRecovery by rememberSaveable { mutableStateOf(false) }
     var showTerms by rememberSaveable { mutableStateOf(false) }
-    val isEmployer = LocalAppPreferences.current?.purpose == "employer"
+    val isEmployer = when (state.accountType) {
+        "company" -> true
+        "person" -> false
+        else -> LocalAppPreferences.current?.purpose == "employer"
+    }
     LaunchedEffect(openWorkProfile, state.uid, state.profileLoadFailed, state.loading) {
         if (openWorkProfile && state.uid != null && !state.profileLoadFailed && !state.loading && !isEmployer) {
             showExperience = true
@@ -166,7 +180,7 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
     var observedProfileRevision by rememberSaveable { mutableStateOf(profileHomeRevision) }
     LaunchedEffect(profileHomeRevision) {
         if (profileHomeRevision != observedProfileRevision) {
-            showCvAssistant = false; showExperience = false; showRecovery = false; showReports = false
+            showCvAssistant = false; showExperience = false; showRecovery = false; showReports = false; showJournal = false; journalToCv = null
             observedProfileRevision = profileHomeRevision
         }
     }
@@ -256,7 +270,11 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
         return
     }
     if ((showCvAssistant || cvOpportunity != null) && state.uid != null && !isEmployer) {
-        ResumeAssistantScreen(state, FirebaseServices(auth, firestore, BuildConfig.FIREBASE_LOCAL), cvOpportunity) { showCvAssistant = false; onCvClosed() }
+        ResumeAssistantScreen(state, FirebaseServices(auth, firestore, BuildConfig.FIREBASE_LOCAL), cvOpportunity, journalToCv, { journalToCv = null }) { showCvAssistant = false; onCvClosed() }
+        return
+    }
+    if (showJournal && state.uid != null && !isEmployer) {
+        ExperienceJournalScreen(state.uid!!, firestore, confirmedExperiences, onBack = { showJournal = false }, onAddToCv = { journalToCv = it; showJournal = false; showCvAssistant = true })
         return
     }
     if (showReports && state.uid != null) {
@@ -266,6 +284,10 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
     if (showExperience && state.uid != null) {
         if (isEmployer) BusinessEditor(state, account, onBack = { showExperience = false })
         else ExperienceEditor(state, account, onBack = { showExperience = false })
+        return
+    }
+    if (authGate && state.loading && auth.currentUser != null && !showRecovery) {
+        AccountLoadingScreen()
         return
     }
 
@@ -300,12 +322,17 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
             if (!isEmployer && !state.profileLoadFailed) {
                 Text("Tu desarrollo", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("Prepara tu presentación para nuevas oportunidades", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                ProfileActionTile(title = "Crear CV con Empu", description = "Elige un diseño y prepara tu currículum paso a paso", icon = Icons.Rounded.AutoAwesome, onClick = { showCvAssistant = true })
-                ProfileActionTile(title = if (pdfBusy) "Guardando CV…" else "Guardar CV de mi perfil", description = "Crea un PDF con tus datos y guárdalo en tu dispositivo", icon = Icons.Rounded.Description, enabled = !state.loading && !pdfBusy, onClick = {
-                    pdfMessage = null
-                    pdfProfile = state
-                    createPdf.launch("TuEmpuje-CV.pdf")
-                })
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+                    Column {
+                        ProfileMenuRow("Mi bitácora", "Registra proyectos y experiencias", Icons.Rounded.BookmarkBorder) { showJournal = true }
+                        ProfileMenuRow("Crear CV con Empu", "Elige un diseño y prepara tu currículum", Icons.Rounded.AutoAwesome) { showCvAssistant = true }
+                        ProfileMenuRow(if (pdfBusy) "Guardando CV…" else "Guardar CV de mi perfil", "Crea un PDF con tus datos", Icons.Rounded.Description, enabled = !state.loading && !pdfBusy) {
+                            pdfMessage = null
+                            pdfProfile = state
+                            createPdf.launch("TuEmpuje-CV.pdf")
+                        }
+                    }
+                }
                 pdfMessage?.let { AppNotice(it) }
             }
         }
@@ -320,6 +347,20 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
                 }
             }
             if (state.uid != null) TextButton(enabled = !state.loading, onClick = { confirmDelete = true }) { Text("Eliminar cuenta", color = MaterialTheme.colorScheme.error) }
+        }
+    }
+}
+
+@Composable
+private fun AccountLoadingScreen() {
+    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth()) {
+            Column(Modifier.padding(horizontal = 24.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Empu(EmpuMood.LOADING, Modifier.size(128.dp))
+                Text("Preparando tu espacio", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text("Un momento, estamos cargando tu cuenta", style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                CircularProgressIndicator(Modifier.padding(top = 8.dp).size(28.dp), strokeWidth = 3.dp)
+            }
         }
     }
 }
@@ -575,7 +616,7 @@ private fun ProfileForm(state: AccountUiState, account: AccountViewModel, isEmpl
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
-                if (preferences?.showMascot != false) Empu(EmpuMood.HAPPY, Modifier.size(88.dp))
+                if (preferences?.showMascot != false) SharedEmpu(88.dp) { Empu(EmpuMood.HAPPY, it) }
             }
             if (editing) {
                 OutlinedTextField(
@@ -608,17 +649,78 @@ private fun ProfileForm(state: AccountUiState, account: AccountViewModel, isEmpl
                 }
             } else {
                 AccountIdentityCard(state, isEmployer)
+                ProfileCompletionCard(state, isEmployer, onAccount = { editing = true }, onWork = onShowExperience)
+                ProfileWorkPreview(state, isEmployer, onShowExperience)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("DATOS DE CONTACTO", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                     if (state.nationality.isNotBlank()) Text(state.nationality, style = MaterialTheme.typography.bodyMedium)
                     Text("${documentLabel(state.documentType)} ••••${state.dni.takeLast(4)} · ${state.phone}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                FilledTonalButton(enabled = !state.loading, onClick = onShowExperience, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Icon(if (isEmployer) Icons.Rounded.BusinessCenter else Icons.Rounded.WorkOutline, contentDescription = null); Spacer(Modifier.width(8.dp)); Text(if (isEmployer) "Datos de mi empresa" else "Mi perfil laboral")
-                }
                 OutlinedButton(enabled = !state.loading, onClick = { editing = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Icon(Icons.Rounded.Edit, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Editar perfil") }
             }
             TextButton(enabled = !state.loading, onClick = onSignOut) { Text("Cerrar sesión") }
+        }
+    }
+}
+
+@Composable
+private fun ProfileWorkPreview(state: AccountUiState, isCompany: Boolean, onEdit: () -> Unit) {
+    val description = if (isCompany) state.businessDescription else state.experience.ifBlank { state.education }
+    val detail = if (isCompany) state.businessSector else state.skills
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(if (isCompany) "Perfil del negocio" else "Perfil laboral", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(if (isCompany) "Datos que puedes incluir al publicar" else "Información que compartes al postular", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                TextButton(enabled = !state.loading, onClick = onEdit) { Text("Editar") }
+            }
+            if (description.isNotBlank()) Text(description, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+            if (detail.isNotBlank()) Text(if (isCompany) "Rubro: $detail" else "Habilidades: $detail", maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+            if (!isCompany && state.availability.isNotBlank()) Text("Disponibilidad: " + state.availability, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+            if (description.isBlank() && detail.isBlank()) Text(if (isCompany) "Añade información sobre tu negocio" else "Añade tus habilidades y proyectos", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun ProfileCompletionCard(state: AccountUiState, isCompany: Boolean, onAccount: () -> Unit, onWork: () -> Unit) {
+    val items = remember(state, isCompany) { profileCompletion(state, isCompany) }
+    val complete = items.count { it.complete }
+    val percent = completionPercent(items)
+    val next = items.firstOrNull { !it.complete }
+    var showDetails by rememberSaveable(state.uid, isCompany) { mutableStateOf(false) }
+    if (showDetails) {
+        AlertDialog(
+            onDismissRequest = { showDetails = false },
+            title = { Text("¿Qué cuenta para tu progreso?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items.forEach { item -> Text((if (item.complete) "Completado: " else "Pendiente: ") + item.label) }
+                    Text(if (isCompany) "El progreso muestra la información básica de tu negocio, no verifica su identidad"
+                    else "No necesitas experiencia laboral previa ni un CV para completar este indicador")
+                }
+            },
+            confirmButton = { TextButton(onClick = { showDetails = false }) { Text("Entendido") } },
+        )
+    }
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Tu perfil", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("$percent % completo", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
+            LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
+            Text("$complete de " + items.size + " datos básicos completos", style = MaterialTheme.typography.bodySmall)
+            Text(if (isCompany) "Un perfil claro ayuda a las personas a conocer quién publica y entender mejor el negocio"
+            else "Un perfil completo ayuda a quienes publican a conocer tus habilidades y disponibilidad", style = MaterialTheme.typography.bodyMedium)
+            Text(if (isCompany) "Es una guía de información, no una verificación" else "No garantiza una selección ni requiere experiencia previa", style = MaterialTheme.typography.bodySmall)
+            if (next != null) {
+                Text("Siguiente: " + next.label, style = MaterialTheme.typography.labelLarge)
+                TextButton(onClick = { if (next.section == ProfileSection.ACCOUNT) onAccount() else onWork() }) { Text("Completar dato") }
+            }
+            TextButton(onClick = { showDetails = true }) { Text("Ver qué cuenta") }
         }
     }
 }

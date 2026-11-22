@@ -94,6 +94,10 @@ private val PulsoColors = futuristicColors(Color(0xFF111A22), Color(0xFF172F35),
 private val PetroleoColors = futuristicColors(Color(0xFF0E2023), Color(0xFF182F31), Color(0xFFFFB59B), Color(0xFF46362F), Color(0xFF482116), Color(0xFFB5DBD3))
 private val TintaColors = futuristicColors(Color(0xFF121A28), Color(0xFF1B293B), Color(0xFFAAC5FF), Color(0xFF263D68), Color(0xFF08265D), Color(0xFFC0D4EB))
 private val HorizonteColors = futuristicColors(Color(0xFF151B36), Color(0xFF242B4B), Color(0xFFFFA997), Color(0xFF4A304A), Color(0xFF4E1D17), Color(0xFFC7D8F0))
+private val FlujoColors = futuristicColors(Color(0xFF0B1C20), Color(0xFF152E31), Color(0xFF69E5CF), Color(0xFF154A43), Color(0xFF00382F), Color(0xFFB7DED5))
+private val PrismaLight = LightColors.copy(primary = Color(0xFF624A9B), onPrimary = Color.White, primaryContainer = Color(0xFFE9DFFF), onPrimaryContainer = Color(0xFF221342), secondaryContainer = Color(0xFFEDE6F6))
+private val PulsoLight = LightColors.copy(primary = Color(0xFF006B5D), onPrimary = Color.White, primaryContainer = Color(0xFFB5F1E2), onPrimaryContainer = Color(0xFF00201B), secondaryContainer = Color(0xFFD7EDE6))
+private val HorizonteLight = LightColors.copy(primary = Color(0xFF9C4337), onPrimary = Color.White, primaryContainer = Color(0xFFFFDAD2), onPrimaryContainer = Color(0xFF3D0802), secondaryContainer = Color(0xFFE0E6F7))
 
 private val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
@@ -167,11 +171,12 @@ fun TuEmpujeTheme(
     MaterialExpressiveTheme(
         colorScheme = when (visualStyle) {
             VisualStyle.ORIGINAL -> if (darkTheme) DarkColors else LightColors
-            VisualStyle.PRISMA -> PrismaColors
-            VisualStyle.PULSO -> PulsoColors
+            VisualStyle.PRISMA -> if (darkTheme) PrismaColors else PrismaLight
+            VisualStyle.PULSO -> if (darkTheme) PulsoColors else PulsoLight
             VisualStyle.PETROLEO -> PetroleoColors
             VisualStyle.TINTA -> TintaColors
-            VisualStyle.HORIZONTE -> HorizonteColors
+            VisualStyle.HORIZONTE -> if (darkTheme) HorizonteColors else HorizonteLight
+            VisualStyle.FLUJO -> if (darkTheme) FlujoColors else LightColors
         },
         typography = AppTypography,
         shapes = AppShapes,

@@ -296,6 +296,8 @@ class OpportunityViewModel(private val services: FirebaseServices?) : ViewModel(
 
     fun find(id: String): Opportunity? = opportunities.find { it.id == id }
 
+    fun clearError() { error = null }
+
     fun publish(title: String, description: String, location: String, pay: String, duration: String, requirements: String, vacancies: Int, category: String, noExperienceRequired: Boolean, workMode: String, includeBusiness: Boolean, onSuccess: () -> Unit) {
         if (profileAccountType !in listOf("person", "company")) { error = "Selecciona el tipo de cuenta antes de publicar"; return }
         val uid = userId ?: run { error = "Inicia sesión para publicar"; return }

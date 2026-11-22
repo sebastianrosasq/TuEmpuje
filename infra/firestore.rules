@@ -14,6 +14,10 @@ service cloud.firestore {
       return value is string && value.size() >= min && value.size() <= max;
     }
 
+    function meaningfulText(value, min, max) {
+      return textWithin(value, min, max) && value.matches('(?s).*\\S.*');
+    }
+
     function validIdentity(data) {
       return data.get('dni', '') is string && (
         (data.get('documentType', 'DNI') == 'DNI' && data.dni.matches('[0-9]{8}'))
@@ -65,6 +69,23 @@ service cloud.firestore {
         && validProfile(request.resource.data, uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'dni', 'documentType', 'phone', 'nationality', 'skills', 'experience', 'availability', 'role', 'accountType', 'interests', 'district', 'organization', 'education', 'portfolio', 'businessType', 'businessSector', 'businessDescription']);
       allow delete: if false;
+
+      match /journal/{entryId} {
+        function mine() { return signedIn() && request.auth.uid == uid && active(uid); }
+        function validEntry(data) {
+          return data.keys().hasAll(['title', 'description', 'skills', 'kind', 'createdAt', 'updatedAt'])
+            && data.keys().hasOnly(['title', 'description', 'skills', 'kind', 'createdAt', 'updatedAt'])
+            && meaningfulText(data.title, 2, 100) && meaningfulText(data.description, 10, 1500)
+            && textWithin(data.skills, 0, 300) && data.kind in ['Proyecto', 'Experiencia personal', 'Voluntariado', 'Trabajo']
+            && data.createdAt is timestamp && data.updatedAt == request.time;
+        }
+        allow get: if mine();
+        allow list: if mine() && request.query.limit <= 50;
+        allow create: if mine() && get(/databases/$(database)/documents/users/$(uid)).data.get('accountType', '') == 'person'
+          && validEntry(request.resource.data) && request.resource.data.createdAt == request.time;
+        allow update: if mine() && validEntry(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if mine();
+      }
     }
 
     function opportunityPath(opportunityId) {
@@ -94,17 +115,17 @@ service cloud.firestore {
         && data.ownerId == request.auth.uid
         && data.ownerName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
         && textWithin(data.ownerName, 2, 80)
-        && textWithin(data.category, 2, 40)
-        && textWithin(data.requirements, 2, 1500)
+        && meaningfulText(data.category, 2, 40)
+        && meaningfulText(data.requirements, 2, 1500)
         && (!('noExperienceRequired' in data) || data.noExperienceRequired is bool)
         && (!('workMode' in data) || data.workMode in ['Presencial', 'Híbrido', 'Remoto'])
         && validBusinessSnapshot(data)
-        && textWithin(data.title, 3, 120)
-        && textWithin(data.description, 10, 3000)
-        && textWithin(data.location, 2, 120)
-        && textWithin(data.pay, 3, 120)
-        && textWithin(data.duration, 2, 120)
-        && data.vacancies is int && data.vacancies >= 1 && data.vacancies <= 1000
+        && meaningfulText(data.title, 3, 120)
+        && meaningfulText(data.description, 10, 3000)
+        && meaningfulText(data.location, 2, 120)
+        && meaningfulText(data.pay, 3, 120)
+        && meaningfulText(data.duration, 2, 120)
+        && data.vacancies is int && data.vacancies >= 1 && data.vacancies <= 99
         && data.status == 'published'
         && data.selectedCount == 0
         && data.createdAt == request.time;
@@ -276,7 +297,8 @@ service cloud.firestore {
         allow update: if signedIn() && active(request.auth.uid) && request.auth.uid == applicantId
           && resource.data.status in ['withdrawn', 'cancelled'] && opportunity().data.status == 'published'
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('accountType', '') == 'person'
-          && active(opportunity().data.ownerId) && opportunity().data.selectedCount < opportunity().data.vacancies
+          && active(opportunity().data.ownerId) && opportunity().data.ownerId != request.auth.uid
+          && opportunity().data.selectedCount < opportunity().data.vacancies
           && validIdentity(get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('phone', '').matches('9[0-9]{8}')
           && textWithin(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('skills', ''), 2, 500)
@@ -293,6 +315,23 @@ service cloud.firestore {
           && request.resource.data.applicantPortfolio == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('portfolio', '');
         allow delete: if false;
 
+        match /blocks/{blockerId} {
+          function applicationPath() {
+            return /databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId);
+          }
+          function participant() {
+            return signedIn() && exists(opportunityPath(opportunityId)) && exists(applicationPath())
+              && (request.auth.uid == applicantId || opportunity().data.ownerId == request.auth.uid);
+          }
+          allow get: if participant() && blockerId in [applicantId, opportunity().data.ownerId];
+          allow list: if false;
+          allow create: if participant() && active(request.auth.uid) && blockerId == request.auth.uid
+            && request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.keys().hasAll(['createdAt'])
+            && request.resource.data.createdAt == request.time;
+          allow delete: if participant() && active(request.auth.uid) && blockerId == request.auth.uid;
+          allow update: if false;
+        }
+
         match /messages/{messageId} {
           function applicationPath() {
             return /databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId);
@@ -306,6 +345,8 @@ service cloud.firestore {
           allow read: if participant();
           allow create: if participant() && active(request.auth.uid)
             && active(applicantId) && active(opportunity().data.ownerId)
+            && !exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/blocks/$(applicantId))
+            && !exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/blocks/$(opportunity().data.ownerId))
             && opportunity().data.status in ['published', 'closed']
             && get(applicationPath()).data.status in ['pending', 'reviewing', 'selected', 'completed']
             && request.resource.data.keys().hasOnly(['senderId', 'text', 'createdAt'])
@@ -386,6 +427,30 @@ service cloud.firestore {
         && request.resource.data.details.matches('(?s).*\\S.*')
         && request.resource.data.status == 'open'
         && request.resource.data.createdAt == request.time;
+      allow get: if signedIn() && active(request.auth.uid) && resource.data.reporterId == request.auth.uid;
+      allow list: if signedIn() && active(request.auth.uid) && request.query.limit <= 50 && resource.data.reporterId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /conversationReports/{reportId} {
+      function reportedOpportunity() {
+        return /databases/$(database)/documents/opportunities/$(request.resource.data.opportunityId);
+      }
+      function reportedApplication() {
+        return /databases/$(database)/documents/opportunities/$(request.resource.data.opportunityId)/applications/$(request.resource.data.applicantId);
+      }
+      allow create: if signedIn() && active(request.auth.uid)
+        && request.resource.data.keys().hasOnly(['reporterId', 'opportunityId', 'applicantId', 'reason', 'details', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(['reporterId', 'opportunityId', 'applicantId', 'reason', 'details', 'status', 'createdAt'])
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.opportunityId is string && request.resource.data.applicantId is string
+        && exists(reportedOpportunity()) && exists(reportedApplication())
+        && active(request.resource.data.applicantId) && active(get(reportedOpportunity()).data.ownerId)
+        && (request.auth.uid == request.resource.data.applicantId || request.auth.uid == get(reportedOpportunity()).data.ownerId)
+        && request.resource.data.reason in ['Acoso o trato inapropiado', 'Solicitud sospechosa', 'Otro']
+        && textWithin(request.resource.data.details, 10, 500)
+        && request.resource.data.details.matches('(?s).*\\S.*')
+        && request.resource.data.status == 'open' && request.resource.data.createdAt == request.time;
       allow get: if signedIn() && active(request.auth.uid) && resource.data.reporterId == request.auth.uid;
       allow list: if signedIn() && active(request.auth.uid) && request.query.limit <= 50 && resource.data.reporterId == request.auth.uid;
       allow update, delete: if false;

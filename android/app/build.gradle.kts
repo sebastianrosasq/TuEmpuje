@@ -9,17 +9,20 @@ plugins {
 }
 
 val backend = providers.gradleProperty("tuempujeBackend").orElse("local").get()
-require(backend == "local" || backend == "cloud") {
-    "tuempujeBackend debe ser local o cloud"
+val conversationReportsEnabled = providers.gradleProperty("tuempujeConversationReports")
+    .map { it.toBooleanStrict() }.orElse(backend != "production").get()
+require(backend in setOf("local", "cloud", "production")) {
+    "tuempujeBackend debe ser local, cloud o production"
 }
 val firebaseProperties = Properties().apply {
-    val config = rootProject.file("firebase.local.properties")
-    if (backend == "cloud" && config.isFile) config.inputStream().use { load(it) }
+    val config = rootProject.file(if (backend == "production") "firebase.production.local.properties" else "firebase.local.properties")
+    if (backend != "local" && config.isFile) config.inputStream().use { load(it) }
 }
 fun firebaseValue(name: String): String = firebaseProperties.getProperty(name)?.trim().orEmpty()
 fun quoted(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
-val googleWebClientId = if (backend == "cloud") runCatching {
-    val config = JsonSlurper().parse(rootProject.file("app/google-services.json")) as Map<*, *>
+val googleWebClientId = if (backend != "local") runCatching {
+    val configFile = if (backend == "production") "app/google-services.production.json" else "app/google-services.json"
+    val config = JsonSlurper().parse(rootProject.file(configFile)) as Map<*, *>
     val info = config["project_info"] as Map<*, *>
     require(info["project_id"] == firebaseValue("projectId"))
     val clients = config["client"] as List<*>
@@ -32,9 +35,14 @@ val googleWebClientId = if (backend == "cloud") runCatching {
         ?.firstOrNull { (it["client_type"] as? Number)?.toInt() == 3 }
         ?.get("client_id") as? String ?: ""
 }.getOrDefault("") else ""
-if (backend == "cloud") {
+if (backend != "local") {
     require(listOf("projectId", "applicationId", "apiKey").all { firebaseValue(it).isNotEmpty() }) {
-        "Para el entorno cloud configura projectId, applicationId y apiKey en android/firebase.local.properties"
+        "Configura projectId, applicationId y apiKey en el archivo Firebase local del entorno seleccionado"
+    }
+}
+if (backend == "production") {
+    require(googleWebClientId.isNotBlank()) {
+        "Configura el cliente web de Google del proyecto de producción en android/app/google-services.production.json"
     }
 }
 
@@ -50,6 +58,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("boolean", "FIREBASE_LOCAL", (backend == "local").toString())
+        buildConfigField("boolean", "FIREBASE_PRODUCTION", (backend == "production").toString())
+        buildConfigField("boolean", "CONVERSATION_REPORTS_ENABLED", conversationReportsEnabled.toString())
         buildConfigField("String", "FIREBASE_PROJECT_ID", quoted(firebaseValue("projectId")))
         buildConfigField("String", "FIREBASE_APPLICATION_ID", quoted(firebaseValue("applicationId")))
         buildConfigField("String", "FIREBASE_API_KEY", quoted(firebaseValue("apiKey")))
@@ -66,6 +76,12 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        check(backend == "production") { "La versión release requiere el entorno production configurado por separado" }
     }
 }
 

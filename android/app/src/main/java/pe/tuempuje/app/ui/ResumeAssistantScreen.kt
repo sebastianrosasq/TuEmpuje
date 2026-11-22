@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -17,11 +18,15 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.asImageBitmap
 import android.content.Intent
 import android.net.Uri
 import android.content.ActivityNotFoundException
+import android.graphics.Bitmap
+import android.graphics.Color as AndroidColor
+import android.graphics.pdf.PdfRenderer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -45,8 +50,14 @@ import pe.tuempuje.app.ui.components.*
 
 data class CvOpportunityContext(val id: String, val title: String, val requirements: String)
 
+private sealed interface ImportedPdfPreview {
+    data object Loading : ImportedPdfPreview
+    data class Ready(val bitmap: Bitmap, val pages: Int) : ImportedPdfPreview
+    data class Error(val message: String) : ImportedPdfPreview
+}
+
 @Composable
-fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, opportunity: CvOpportunityContext? = null, onBack: () -> Unit) {
+fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, opportunity: CvOpportunityContext? = null, journalEntry: String? = null, onJournalConsumed: () -> Unit = {}, onBack: () -> Unit) {
     val context = LocalContext.current
     val draftStore = remember(context) { ResumeDraftStore(context) }
     val uid = profile.uid.orEmpty()
@@ -71,37 +82,86 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
     var adult by rememberSaveable(profile.uid) { mutableStateOf(false) }
     var pdfConsent by remember(profile.uid) { mutableStateOf(false) }
     var selectedImport by remember(profile.uid, opportunity?.id) { mutableStateOf<Uri?>(null) }
+    var previewPage by remember(profile.uid, opportunity?.id) { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var suggestion by remember { mutableStateOf<ResumeSuggestion?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var lastPdf by rememberSaveable(uid, opportunity?.id) { mutableStateOf<String?>(null) }
+    var exportedDraft by rememberSaveable(uid, opportunity?.id) { mutableStateOf<Int?>(null) }
     var confirmExit by remember { mutableStateOf(false) }
     var confirmEmpty by remember { mutableStateOf(false) }
+    LaunchedEffect(journalEntry) {
+        if (journalEntry != null) {
+            val combined = listOf(experience.trim(), journalEntry.trim()).filter { it.isNotBlank() }.joinToString("\n\n")
+            if (combined.length <= 2500) { experience = combined; step = 1; message = "Añadimos la experiencia al borrador. Revísala antes de guardar tu CV" }
+            else { message = "La experiencia no cabe en este borrador. Acorta el texto de experiencia antes de añadirla"; step = 1 }
+            onJournalConsumed()
+        }
+    }
     val scope = rememberCoroutineScope()
     val selectImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        selectedImport = uri
-        pdfConsent = false
-        error = null
+        if (uri != null) {
+            selectedImport = uri
+            previewPage = 0
+            pdfConsent = false
+            error = null
+        }
     }
-    LaunchedEffect(uid, opportunity?.id, style, goal, summary, skills, experience, education, instruction, languages, references, photoUri, answers) {
-        if (uid.isNotBlank()) {
-            delay(350)
-            val draft = ResumeDraft(style, goal, summary, skills, experience, education, instruction, languages, references, photoUri, answers)
-            withContext(Dispatchers.IO) { draftStore.save(uid, opportunity?.id, draft) }
+    val importedPreview by produceState<ImportedPdfPreview?>(null, selectedImport, previewPage) {
+        val uri = selectedImport
+        if (uri == null) { value = null; return@produceState }
+        value = ImportedPdfPreview.Loading
+        value = try {
+            withContext(Dispatchers.IO) {
+                readCvForAnalysis(context.contentResolver, uri)
+                val descriptor = context.contentResolver.openFileDescriptor(uri, "r")
+                    ?: throw IllegalArgumentException("No se pudo abrir el PDF")
+                descriptor.use { file ->
+                    PdfRenderer(file).use { renderer ->
+                        require(renderer.pageCount > 0) { "El PDF no contiene páginas" }
+                        renderer.openPage(previewPage.coerceIn(0, renderer.pageCount - 1)).use { page ->
+                            val width = 600
+                            val height = (width.toLong() * page.height / page.width.coerceAtLeast(1)).coerceIn(1, 1600).toInt()
+                            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                            try {
+                                bitmap.eraseColor(AndroidColor.WHITE)
+                                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                ImportedPdfPreview.Ready(bitmap, renderer.pageCount)
+                            } catch (error: Exception) { bitmap.recycle(); throw error }
+                        }
+                    }
+                }
+            }
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) { ImportedPdfPreview.Error((e as? IllegalArgumentException)?.message ?: "No se pudo mostrar este PDF. Elige otro archivo") }
+    }
+    val currentDraft = ResumeDraft(style, goal, summary, skills, experience, education, instruction, languages, references, photoUri, answers)
+    val latestDraft by rememberUpdatedState(currentDraft)
+    LaunchedEffect(uid, opportunity?.id, currentDraft) {
+        delay(350)
+        if (uid.isNotBlank() && services.auth.currentUser?.uid == uid) draftStore.saveInBackground(uid, opportunity?.id, currentDraft)
+    }
+    DisposableEffect(uid, opportunity?.id) {
+        onDispose {
+            if (uid.isNotBlank() && services.auth.currentUser?.uid == uid) draftStore.saveInBackground(uid, opportunity?.id, latestDraft)
         }
     }
     var pdfProfile by remember { mutableStateOf<AccountUiState?>(null) }
+    var pendingPdfDraft by remember { mutableStateOf<ResumeDraft?>(null) }
     val savePdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         val selected = pdfProfile
+        val exported = pendingPdfDraft
         pdfProfile = null
-        if (uri != null && selected != null) scope.launch {
+        pendingPdfDraft = null
+        if (uri != null && selected != null && exported != null) scope.launch {
             busy = true
             try {
-                withContext(Dispatchers.IO) { ResumePdf.write(context.contentResolver, uri, selected, ResumeStyle.valueOf(style), goal, summary, photoUri.takeIf { it.isNotBlank() }?.let(Uri::parse), languages, references) }
+                withContext(Dispatchers.IO) { ResumePdf.write(context.contentResolver, uri, selected, ResumeStyle.valueOf(exported.style), exported.goal, exported.summary, exported.photoUri.takeIf { it.isNotBlank() }?.let(Uri::parse), exported.languages, exported.references) }
                 val retained = runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }.isSuccess
                 val remembered = retained && withContext(Dispatchers.IO) { draftStore.savePdfUri(uid, opportunity?.id, uri.toString()) }
                 lastPdf = uri.toString()
+                exportedDraft = exported.hashCode()
                 message = if (remembered) "CV guardado. Ya puedes abrirlo o elegirlo al postular" else "CV guardado. Si lo adjuntas más tarde, vuelve a elegir el archivo"
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { error = "No se pudo guardar el CV. Inténtalo de nuevo" }
@@ -185,8 +245,8 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
         } else if (step == 1) {
             Text("Cuéntame sobre ti", style = MaterialTheme.typography.titleLarge)
             Text("Puedes utilizar lo que ya guardaste en tu perfil y modificarlo para este CV")
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = adult, onCheckedChange = { adult = it }, enabled = !busy)
+            Row(Modifier.fillMaxWidth().toggleable(value = adult, enabled = !busy, role = Role.Checkbox, onValueChange = { adult = it }), verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = adult, onCheckedChange = null, enabled = !busy)
                 Text("Confirmo que tengo 18 años o más", style = MaterialTheme.typography.bodySmall)
             }
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
@@ -197,12 +257,25 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
                         Text(if (selectedImport == null) "Elegir PDF" else "Cambiar PDF")
                     }
                     if (selectedImport != null) {
+                        when (val preview = importedPreview) {
+                            ImportedPdfPreview.Loading, null -> AppLoadingState("Preparando vista previa")
+                            is ImportedPdfPreview.Error -> AppNotice(preview.message, isError = true)
+                            is ImportedPdfPreview.Ready -> {
+                                DisposableEffect(preview.bitmap) { onDispose { preview.bitmap.recycle() } }
+                                Text("Vista previa · página " + (previewPage + 1) + " de " + preview.pages, style = MaterialTheme.typography.labelLarge)
+                                Image(preview.bitmap.asImageBitmap(), contentDescription = "Página " + (previewPage + 1) + " del CV seleccionado", modifier = Modifier.fillMaxWidth().aspectRatio(preview.bitmap.width.toFloat() / preview.bitmap.height))
+                                if (preview.pages > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    TextButton(enabled = !busy && previewPage > 0, onClick = { previewPage-- }) { Text("Anterior") }
+                                    TextButton(enabled = !busy && previewPage + 1 < preview.pages, onClick = { previewPage++ }) { Text("Siguiente") }
+                                }
+                            }
+                        }
                         Text("El PDF completo, incluidos los datos personales que contenga, se enviará a Google para analizarlo. Revisa el archivo antes de continuar", style = MaterialTheme.typography.bodySmall)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = pdfConsent, onCheckedChange = { pdfConsent = it }, enabled = !busy)
+                        Row(Modifier.fillMaxWidth().toggleable(value = pdfConsent, enabled = !busy, role = Role.Checkbox, onValueChange = { pdfConsent = it }), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = pdfConsent, onCheckedChange = null, enabled = !busy)
                             Text("Acepto enviar este PDF para su análisis", style = MaterialTheme.typography.bodySmall)
                         }
-                        OutlinedButton(enabled = !busy && pdfConsent && adult && !services.isLocal, onClick = {
+                        OutlinedButton(enabled = !busy && importedPreview is ImportedPdfPreview.Ready && pdfConsent && adult && !services.isLocal, onClick = {
                             val uri = selectedImport ?: return@OutlinedButton
                             busy = true; error = null
                             scope.launch {
@@ -236,8 +309,8 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
             Text("Tu foto se guarda solo en el documento y no se envía a la IA", style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(value = instruction, onValueChange = { instruction = it.take(500) }, label = { Text("¿Qué quieres destacar? Opcional") }, minLines = 2, modifier = Modifier.fillMaxWidth())
             Text("Para sugerir tu CV se envían a Google el puesto, requisitos y los textos que ingreses aquí. Evita DNI, teléfono y correo en esos campos. En el nivel gratuito, Google puede usar este contenido para mejorar sus productos", style = MaterialTheme.typography.bodySmall)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = consent, onCheckedChange = { consent = it }, enabled = !busy)
+            Row(Modifier.fillMaxWidth().toggleable(value = consent, enabled = !busy, role = Role.Checkbox, onValueChange = { consent = it }), verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = consent, onCheckedChange = null, enabled = !busy)
                 Text("Acepto enviar estos datos", style = MaterialTheme.typography.bodySmall)
             }
             if (services.isLocal) AppNotice("Empu necesita conexión al servicio de IA. Puedes continuar manualmente")
@@ -271,9 +344,13 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
             Button(enabled = !busy, onClick = {
                 error = null; message = null
                 pdfProfile = profile.copy(skills = skills, experience = experience, education = education)
+                pendingPdfDraft = currentDraft
                 savePdf.launch("TuEmpuje-CV.pdf")
             }, modifier = Modifier.fillMaxWidth()) { Text("Guardar PDF") }
             lastPdf?.let { saved ->
+                if (exportedDraft != null && exportedDraft != currentDraft.hashCode()) {
+                    AppNotice("Editaste el borrador después de guardar el PDF. Guarda otra copia para incluir los cambios")
+                }
                 OutlinedButton(onClick = {
                     try { context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(saved), "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
                     catch (_: ActivityNotFoundException) { error = "No hay una aplicación para abrir PDF" }

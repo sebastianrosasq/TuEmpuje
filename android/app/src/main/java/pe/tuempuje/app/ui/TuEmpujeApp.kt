@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -286,25 +287,22 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
                 enterTransition = {
                     if (targetState.destination.route?.startsWith("detalle/") == true) {
                         fadeIn(tween(if (reduceMotion) 0 else 200)) + slideInHorizontally(tween(if (reduceMotion) 0 else 220)) { it / 14 }
-                    } else if (setOf(initialState.destination.route, targetState.destination.route) == setOf("explorar", "actividad") && !reduceMotion) {
-                        fadeIn(tween(180))
                     } else if (initialState.destination.route in destinations.map { it.route } && targetState.destination.route in destinations.map { it.route }) {
-                        EnterTransition.None
+                        fadeIn(tween(if (reduceMotion) 0 else 280))
                     } else fadeIn(tween(if (reduceMotion) 0 else 180))
                 },
                 exitTransition = {
-                    if (setOf(initialState.destination.route, targetState.destination.route) == setOf("explorar", "actividad") && !reduceMotion) fadeOut(tween(520))
-                    else if (initialState.destination.route in destinations.map { it.route } && targetState.destination.route in destinations.map { it.route }) ExitTransition.None
+                    if (initialState.destination.route in destinations.map { it.route } && targetState.destination.route in destinations.map { it.route }) fadeOut(tween(if (reduceMotion) 0 else 280))
                     else fadeOut(tween(if (reduceMotion) 0 else 120))
                 },
                 popEnterTransition = {
                     if (reduceMotion) EnterTransition.None
-                    else if (setOf(initialState.destination.route, targetState.destination.route) == setOf("explorar", "actividad")) fadeIn(tween(180))
+                    else if (initialState.destination.route in destinations.map { it.route } && targetState.destination.route in destinations.map { it.route }) fadeIn(tween(280))
                     else slideInHorizontally(tween(220)) { -it / 4 }
                 },
                 popExitTransition = {
                     if (reduceMotion) ExitTransition.None
-                    else if (setOf(initialState.destination.route, targetState.destination.route) == setOf("explorar", "actividad")) fadeOut(tween(520))
+                    else if (initialState.destination.route in destinations.map { it.route } && targetState.destination.route in destinations.map { it.route }) fadeOut(tween(280))
                     else slideOutHorizontally(tween(220)) { it }
                 },
             ) {
@@ -314,11 +312,13 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
                     }
                 }
                 composable("publicar") {
+                    CompositionLocalProvider(LocalEmpuVisibilityScope provides this@composable) {
                     DestinationSurface { PublishScreen(services, model, onBack = { nav.popBackStack() }, onAccount = { openDestination("perfil") }) {
                         activityRevision++
                         openDestination("actividad")
                         scope.launch { snackbar.showSnackbar("Oportunidad publicada") }
                     } }
+                    }
                 }
                 composable("actividad") {
                     CompositionLocalProvider(LocalEmpuVisibilityScope provides this@composable) {
@@ -326,18 +326,22 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
                     }
                 }
                 composable("mensajes") {
+                    CompositionLocalProvider(LocalEmpuVisibilityScope provides this@composable) {
                     DestinationSurface { InboxScreen(services, model) { job, applicant -> nav.navigate("conversacion/$job/$applicant") } }
+                    }
                 }
                 composable("perfil") {
+                    CompositionLocalProvider(LocalEmpuVisibilityScope provides this@composable) {
                     DestinationSurface {
                     if (services != null) {
                         AccountScreen(services.auth, services.firestore, onSettings = { nav.navigate("ajustes") }, onSaved = { nav.navigate("guardados") }, onChoosePurpose = onChoosePurpose, resetCode = resetCode, onResetConsumed = onResetConsumed, onHelp = { nav.navigate("ayuda") }, openWorkProfile = openWorkProfile, onWorkProfileOpened = { openWorkProfile = false }, profileHomeRevision = profileHomeRevision, expectedAccountType = model.profileAccountType, cvOpportunity = cvOpportunityId?.let { CvOpportunityContext(it, cvOpportunityTitle, cvOpportunityRequirements) }, onCvClosed = {
                             val returnToOpportunity = cvOpportunityId != null
                             cvOpportunityId = null; cvOpportunityTitle = ""; cvOpportunityRequirements = ""
                             if (returnToOpportunity) nav.popBackStack()
-                        })
+                        }, confirmedExperiences = model.opportunities.filter { model.applications[it.id] == "completed" && model.confirmedWork[it.id] == true })
                     } else {
                         ProfileScreen(onSettings = { nav.navigate("ajustes") }, onSaved = { nav.navigate("guardados") })
+                    }
                     }
                     }
                 }
@@ -371,7 +375,9 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
 
 @Composable
 private fun DestinationSurface(content: @Composable () -> Unit) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) { content() }
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
+        Box(Modifier.fillMaxSize()) { pe.tuempuje.app.ui.components.FlowBackground(); content() }
+    }
 }
 @Composable
 private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSettings: () -> Unit, onAccount: () -> Unit, onPublish: () -> Unit, open: (String) -> Unit) {
@@ -625,7 +631,8 @@ private fun OpportunityCard(opportunity: Opportunity, status: String? = null, mo
                     Text(opportunity.pay, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                     Text(opportunity.duration, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     val remaining = (opportunity.vacancies - opportunity.selectedCount).coerceAtLeast(0)
-                    Text(when { opportunity.status == "closed" -> "Convocatoria cerrada"; opportunity.status != "published" -> "Publicación retirada"; !availabilityConfirmed -> "Vacantes por confirmar"; remaining == 1 -> "1 vacante disponible"; else -> "$remaining vacantes disponibles" }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(when { opportunity.status == "closed" -> "Convocatoria cerrada"; opportunity.status != "published" -> "Publicación retirada"; !availabilityConfirmed -> "Vacantes por confirmar"; remaining == 0 -> "Sin vacantes disponibles"; remaining == 1 -> "1 vacante disponible"; else -> "$remaining vacantes disponibles" }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    if (scheduledDatePassed(opportunity.duration) && opportunity.status == "published") Text("La fecha indicada ya pasó · confirma su vigencia", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (opportunity.createdAtSeconds > 0) {
@@ -708,11 +715,23 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
     val cvStore = remember(context) { ResumeDraftStore(context) }
     val applicationScope = rememberCoroutineScope()
     var selectedCv by rememberSaveable(opportunity?.id) { mutableStateOf<String?>(null) }
+    var selectedCvName by remember(opportunity?.id) { mutableStateOf<String?>(null) }
     var cvError by rememberSaveable(opportunity?.id) { mutableStateOf<String?>(null) }
+    var cvPreviewError by rememberSaveable(opportunity?.id) { mutableStateOf<String?>(null) }
     var cvBusy by remember { mutableStateOf(false) }
+    LaunchedEffect(selectedCv) {
+        val selected = selectedCv
+        selectedCvName = if (selected == null) null else withContext(Dispatchers.IO) {
+            runCatching {
+                context.contentResolver.query(Uri.parse(selected), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0)?.take(100) else null
+                }
+            }.getOrNull()
+        }
+    }
     val selectCv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) applicationScope.launch {
-            cvBusy = true; cvError = null
+            cvBusy = true; cvError = null; cvPreviewError = null
             try {
                 withContext(Dispatchers.IO) { readCvPdf(context.contentResolver, uri) }
                 runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -724,7 +743,7 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
     }
     if (confirmApplication && opportunity != null && !opportunity.own && model.profileAccountType == "person") {
         AlertDialog(
-            onDismissRequest = { confirmApplication = false },
+            onDismissRequest = { if (!cvBusy && !model.busy) confirmApplication = false },
             icon = { Empu(EmpuMood.THINKING, Modifier.size(112.dp)) },
             title = { Text("Confirmar postulación") },
             text = {
@@ -739,12 +758,22 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                     DetailRow("Estudios", profile.education.ifBlank { "Sin registrar" })
                     DetailRow("Portafolio", profile.portfolio.ifBlank { "Sin registrar" })
                     Text("CV opcional", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(if (selectedCv == null) "No has adjuntado un CV" else "PDF seleccionado para esta oportunidad", style = MaterialTheme.typography.bodyMedium)
+                    Text(if (selectedCv == null) "No has adjuntado un CV" else selectedCvName?.let { "Archivo: $it" } ?: "PDF seleccionado para esta oportunidad", style = MaterialTheme.typography.bodyMedium)
                     OutlinedButton(enabled = !cvBusy && !model.busy, onClick = { selectCv.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth()) { Text(if (selectedCv == null) "Elegir CV en PDF" else "Cambiar CV") }
-                    if (selectedCv != null) TextButton(enabled = !cvBusy && !model.busy, onClick = { selectedCv = null }) { Text("Quitar CV") }
-                    Text("Máximo 700 kB. El PDF se compartirá con quien publicó la oferta y puede contener los datos de contacto que hayas incluido", style = MaterialTheme.typography.bodySmall)
+                    if (selectedCv != null) {
+                        TextButton(enabled = !cvBusy && !model.busy, onClick = {
+                            val selected = selectedCv ?: return@TextButton
+                            cvPreviewError = null
+                            try { context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(selected), "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+                            catch (_: ActivityNotFoundException) { cvPreviewError = "No hay una aplicación para abrir PDF en este dispositivo" }
+                            catch (_: SecurityException) { cvError = "No se pudo abrir el archivo. Vuelve a elegirlo" }
+                        }) { Text("Revisar PDF") }
+                        TextButton(enabled = !cvBusy && !model.busy, onClick = { selectedCv = null; cvError = null; cvPreviewError = null }) { Text("Quitar CV") }
+                    }
+                    Text("Puedes elegir otro PDF si supera los 700 kB. Solo se compartirá el archivo seleccionado con quien publicó la oferta", style = MaterialTheme.typography.bodySmall)
                     Text("Los datos privados de tu cuenta no se comparten por separado", style = MaterialTheme.typography.bodySmall)
                     cvError?.let { AppNotice(it, isError = true) }
+                    cvPreviewError?.let { AppNotice(it) }
                     model.error?.let { AppNotice(it, isError = true) }
                     if (cvBusy || model.busy) AppLoadingState("Preparando postulación")
                 }
@@ -759,8 +788,8 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                     catch (e: Exception) { cvError = (e as? IllegalArgumentException)?.message ?: "No se pudo abrir el CV. Vuelve a elegirlo" }
                     finally { cvBusy = false }
                 }
-            }, enabled = !model.busy && !cvBusy) { Text("Enviar postulación") } },
-            dismissButton = { TextButton(onClick = { confirmApplication = false }) { Text("Cancelar") } },
+            }, enabled = !model.busy && !cvBusy && cvError == null) { Text("Enviar postulación") } },
+            dismissButton = { TextButton(enabled = !cvBusy && !model.busy, onClick = { confirmApplication = false }) { Text("Cancelar") } },
         )
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -829,7 +858,7 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                         OutlinedButton(onClick = onProfile, modifier = Modifier.fillMaxWidth()) { Text("Completar mi perfil") }
                     } else AppPrimaryButton(if (full) "Vacantes cubiertas" else if (canReapply) "Volver a postular" else "Postular", onClick = {
                         selectedCv = model.userId?.let { cvStore.loadPdfUri(it, opportunity.id) ?: cvStore.loadPdfUri(it, null) }
-                        cvError = null; confirmApplication = true
+                        cvError = null; cvPreviewError = null; model.clearError(); confirmApplication = true
                     }, enabled = !full && !model.busy)
                     OutlinedButton(onClick = { onPrepareCv(opportunity.id) }, modifier = Modifier.fillMaxWidth()) { Text("Preparar mi CV para esta oportunidad") }
                 }
@@ -856,7 +885,7 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                 if (model.busy) AppLoadingState("Procesando solicitud")
                 if (opportunity.status == "published") {
                     if (reportSent) AppNotice("Reporte enviado para revisión")
-                    else TextButton(onClick = { showReport = true }) { Text("Reportar oportunidad") }
+                    else TextButton(onClick = { model.clearError(); showReport = true }) { Text("Reportar oportunidad") }
                 }
             } else {
                 Text("Es tu oportunidad · ${opportunity.selectedCount} de ${opportunity.vacancies} vacantes seleccionadas", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1253,7 +1282,7 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
                     Text("Publicar", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                     Text("Cuéntanos qué apoyo necesitas y define las condiciones", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
                 }
-                if (LocalConfiguration.current.fontScale < 1.3f && LocalAppPreferences.current?.showMascot != false) EmpuArrival(if (step == 2) EmpuMood.SUCCESS else EmpuMood.THINKING, Modifier.size(100.dp), accessory = EmpuAccessory.BUSINESS)
+                if (LocalConfiguration.current.fontScale < 1.3f && LocalAppPreferences.current?.showMascot != false) SharedEmpu(100.dp) { EmpuArrival(if (step == 2) EmpuMood.SUCCESS else EmpuMood.THINKING, it, accessory = EmpuAccessory.BUSINESS) }
             }
         }
         if (model.userId == null) {

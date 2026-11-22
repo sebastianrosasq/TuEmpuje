@@ -51,6 +51,57 @@ after(async () => {
   if (env) await env.cleanup();
 });
 
+test('la bitácora es privada y solo la persona titular modifica experiencias válidas', async () => {
+  const candidate = user('candidato'); const other = user('otro'); const company = user('cliente');
+  const path = ['users', 'candidato', 'journal', 'experiencia'];
+  const data = { title: 'Apoyo en tienda', description: 'Organicé productos en una tienda familiar', skills: 'Organización', kind: 'Experiencia personal', createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+  await assertSucceeds(setDoc(doc(candidate, ...path), data));
+  await assertFails(getDoc(doc(other, ...path)));
+  await assertFails(updateDoc(doc(other, ...path), { title: 'Cambiar', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(candidate, ...path), { description: ' ', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(candidate, ...path), { description: 'Atendí clientes y organicé productos', updatedAt: serverTimestamp() }));
+  await assertSucceeds(getDocs(query(collection(candidate, 'users', 'candidato', 'journal'), limit(50))));
+  await assertFails(getDocs(collection(candidate, 'users', 'candidato', 'journal')));
+  await assertFails(setDoc(doc(company, 'users', 'cliente', 'journal', 'experiencia'), data));
+  await assertSucceeds(deleteDoc(doc(candidate, ...path)));
+});
+
+test('dos cuentas completan publicación, CV, mensajes y experiencia', async () => {
+  const owner = user('cliente'); const candidate = user('candidato');
+  const jobPath = ['opportunities', 'recorrido-integral'];
+  const appPath = [...jobPath, 'applications', 'candidato'];
+  await assertSucceeds(setDoc(doc(owner, ...jobPath), opportunity('cliente')));
+  await assertSucceeds(getDoc(doc(candidate, ...jobPath)));
+  const sendApplication = writeBatch(candidate);
+  sendApplication.set(doc(candidate, ...appPath), application('candidato'));
+  sendApplication.set(doc(candidate, ...appPath, 'privateFiles', 'cv'), { data: Bytes.fromUint8Array(new TextEncoder().encode('%PDF-ejemplo')), contentType: 'application/pdf', updatedAt: serverTimestamp() });
+  await assertSucceeds(sendApplication.commit());
+  await assertSucceeds(getDoc(doc(owner, ...appPath, 'privateFiles', 'cv')));
+  await assertSucceeds(setDoc(doc(candidate, ...appPath, 'messages', 'saludo'), { senderId: 'candidato', text: 'Hola, puedo apoyar', createdAt: serverTimestamp() }));
+  const selection = writeBatch(owner);
+  selection.update(doc(owner, ...jobPath), { selectedCount: 1, lastSelectedApplicantId: 'candidato' });
+  selection.update(doc(owner, ...appPath), { status: 'selected', selectedAt: serverTimestamp() });
+  await assertSucceeds(selection.commit());
+  await assertSucceeds(updateDoc(doc(owner, ...appPath), { status: 'completed', completedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(candidate, ...appPath), { workerConfirmedAt: serverTimestamp() }));
+  assert.equal((await getDoc(doc(candidate, ...appPath))).data().status, 'completed');
+});
+
+test('un bloqueo impide enviar mensajes a ambos y solo quien bloqueó puede retirarlo', async () => {
+  const candidate = user('candidato'); const owner = user('cliente'); const other = user('otro');
+  await assertSucceeds(setDoc(doc(candidate, 'opportunities', 'oferta', 'applications', 'candidato'), application('candidato')));
+  const base = ['opportunities', 'oferta', 'applications', 'candidato'];
+  const myBlock = doc(candidate, ...base, 'blocks', 'candidato');
+  const message = db => setDoc(doc(db, ...base, 'messages', 'm-' + Math.random()), { senderId: db === candidate ? 'candidato' : 'cliente', text: 'Hola', createdAt: serverTimestamp() });
+  await assertFails(setDoc(doc(other, ...base, 'blocks', 'candidato'), { createdAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(myBlock, { createdAt: serverTimestamp() }));
+  await assertFails(message(candidate));
+  await assertFails(message(owner));
+  await assertFails(deleteDoc(doc(owner, ...base, 'blocks', 'candidato')));
+  await assertSucceeds(deleteDoc(myBlock));
+  await assertSucceeds(message(owner));
+});
+
 test('el CV de una postulación solo es visible para sus participantes y tiene tamaño limitado', async () => {
   const worker = user('candidato'); const owner = user('cliente'); const other = user('otro');
   const app = doc(worker, 'opportunities', 'oferta', 'applications', 'candidato');
@@ -118,6 +169,18 @@ test('una persona publica y postula, una empresa publica sin poder postular', as
   await assertFails(setDoc(doc(company, 'opportunities', 'solicitud-personal', 'applications', 'cliente'), application('cliente')));
   await assertFails(updateDoc(doc(user('otro'), 'users', 'cliente'), { accountType: 'person', role: 'worker' }));
   await assertFails(updateDoc(doc(person, 'users', 'candidato'), { businessType: 'NEGOCIO', organization: 'Empresa' }));
+});
+
+test('la cantidad de vacantes tiene el mismo límite que el formulario', async () => {
+  const person = user('candidato');
+  await assertSucceeds(setDoc(doc(person, 'opportunities', 'limite'), { ...opportunity('candidato'), vacancies: 99 }));
+  await assertFails(setDoc(doc(person, 'opportunities', 'exceso'), { ...opportunity('candidato'), vacancies: 100 }));
+});
+
+test('una publicación no puede guardar campos obligatorios compuestos solo por espacios', async () => {
+  const person = user('candidato');
+  await assertFails(setDoc(doc(person, 'opportunities', 'vacia'), { ...opportunity('candidato'), title: '    ' }));
+  await assertFails(setDoc(doc(person, 'opportunities', 'vacia2'), { ...opportunity('candidato'), description: '            ' }));
 });
 
 test('el titular puede corregir su tipo sin borrar sus datos ni su historial', async () => {
@@ -478,6 +541,18 @@ test('el postulante retira su candidatura y puede volver a postular', async () =
   await assertSucceeds(updateDoc(ref, { status: 'pending', createdAt: serverTimestamp(), withdrawnAt: deleteField(), applicantName: 'Perfil candidato' }));
 });
 
+test('no se puede reactivar una postulación en una oferta propia', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'opportunities', 'propia'), opportunity('candidato'));
+    await setDoc(doc(db, 'opportunities', 'propia', 'applications', 'candidato'), {
+      ...application('candidato'), status: 'withdrawn', withdrawnAt: serverTimestamp(),
+    });
+  });
+  const ref = doc(user('candidato'), 'opportunities', 'propia', 'applications', 'candidato');
+  await assertFails(updateDoc(ref, { status: 'pending', createdAt: serverTimestamp(), withdrawnAt: deleteField() }));
+});
+
 test('retirar una selección libera la vacante en una transacción', async () => {
   const candidate = user('candidato');
   const ref = doc(candidate, 'opportunities', 'oferta', 'applications', 'candidato');
@@ -544,4 +619,30 @@ test('los mensajes solo son visibles y enviables por participantes de la postula
   await assertSucceeds(updateDoc(app, { status: 'withdrawn', withdrawnAt: serverTimestamp() }));
   await assertFails(setDoc(doc(candidate, ...path, 'f'), message('candidato')));
   await assertSucceeds(getDocs(collection(candidate, ...path)));
+});
+
+test('solo participantes pueden reportar una conversación y consultar sus propios reportes', async () => {
+  const applicant = user('candidato'), owner = user('cliente'), other = user('otro');
+  await assertSucceeds(setDoc(doc(applicant, 'opportunities', 'oferta', 'applications', 'candidato'), application('candidato')));
+  const report = (uid) => ({
+    reporterId: uid, opportunityId: 'oferta', applicantId: 'candidato',
+    reason: 'Solicitud sospechosa', details: 'Pidió un pago para continuar',
+    status: 'open', createdAt: serverTimestamp(),
+  });
+  const workerRef = doc(applicant, 'conversationReports', 'candidato_oferta_candidato');
+  await assertFails(setDoc(doc(other, 'conversationReports', 'otro_oferta_candidato'), report('otro')));
+  await assertFails(setDoc(doc(applicant, 'conversationReports', 'id-falso'), report('otro')));
+  await assertFails(setDoc(workerRef, { ...report('candidato'), reason: 'invalido' }));
+  await assertSucceeds(setDoc(workerRef, report('candidato')));
+  await assertSucceeds(setDoc(doc(owner, 'conversationReports', 'cliente_oferta_candidato'), report('cliente')));
+  await assertFails(setDoc(workerRef, report('candidato')));
+  await assertSucceeds(getDoc(workerRef));
+  await assertFails(getDoc(doc(other, 'conversationReports', 'candidato_oferta_candidato')));
+  await assertFails(updateDoc(workerRef, { status: 'resolved' }));
+  await assertSucceeds(getDocs(query(collection(applicant, 'conversationReports'), where('reporterId', '==', 'candidato'), limit(50))));
+  await assertFails(getDocs(query(collection(applicant, 'conversationReports'), where('reporterId', '==', 'candidato'))));
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'deletionJobs', 'cliente'), { started: true });
+  });
+  await assertFails(setDoc(doc(applicant, 'conversationReports', 'durante-eliminacion'), report('candidato')));
 });

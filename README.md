@@ -59,7 +59,7 @@ El proyecto se encuentra en **desarrollo**
 
 El repositorio incluye una aplicación Android en desarrollo con navegación, cuenta, perfil, ajustes y guardados locales con Room
 
-En Ajustes se puede elegir entre el estilo original y cinco estilos oscuros: Prisma, Pulso, Petróleo, Tinta y Horizonte. La selección se conserva en el dispositivo
+En Ajustes se puede elegir entre Prisma, Pulso, Horizonte y Flujo, con apariencia clara, oscura o del sistema y una opción independiente para el fondo animado. Las preferencias se conservan en el dispositivo
 
 Los estados vacíos de exploración, postulaciones y mensajes incluyen ilustraciones adaptadas a fondos claros y oscuros, Empu conserva su papel como mascota de la aplicación
 
@@ -97,13 +97,19 @@ El perfil permite guardar un CV en PDF con los datos registrados, al postular se
 
 El asistente de Empu utiliza Gemini en el entorno de desarrollo para proponer oportunidades y sugerencias de CV, al publicar permite elegir las condiciones, reutilizar los datos del negocio y revisar una vista previa editable antes de confirmar, la persona autoriza el envío de su descripción y el formulario manual sigue disponible
 
-El creador de CV ofrece seis diseños, muestra la primera página antes de exportar y permite añadir una foto opcional, guardar un borrador general o por oportunidad y generar un PDF
+El creador de CV ofrece diseños inspirados en distintas referencias, muestra la primera página antes de exportar y permite añadir una foto opcional, guardar un borrador general o por oportunidad y generar un PDF, al modificar el borrador después de exportarlo avisa que se debe guardar otra copia para incluir los cambios
+
+La bitácora personal permite registrar experiencias, proyectos y habilidades de forma privada, editar o retirar cada entrada y añadirla voluntariamente al borrador del CV. Los trabajos confirmados por ambas partes en TuEmpuje aparecen diferenciados de las experiencias declaradas por la persona
+
+El perfil presenta un indicador de datos básicos completados, explica qué información se cuenta y permite ir al siguiente dato pendiente, los criterios son distintos para personas y empresas y no requieren experiencia laboral previa
 
 El creador permite elegir un PDF existente de hasta 4 MB y solicitar su análisis a Empu después de confirmar el envío completo del archivo al proveedor, la propuesta requiere revisión antes de incorporarse al borrador. Esta integración necesita verificarse en un dispositivo con acceso a IA y no amplía el límite de 700 kB del CV que puede adjuntarse a una postulación
 
 La persona puede elegir una foto y un color de avatar para su cuenta en el dispositivo, estos ajustes no se comparten con otras cuentas ni se incluyen automáticamente en las postulaciones
 
 Perfil incluye el seguimiento de reportes propios y el equipo dispone de un panel de moderación local con credenciales administrativas mantenidas en el servidor local. Las decisiones requieren revisión humana y el nombre del operador es una etiqueta manual
+
+La denuncia de conversaciones y su consulta están habilitadas en desarrollo. La revisión necesita un procedimiento operativo y no adjunta automáticamente el historial de mensajes
 
 Una cuenta personal puede postular y publicar solicitudes de apoyo, una cuenta de empresa puede publicar y consultar oportunidades, los perfiles anteriores deben seleccionar su tipo al ingresar
 
@@ -113,7 +119,7 @@ La bandeja reúne las conversaciones asociadas a postulaciones, los avisos de me
 
 Los avisos revisan la actividad mediante WorkManager aproximadamente cada hora cuando hay conexión, Android puede retrasarlos por batería y la primera revisión establece una referencia sin avisar, no son mensajes push inmediatos
 
-El envío de CV está implementado para archivos de hasta 700 kB y falta comprobar el recorrido completo entre dos teléfonos, la web, los pagos y una interfaz de moderación siguen pendientes
+El envío de CV está implementado para archivos de hasta 700 kB y falta comprobar el recorrido completo entre dos teléfonos, el panel de moderación disponible es local y todavía necesita configuración y validación para su uso operativo, la web y los pagos siguen pendientes
 
 El sistema visual comparte avisos, botones y estados vacíos, con transiciones y una navegación que se adapta al texto ampliado, las pruebas y limitaciones están registradas en [Diseño y navegación](docs/10-diseno-y-navegacion.md)
 
@@ -135,7 +141,9 @@ Para compilar contra Firebase de desarrollo, preparar la configuración local se
 ./gradlew.bat assembleDebug '-PtuempujeBackend=cloud'
 ```
 
-Ambas compilaciones usan la misma ruta de salida del APK, por lo que la última reemplaza a la anterior, la conexión a la nube está disponible solo en versiones de depuración y no constituye una configuración de producción
+Ambas compilaciones usan la misma ruta de salida del APK, por lo que la última reemplaza a la anterior, la conexión de desarrollo solo se habilita en versiones de depuración
+
+La configuración de producción se prepara por separado con `-PtuempujeBackend=production`, `android/firebase.production.local.properties` y `android/app/google-services.production.json`, estos archivos son locales y no se incluyen en el repositorio, antes de distribuir una versión firmada deben configurarse el proyecto correspondiente, las reglas, los certificados, App Check y los demás servicios necesarios
 
 ## Documentación
 

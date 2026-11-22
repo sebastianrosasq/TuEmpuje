@@ -14,7 +14,7 @@ fun readCvPdf(resolver: ContentResolver, uri: Uri): ByteArray {
 }
 
 internal fun readCvPdfStream(stream: InputStream): ByteArray {
-    return readBoundedPdf(stream, MAX_CV_BYTES, "El PDF supera el límite de 700 kB")
+    return readBoundedPdf(stream, MAX_CV_BYTES, "Este PDF supera 700 kB. Elige otro archivo más pequeño para adjuntarlo")
 }
 
 fun readCvForAnalysis(resolver: ContentResolver, uri: Uri): ByteArray {

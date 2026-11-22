@@ -34,12 +34,19 @@ class ResumeDraftStore(context: Context) {
         }.getOrNull()
     }
 
-    fun save(uid: String, opportunityId: String?, draft: ResumeDraft): Boolean {
+    private fun jsonFor(draft: ResumeDraft): String {
         val json = JSONObject().put("style", draft.style).put("goal", draft.goal).put("summary", draft.summary)
             .put("skills", draft.skills).put("experience", draft.experience).put("education", draft.education).put("instruction", draft.instruction)
             .put("languages", draft.languages).put("references", draft.references).put("photoUri", draft.photoUri)
             .put("answers", draft.answers)
-        return preferences.edit().putString(resumeDraftKey(uid, opportunityId), json.toString()).commit()
+        return json.toString()
+    }
+
+    fun save(uid: String, opportunityId: String?, draft: ResumeDraft): Boolean =
+        preferences.edit().putString(resumeDraftKey(uid, opportunityId), jsonFor(draft)).commit()
+
+    fun saveInBackground(uid: String, opportunityId: String?, draft: ResumeDraft) {
+        preferences.edit().putString(resumeDraftKey(uid, opportunityId), jsonFor(draft)).apply()
     }
 
     fun clearAccount(uid: String) {

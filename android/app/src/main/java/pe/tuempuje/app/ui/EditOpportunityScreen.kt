@@ -46,24 +46,27 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
     var attempted by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     var discard by remember { mutableStateOf(false) }
-    val payment = paymentText(amount, unit)
+    val payment = paymentForEdit(opportunity.pay, amount, unit, initialPay != null, initialUnit)
     val valid = title.trim().length in 3..120 && description.trim().length in 10..3000 && location.trim().length in 2..120 &&
         requirements.trim().length in 2..1500 && schedule.trim().length in 2..120 && vacancies.toIntOrNull() in 1..99 && payment != null && (!includeBusiness || model.profileOrganization.trim().length >= 2)
     val changed = title != opportunity.title || description != opportunity.description || location != opportunity.location ||
         schedule != opportunity.duration || requirements != opportunity.requirements || vacancies != opportunity.vacancies.toString() ||
         category != opportunity.category || amount != initialAmount || unit != initialUnit || noExperience != opportunity.noExperienceRequired || workMode != opportunity.workMode || includeBusiness != opportunity.publicBusinessName.isNotBlank()
-    val leave = { if (changed) discard = true else onBack() }
+    val leave = { if (!model.busy) { if (changed) discard = true else onBack() } }
     BackHandler { leave() }
     if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text("¿Descartar los cambios?") },
         text = { Text("Los cambios que no guardes se perderán") }, confirmButton = { TextButton(onClick = onBack) { Text("Descartar") } },
         dismissButton = { TextButton(onClick = { discard = false }) { Text("Seguir editando") } })
-    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, icon = { Empu(EmpuMood.THINKING, Modifier.size(100.dp)) },
-        title = { Text("Guardar cambios") }, text = { Text("Las nuevas condiciones serán visibles para quienes consulten la oportunidad") },
+    if (confirm) AlertDialog(onDismissRequest = { if (!model.busy) confirm = false }, icon = { Empu(EmpuMood.THINKING, Modifier.size(100.dp)) },
+        title = { Text("Guardar cambios") }, text = { Column {
+            Text("Las nuevas condiciones serán visibles para quienes consulten la oportunidad")
+            model.error?.let { AppNotice(it, isError = true) }
+        } },
         confirmButton = { TextButton(enabled = !model.busy, onClick = {
             model.editOpportunity(opportunity.id, title, description, location, payment.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience, workMode, includeBusiness) { confirm = false; onBack() }
-        }) { Text("Guardar") } }, dismissButton = { TextButton(onClick = { confirm = false }) { Text("Revisar") } })
+        }) { Text("Guardar") } }, dismissButton = { TextButton(enabled = !model.busy, onClick = { confirm = false }) { Text("Revisar") } })
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        TextButton(onClick = leave) { Text("Volver") }
+        TextButton(enabled = !model.busy, onClick = leave) { Text("Volver") }
         Text("Editar publicación", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("Revisa las condiciones antes de guardar los cambios")
         model.error?.let { AppNotice(it, isError = true) }
@@ -100,7 +103,7 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
         }
         OutlinedTextField(location, { location = it.take(120) }, label = { Text("Lugar o modalidad") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(schedule, { schedule = it.take(120) }, label = { Text("Fecha y duración") }, modifier = Modifier.fillMaxWidth())
-        if (initialPay == null) Text("Pago anterior: ${opportunity.pay}. Ingresa el monto para actualizarlo", style = MaterialTheme.typography.bodySmall)
+        if (initialPay == null) Text("Pago actual: " + opportunity.pay + ". Se conservará si dejas el monto vacío", style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(9) }, label = { Text("Monto") }, prefix = { Text("S/ ") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
             OutlinedTextField(unit, {}, readOnly = true, label = { Text("Frecuencia de pago") }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) }, modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth())

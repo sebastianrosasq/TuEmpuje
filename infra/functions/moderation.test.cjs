@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
-const { listOpenReports, resolveReport, listOpenDisputes, resolveDispute } = require('./moderation.cjs');
+const { listOpenReports, resolveReport, listOpenDisputes, resolveDispute, listOpenConversationReports, resolveConversationReport } = require('./moderation.cjs');
 
 initializeApp({ projectId: 'demo-tuempuje' });
 const db = getFirestore();
@@ -42,4 +42,14 @@ test('se puede revisar una referencia y ocultarla con registro de la decisión',
   assert.equal((await db.collection('referenceDisputes').doc('referencia').get()).get('status'), 'resolved');
   assert.equal((await db.collection('moderationActions').where('referenceId', '==', 'referencia').get()).size, 1);
   await assert.rejects(resolveDispute(db, 'referencia', 'keep', 'Equipo'));
+});
+
+test('la revisión de una conversación registra la decisión sin modificar sus mensajes', async () => {
+  await db.collection('conversationReports').doc('caso-conversacion').set({ status: 'open', details: 'Reporte de prueba' });
+  assert.ok((await listOpenConversationReports(db)).some(report => report.id === 'caso-conversacion'));
+  await assert.rejects(resolveConversationReport(db, 'caso-conversacion', 'remove', 'Equipo'));
+  assert.equal(await resolveConversationReport(db, 'caso-conversacion', 'review', 'Equipo'), 'reviewed');
+  assert.equal((await db.collection('conversationReports').doc('caso-conversacion').get()).get('status'), 'resolved');
+  assert.equal((await db.collection('moderationActions').where('reportId', '==', 'caso-conversacion').get()).size, 1);
+  await assert.rejects(resolveConversationReport(db, 'caso-conversacion', 'review', 'Equipo'));
 });

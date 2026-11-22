@@ -11,15 +11,15 @@ const assets = {
 };
 
 async function addCaseContext(db, items, type) {
-  const collection = type === 'reports' ? 'opportunities' : 'workReferences';
-  const field = type === 'reports' ? 'opportunityId' : 'referenceId';
+  const collection = type === 'disputes' ? 'workReferences' : 'opportunities';
+  const field = type === 'disputes' ? 'referenceId' : 'opportunityId';
   const ids = [...new Set(items.map(item => item[field]).filter(id => typeof id === 'string' && id.length > 0 && !id.includes('/')))];
   if (!ids.length) return items;
   const snapshots = await db.getAll(...ids.map(id => db.collection(collection).doc(id)));
   const context = new Map(snapshots.filter(doc => doc.exists).map(doc => {
     const data = doc.data();
     const clean = key => typeof data[key] === 'string' ? data[key].slice(0, 3000) : '';
-    return [doc.id, type === 'reports'
+    return [doc.id, type !== 'disputes'
       ? { title: clean('title'), description: clean('description'), location: clean('location'), status: clean('status') }
       : { title: clean('title'), description: clean('text') }];
   }));
@@ -59,7 +59,8 @@ function createModerationServer({ db, token, actions = moderation }) {
     try {
       if (req.method === 'GET' && url.pathname === '/api/reports') return reply(200, await addCaseContext(db, await actions.listOpenReports(db), 'reports'));
       if (req.method === 'GET' && url.pathname === '/api/disputes') return reply(200, await addCaseContext(db, await actions.listOpenDisputes(db), 'disputes'));
-      const match = url.pathname.match(/^\/api\/(reports|disputes)\/([^/]+)\/resolve$/);
+      if (req.method === 'GET' && url.pathname === '/api/conversations') return reply(200, await addCaseContext(db, await actions.listOpenConversationReports(db), 'conversations'));
+      const match = url.pathname.match(/^\/api\/(reports|disputes|conversations)\/([^/]+)\/resolve$/);
       if (req.method === 'POST' && match) {
         if (req.headers.origin !== `http://${host}` || !String(req.headers['content-type'] || '').startsWith('application/json')) {
           return reply(403, { error: 'Solicitud no permitida' });
@@ -77,7 +78,9 @@ function createModerationServer({ db, token, actions = moderation }) {
         }
         const result = match[1] === 'reports'
           ? await actions.resolveReport(db, id, body.action, body.operator)
-          : await actions.resolveDispute(db, id, body.action, body.operator);
+          : match[1] === 'disputes'
+            ? await actions.resolveDispute(db, id, body.action, body.operator)
+            : await actions.resolveConversationReport(db, id, body.action, body.operator);
         return reply(200, { result });
       }
       return reply(404, { error: 'No encontrado' });

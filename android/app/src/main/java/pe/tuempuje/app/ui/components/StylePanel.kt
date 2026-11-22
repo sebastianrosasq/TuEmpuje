@@ -39,6 +39,10 @@ fun Modifier.stylePanel(style: VisualStyle, accent: Color): Modifier {
                     moveTo(size.width * .75f, size.height); lineTo(size.width, size.height * .55f)
                 }
                 VisualStyle.ORIGINAL -> Unit
+                VisualStyle.FLUJO -> {
+                    moveTo(size.width * .42f, size.height)
+                    cubicTo(size.width * .6f, size.height * .35f, size.width * .85f, size.height * 1.1f, size.width, size.height * .2f)
+                }
             }
         }
         val facet = Path().apply {

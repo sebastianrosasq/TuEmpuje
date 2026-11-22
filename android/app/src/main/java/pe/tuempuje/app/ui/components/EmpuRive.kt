@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
@@ -97,7 +98,7 @@ fun EmpuProvider(content: @Composable () -> Unit) {
 enum class EmpuAccessory { NONE, WORK, BUSINESS }
 
 @Composable
-fun Empu(mood: EmpuMood, modifier: Modifier = Modifier, accessory: EmpuAccessory = EmpuAccessory.NONE, walkPhase: Float = 0f, wave: Float = -1f) {
+fun Empu(mood: EmpuMood, modifier: Modifier = Modifier, accessory: EmpuAccessory = EmpuAccessory.NONE, walkPhase: () -> Float = { 0f }, wave: () -> Float = { -1f }) {
     val preferences = LocalAppPreferences.current
     if (preferences?.showMascot == false) {
         Spacer(modifier.aspectRatio(1f))
@@ -106,9 +107,13 @@ fun Empu(mood: EmpuMood, modifier: Modifier = Modifier, accessory: EmpuAccessory
     val motionEnabled = preferences?.reduceMotion != true && ValueAnimator.areAnimatorsEnabled()
     val bounce = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    BoxWithConstraints(modifier.aspectRatio(1f).graphicsLayer { translationY = bounce.value * density; if (wave >= 0f) rotationZ = sin(wave * 6.2831855f) * 6f }
+    BoxWithConstraints(modifier.aspectRatio(1f).graphicsLayer {
+        translationY = bounce.value * density
+        val phase = wave()
+        rotationZ = if (phase >= 0f) sin(phase * 6.2831855f) * 6f else 0f
+    }
         .semantics { contentDescription = "Empu" }
-        .clickable(enabled = motionEnabled, role = Role.Button, onClickLabel = "Saludar a Empu") {
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = motionEnabled, role = Role.Button, onClickLabel = "Saludar a Empu") {
             scope.launch { bounce.stop(); bounce.animateTo(-8f, tween(120)); bounce.animateTo(0f, tween(180)) }
         }) {
         Canvas(Modifier.matchParentSize()) {
@@ -119,8 +124,9 @@ fun Empu(mood: EmpuMood, modifier: Modifier = Modifier, accessory: EmpuAccessory
                 drawLine(EmpuTeal, Offset(x * u, 181 * u), Offset((x + stride) * u, (199 - lift) * u), 8 * u, cap = StrokeCap.Round)
                 drawLine(EmpuTeal, Offset((x + stride) * u, (199 - lift) * u), Offset((x + stride + direction * 9) * u, (199 - lift) * u), 8 * u, cap = StrokeCap.Round)
             }
-            foot(88f, -1f, walkPhase)
-            foot(161f, 1f, -walkPhase)
+            val phase = walkPhase()
+            foot(88f, -1f, phase)
+            foot(161f, 1f, -phase)
         }
         EmpuArtwork(mood, Modifier.matchParentSize())
         if (accessory != EmpuAccessory.NONE) Canvas(Modifier.matchParentSize()) {
@@ -178,6 +184,10 @@ fun Empu(mood: EmpuMood, modifier: Modifier = Modifier, accessory: EmpuAccessory
 private fun EmpuArtwork(mood: EmpuMood, modifier: Modifier = Modifier) {
     val file = LocalEmpuFile.current
     val preferences = LocalAppPreferences.current
+    if (LocalEmpuSharedArtwork.current) {
+        EmpuFallback(mood, modifier)
+        return
+    }
     if (!ValueAnimator.areAnimatorsEnabled() || preferences?.reduceMotion == true || file !is RiveResult.Success) {
         EmpuFallback(mood, modifier)
         return

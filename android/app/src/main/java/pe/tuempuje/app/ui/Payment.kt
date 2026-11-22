@@ -11,3 +11,8 @@ internal fun paymentText(amount: String, unit: String): String? {
     if (unit !in listOf("Por hora", "Por día", "Por tarea", "Por mes")) return null
     return "S/ ${value.setScale(2, RoundingMode.UNNECESSARY).toPlainString()} · $unit"
 }
+
+internal fun paymentForEdit(previous: String, amount: String, unit: String, previousWasStructured: Boolean, originalUnit: String): String? =
+    paymentText(amount, unit) ?: previous.takeIf {
+        !previousWasStructured && amount.isBlank() && unit == originalUnit && previous.trim().length in 3..120
+    }

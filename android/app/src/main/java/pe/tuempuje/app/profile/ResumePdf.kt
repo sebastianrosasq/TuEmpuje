@@ -11,13 +11,14 @@ import pe.tuempuje.app.auth.AccountUiState
 enum class ResumeStyle {
     PROFESSIONAL, MODERN, FIRST_EXPERIENCE,
     CENTRADO, ORGANICO, EDITORIAL, MONOCROMO, GRAFITO, TURQUESA,
+    AZUL_CLASICO, AZUL_GEOMETRICO, MARINO, GRAFITO_PRO, CARBON,
 }
 
 object ResumePdf {
     fun write(resolver: ContentResolver, destination: Uri, profile: AccountUiState,
               style: ResumeStyle = ResumeStyle.PROFESSIONAL, target: String = "", summary: String = "",
               photo: Uri? = null, languages: String = "", references: String = "") {
-        if (style in ReferenceResumeTemplates.styles) {
+        if (ReferenceResumeTemplates.supports(style)) {
             ReferenceResumeTemplates.write(resolver, destination, profile, style, target, summary, photo, languages, references)
             return
         }

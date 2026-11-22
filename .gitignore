@@ -4,6 +4,7 @@
 **/build/
 local.properties
 firebase.local.properties
+firebase.production.local.properties
 .idea/
 *.iml
 
@@ -18,6 +19,7 @@ coverage/
 !.env.example
 !.env.*.example
 **/google-services.json
+**/google-services.production.json
 **/service-account*.json
 *.jks
 *.keystore

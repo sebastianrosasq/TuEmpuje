@@ -20,7 +20,7 @@ object FirebaseEnvironment {
 
     @Synchronized
     fun create(context: Context): FirebaseServices? {
-        if (!BuildConfig.DEBUG) return null
+        if (BuildConfig.DEBUG == BuildConfig.FIREBASE_PRODUCTION) return null
         services?.let { return it }
 
         val isLocal = BuildConfig.FIREBASE_LOCAL

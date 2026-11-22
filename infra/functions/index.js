@@ -29,6 +29,20 @@ async function deleteReferences(query) {
   }
 }
 
+async function deleteConversationReports(query) {
+  while (true) {
+    const page = await query.limit(100).get();
+    if (page.empty) return;
+    for (const report of page.docs) {
+      const actions = await db.collection("moderationActions").where("reportId", "==", report.id).get();
+      for (const action of actions.docs) {
+        if (action.get("type") === "conversation") await action.ref.delete();
+      }
+      await report.ref.delete();
+    }
+  }
+}
+
 exports.deleteAccount = onCall({ region: "us-central1", timeoutSeconds: 540 }, async request => {
   const uid = request.auth?.uid;
   const authTime = request.auth?.token?.auth_time;
@@ -46,6 +60,7 @@ exports.deleteAccount = onCall({ region: "us-central1", timeoutSeconds: 540 }, a
     if (owned.empty) break;
     for (const doc of owned.docs) {
       await deleteQuery(db.collection("reports").where("opportunityId", "==", doc.id));
+      await deleteConversationReports(db.collection("conversationReports").where("opportunityId", "==", doc.id));
       await deleteReferences(db.collection("workReferences").where("opportunityId", "==", doc.id));
       await db.recursiveDelete(doc.ref);
     }
@@ -56,6 +71,7 @@ exports.deleteAccount = onCall({ region: "us-central1", timeoutSeconds: 540 }, a
     for (const application of applications.docs) {
       await deleteQuery(application.ref.collection("messages"));
       await deleteQuery(application.ref.collection("privateFiles"));
+      await deleteQuery(application.ref.collection("blocks"));
       await db.runTransaction(async transaction => {
         const current = await transaction.get(application.ref);
         const opportunityRef = application.ref.parent.parent;
@@ -71,6 +87,9 @@ exports.deleteAccount = onCall({ region: "us-central1", timeoutSeconds: 540 }, a
   await deleteReferences(db.collection("workReferences").where("workerId", "==", uid));
   await deleteReferences(db.collection("workReferences").where("authorId", "==", uid));
   await deleteQuery(db.collection("reports").where("reporterId", "==", uid));
+  await deleteConversationReports(db.collection("conversationReports").where("reporterId", "==", uid));
+  await deleteConversationReports(db.collection("conversationReports").where("applicantId", "==", uid));
+  await deleteQuery(db.collection("users").doc(uid).collection("journal"));
   await db.collection("users").doc(uid).delete();
   try {
     await getAuth().deleteUser(uid);

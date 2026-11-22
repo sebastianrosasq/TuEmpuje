@@ -70,14 +70,13 @@ internal fun EmpuFallback(mood: EmpuMood, modifier: Modifier = Modifier) {
     )
     val drift = if (mood == EmpuMood.IDLE && motionEnabled && isVisible) {
         val transition = rememberInfiniteTransition(label = "reposo")
-        val value by transition.animateFloat(
+        transition.animateFloat(
             initialValue = 0f, targetValue = -3f / 240f,
             animationSpec = infiniteRepeatable(tween(2000, easing = LinearEasing), RepeatMode.Reverse),
             label = "movimiento",
         )
-        value
-    } else 0f
-    Canvas(modifier.aspectRatio(1f).graphicsLayer { translationY = drift * size.height }) {
+    } else remember { mutableStateOf(0f) }
+    Canvas(modifier.aspectRatio(1f).graphicsLayer { translationY = drift.value * size.height }) {
         val u = size.minDimension / 240f
         fun p(x: Float, y: Float) = Offset(x * u, y * u)
         fun line(x1: Float, y1: Float, x2: Float, y2: Float, color: androidx.compose.ui.graphics.Color, width: Float) =

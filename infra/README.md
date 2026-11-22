@@ -98,6 +98,10 @@ Una convocatoria puede cerrarse para impedir nuevas postulaciones y reabrirse si
 
 Los avisos opcionales de actividad consultan postulaciones propias, publicaciones propias y el último mensaje de cada conversación mediante la sesión de la persona y las mismas reglas de Firestore, WorkManager ejecuta las comprobaciones aproximadamente cada hora y Android puede retrasarlas
 
+Los reportes de conversaciones están habilitados en los entornos local y de desarrollo. Para habilitarlos en producción con `-PtuempujeConversationReports=true` primero deben instalarse y verificarse las reglas correspondientes y prepararse la revisión humana. El panel local muestra la descripción del reporte, no incorpora automáticamente el historial de mensajes.
+
+El bloqueo se aplica a una conversación de una postulación. Cada participante controla su propio bloqueo y las reglas impiden enviar mensajes mientras exista alguno de los dos. El historial permanece disponible y el bloqueo no se extiende automáticamente a otras conversaciones con la misma persona. La limpieza de cuenta contempla los documentos de bloqueo.
+
 La primera consulta guarda una referencia local por cuenta sin generar avisos, las notificaciones no incluyen mensajes ni datos personales, el sistema no utiliza FCM y su volumen de lecturas crece con las postulaciones, por lo que requiere una estrategia distinta antes de escalar
 
 Los perfiles son privados y no exponen el documento, el celular, la nacionalidad ni el correo a otras cuentas, la postulación comparte el nombre, habilidades, experiencia, disponibilidad, distrito, estudios y portafolio confirmados contra su perfil
@@ -144,7 +148,7 @@ Las reglas incluyen un índice para consultar referencias compartidas por postul
 
 Las pruebas locales se ejecutan con `npm run test:moderation` y el emulador de Firestore, esta herramienta no reemplaza una interfaz ni un sistema completo de auditoría para producción
 
-Solo un perfil con el objetivo de ofrecer trabajo puede crear oportunidades, la persona puede cambiar su objetivo desde la aplicación y las reglas vuelven a comprobarlo al publicar
+Una cuenta personal puede publicar solicitudes de apoyo y postular, una cuenta de empresa puede publicar y consultar oportunidades, las reglas comprueban el tipo de cuenta y la identidad de quien publica o postula
 
 El documento y el celular se guardan en el perfil privado, se admiten DNI, carné de extranjería y pasaporte, el formato se valida sin comprobar identidad ni situación migratoria
 

@@ -11,6 +11,26 @@ async function listOpenDisputes(db) {
   return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 }
 
+async function listOpenConversationReports(db) {
+  const snapshot = await db.collection('conversationReports').where('status', '==', 'open').limit(50).get();
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+}
+
+async function resolveConversationReport(db, reportId, action, operator) {
+  if (!reportId || reportId.includes('/') || action !== 'review' || !operator?.trim()) {
+    throw new Error('Indica un reporte y el nombre de quien revisa');
+  }
+  const reportRef = db.collection('conversationReports').doc(reportId);
+  const auditRef = db.collection('moderationActions').doc();
+  return db.runTransaction(async transaction => {
+    const report = await transaction.get(reportRef);
+    if (!report.exists || report.get('status') !== 'open') throw new Error('El reporte no existe o ya fue atendido');
+    transaction.update(reportRef, { status: 'resolved', resolution: 'reviewed', resolvedAt: FieldValue.serverTimestamp() });
+    transaction.create(auditRef, { type: 'conversation', reportId, action: 'reviewed', operator: operator.trim().slice(0, 100), createdAt: FieldValue.serverTimestamp() });
+    return 'reviewed';
+  });
+}
+
 async function resolveDispute(db, referenceId, action, operator) {
   if (!referenceId || referenceId.includes('/') || !['keep', 'hide'].includes(action) || !operator?.trim()) {
     throw new Error('Indica una referencia, una acción válida y el nombre de quien revisa');
@@ -78,4 +98,4 @@ async function main(args) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1; });
-module.exports = { listOpenReports, resolveReport, listOpenDisputes, resolveDispute };
+module.exports = { listOpenReports, resolveReport, listOpenDisputes, resolveDispute, listOpenConversationReports, resolveConversationReport };

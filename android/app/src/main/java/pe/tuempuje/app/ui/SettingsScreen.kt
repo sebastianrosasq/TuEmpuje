@@ -74,7 +74,7 @@ fun SettingsScreen(preferences: AppPreferences, onTerms: () -> Unit = {}, onBack
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(vertical = 10.dp)) {
                 Text("Estilo visual", modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp), style = MaterialTheme.typography.titleLarge)
-                VisualStyle.entries.forEach { style ->
+                listOf(VisualStyle.FLUJO, VisualStyle.PRISMA, VisualStyle.PULSO, VisualStyle.HORIZONTE).forEach { style ->
                     val sample = when (style) {
                         VisualStyle.ORIGINAL -> Color(0xFF187F76)
                         VisualStyle.PRISMA -> Color(0xFFA893FF)
@@ -82,6 +82,7 @@ fun SettingsScreen(preferences: AppPreferences, onTerms: () -> Unit = {}, onBack
                         VisualStyle.PETROLEO -> Color(0xFFD28463)
                         VisualStyle.TINTA -> Color(0xFF527CF6)
                         VisualStyle.HORIZONTE -> Color(0xFFFF806B)
+                        VisualStyle.FLUJO -> Color(0xFF20B3A0)
                     }
                     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).selectable(selected = preferences.visualStyle == style, role = Role.RadioButton, onClick = { preferences.updateVisualStyle(style) }).padding(horizontal = 18.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Spacer(Modifier.size(26.dp).background(sample, CircleShape))
@@ -93,10 +94,9 @@ fun SettingsScreen(preferences: AppPreferences, onTerms: () -> Unit = {}, onBack
                         RadioButton(selected = preferences.visualStyle == style, onClick = null)
                     }
                 }
-                Text("Los cinco estilos nuevos usan fondos oscuros. El estilo original admite modo claro, oscuro o del sistema", modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Cada estilo se adapta al modo claro u oscuro. Puedes activar o desactivar el fondo animado en Experiencia", modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (preferences.visualStyle == VisualStyle.ORIGINAL) {
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(vertical = 10.dp)) {
                 Text("Apariencia", modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp), style = MaterialTheme.typography.titleLarge)
@@ -116,7 +116,6 @@ fun SettingsScreen(preferences: AppPreferences, onTerms: () -> Unit = {}, onBack
                     }
                 }
             }
-        }
         }
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -150,6 +149,9 @@ fun SettingsScreen(preferences: AppPreferences, onTerms: () -> Unit = {}, onBack
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Experiencia", style = MaterialTheme.typography.titleLarge)
+                PreferenceSwitch("Fondo animado", "Formas verdes en movimiento detrás de la aplicación", preferences.animatedBackground, preferences::updateAnimatedBackground)
+                if (preferences.animatedBackground && preferences.reduceMotion) Text("El fondo queda estático porque está activada la opción Reducir movimiento", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                HorizontalDivider()
                 PreferenceSwitch("Mostrar a Empu", "Mostrar la mascota en la interfaz", preferences.showMascot, preferences::updateShowMascot)
                 HorizontalDivider()
                 PreferenceSwitch("Reducir movimiento", "Simplificar el movimiento decorativo y las transiciones", preferences.reduceMotion, preferences::updateReduceMotion)

@@ -23,6 +23,7 @@ fun BrandMark(modifier: Modifier = Modifier) {
         VisualStyle.PETROLEO -> Color(0xFFD28463)
         VisualStyle.TINTA -> Color(0xFF527CF6)
         VisualStyle.HORIZONTE -> Color(0xFFFF806B)
+        VisualStyle.FLUJO -> Color(0xFF20B3A0)
     }
     Canvas(modifier) {
         val factor = minOf(size.width / 200f, size.height / 230f)

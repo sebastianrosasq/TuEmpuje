@@ -25,13 +25,14 @@ enum class VisualStyle(val label: String, val description: String) {
     PETROLEO("Petróleo", "Verde oscuro y cobre"),
     TINTA("Tinta", "Azul noche y azul eléctrico"),
     HORIZONTE("Horizonte", "Índigo y luz coral"),
+    FLUJO("Flujo", "Verde intenso y formas en movimiento"),
 }
 
 internal fun visualStyleFromStorage(value: String?): VisualStyle =
-    VisualStyle.entries.firstOrNull { it.name == value } ?: VisualStyle.ORIGINAL
+    VisualStyle.entries.firstOrNull { it.name == value && it !in setOf(VisualStyle.ORIGINAL, VisualStyle.PETROLEO, VisualStyle.TINTA) } ?: VisualStyle.FLUJO
 
 internal fun darkAppearance(style: VisualStyle, display: DisplayMode, systemDark: Boolean): Boolean =
-    style != VisualStyle.ORIGINAL || when (display) {
+    when (display) {
         DisplayMode.SYSTEM -> systemDark
         DisplayMode.LIGHT -> false
         DisplayMode.DARK -> true
@@ -65,6 +66,8 @@ class AppPreferences(context: Context) {
         private set
     var reduceMotion by mutableStateOf(storage.getBoolean("reducir_movimiento", false))
         private set
+    var animatedBackground by mutableStateOf(storage.getBoolean("fondo_animado", true))
+        private set
     var showMascot by mutableStateOf(storage.getBoolean("mostrar_empu", true))
         private set
     var backgroundNotifications by mutableStateOf(storage.getBoolean("avisos_periodicos", false))
@@ -92,6 +95,11 @@ class AppPreferences(context: Context) {
     fun updateReduceMotion(value: Boolean) {
         reduceMotion = value
         storage.edit().putBoolean("reducir_movimiento", value).apply()
+    }
+
+    fun updateAnimatedBackground(value: Boolean) {
+        animatedBackground = value
+        storage.edit().putBoolean("fondo_animado", value).apply()
     }
 
     fun updateShowMascot(value: Boolean) {
