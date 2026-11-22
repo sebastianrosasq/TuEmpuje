@@ -94,7 +94,11 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
     LaunchedEffect(journalEntry) {
         if (journalEntry != null) {
             val combined = listOf(experience.trim(), journalEntry.trim()).filter { it.isNotBlank() }.joinToString("\n\n")
-            if (combined.length <= 2500) { experience = combined; step = 1; message = "Añadimos la experiencia al borrador. Revísala antes de guardar tu CV" }
+            val existing = experience.trim()
+            val entry = journalEntry.trim()
+            val alreadyAdded = existing == entry || existing.startsWith("$entry\n\n") || existing.endsWith("\n\n$entry") || existing.contains("\n\n$entry\n\n")
+            if (alreadyAdded) { step = 1; message = "Esta experiencia ya está en el borrador. Puedes revisarla o editarla" }
+            else if (combined.length <= 2500) { experience = combined; step = 1; message = "Añadimos la experiencia al borrador. Revísala antes de guardar tu CV" }
             else { message = "La experiencia no cabe en este borrador. Acorta el texto de experiencia antes de añadirla"; step = 1 }
             onJournalConsumed()
         }

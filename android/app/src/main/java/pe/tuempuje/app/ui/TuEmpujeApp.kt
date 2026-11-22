@@ -49,6 +49,7 @@ import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.outlined.Explore as ExploreOutline
 import androidx.compose.material.icons.outlined.AddCircleOutline as AddOutline
 import androidx.compose.material.icons.outlined.BusinessCenter as BusinessOutline
@@ -75,6 +76,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -155,8 +159,8 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
     var showIntro by rememberSaveable { mutableStateOf(true) }
     val preferences = LocalAppPreferences.current
     val appContext = LocalContext.current.applicationContext
-    LaunchedEffect(model.userId, preferences?.backgroundNotifications) {
-        NotificationScheduler.update(appContext, model.userId, preferences?.backgroundNotifications == true)
+    LaunchedEffect(model.userId, preferences?.backgroundNotifications, preferences?.notifyMessages, preferences?.notifyStatuses, preferences?.notificationMinutes) {
+        NotificationScheduler.update(appContext, model.userId, preferences?.backgroundNotifications == true, preferences?.notifyMessages != false, preferences?.notifyStatuses != false, preferences?.notificationMinutes ?: 60)
     }
     var choosePurpose by rememberSaveable { mutableStateOf(preferences?.purpose == null) }
     var purposeSaving by remember { mutableStateOf(false) }
@@ -216,6 +220,7 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
     var cvOpportunityTitle by rememberSaveable { mutableStateOf("") }
     var cvOpportunityRequirements by rememberSaveable { mutableStateOf("") }
     var profileHomeRevision by rememberSaveable { mutableIntStateOf(0) }
+    var journalSearch by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val availableDestinations = destinations
@@ -310,7 +315,7 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
             ) {
                 composable("explorar") {
                     CompositionLocalProvider(LocalEmpuVisibilityScope provides this@composable) {
-                    DestinationSurface { ExploreScreen(model, onSaved = { nav.navigate("guardados") }, onSettings = { nav.navigate("ajustes") }, onAccount = { openDestination("perfil") }, onPublish = { openDestination("publicar") }) { nav.navigate("detalle/$it") { launchSingleTop = true } } }
+                    DestinationSurface { ExploreScreen(model, onSaved = { nav.navigate("guardados") }, onSettings = { nav.navigate("ajustes") }, onAccount = { openDestination("perfil") }, onPublish = { openDestination("publicar") }, suggestedQuery = journalSearch, onQueryConsumed = { journalSearch = null }) { nav.navigate("detalle/$it") { launchSingleTop = true } } }
                     }
                 }
                 composable("publicar") {
@@ -340,7 +345,7 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
                             val returnToOpportunity = cvOpportunityId != null
                             cvOpportunityId = null; cvOpportunityTitle = ""; cvOpportunityRequirements = ""
                             if (returnToOpportunity) nav.popBackStack()
-                        }, confirmedExperiences = model.opportunities.filter { model.applications[it.id] == "completed" && model.confirmedWork[it.id] == true })
+                        }, confirmedExperiences = model.opportunities.filter { model.applications[it.id] == "completed" && model.confirmedWork[it.id] == true }, onSearchSkill = { journalSearch = it; openDestination("explorar") })
                     } else {
                         ProfileScreen(onSettings = { nav.navigate("ajustes") }, onSaved = { nav.navigate("guardados") })
                     }
@@ -382,8 +387,9 @@ private fun DestinationSurface(content: @Composable () -> Unit) {
     }
 }
 @Composable
-private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSettings: () -> Unit, onAccount: () -> Unit, onPublish: () -> Unit, open: (String) -> Unit) {
+private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSettings: () -> Unit, onAccount: () -> Unit, onPublish: () -> Unit, suggestedQuery: String? = null, onQueryConsumed: () -> Unit = {}, open: (String) -> Unit) {
     val reduceMotion = LocalAppPreferences.current?.reduceMotion == true
+    val keyboard = LocalSoftwareKeyboardController.current
     var query by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf("Todas") }
     var locationFilter by rememberSaveable { mutableStateOf("") }
@@ -397,12 +403,17 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSe
         query = ""; selectedCategory = "Todas"; locationFilter = ""; modeFilter = ""
         availableOnly = false; noExperienceOnly = false; recentDays = 0; prioritizeInterests = true
     }
-    val categories = listOf("Todas") + model.opportunities.map { it.category }.distinct().sorted()
+    LaunchedEffect(suggestedQuery) {
+        if (!suggestedQuery.isNullOrBlank()) { clearFilters(); query = suggestedQuery.take(120); onQueryConsumed() }
+    }
+    val availableItems = model.opportunities.toList()
+    val categories = remember(availableItems) { listOf("Todas") + availableItems.map { it.category }.distinct().sorted() }
     val interests = LocalAppPreferences.current?.interests.orEmpty()
     val activeFilters = listOf(selectedCategory != "Todas", locationFilter.isNotBlank(), modeFilter.isNotBlank(), availableOnly, noExperienceOnly, recentDays != 0).count { it }
-    val opportunities = searchOpportunities(model.opportunities, OpportunityFilters(
-        query, selectedCategory, locationFilter, modeFilter, availableOnly, noExperienceOnly, recentDays, prioritizeInterests,
-    ), interests, Instant.now().epochSecond)
+    var searchTime by remember { mutableStateOf(Instant.now().epochSecond) }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); searchTime = Instant.now().epochSecond } }
+    val filters = OpportunityFilters(query, selectedCategory, locationFilter, modeFilter, availableOnly, noExperienceOnly, recentDays, prioritizeInterests)
+    val opportunities = remember(availableItems, filters, interests, searchTime) { searchOpportunities(availableItems, filters, interests, searchTime) }
     LazyColumn(
         contentPadding = PaddingValues(start = AppSpacing.screen, end = AppSpacing.screen, top = 20.dp, bottom = 26.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -412,9 +423,13 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSe
         item {
             OutlinedTextField(
                 value = query,
-                onValueChange = { query = it },
+                onValueChange = { query = it.take(120) },
                 label = { Text("Buscar oportunidades") },
+                placeholder = { Text("Puesto, habilidad o empresa") },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                trailingIcon = if (query.isNotBlank()) { { IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, contentDescription = "Borrar búsqueda") } } } else null,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 singleLine = true,
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).stylePanel(LocalAppPreferences.current?.visualStyle ?: VisualStyle.ORIGINAL, MaterialTheme.colorScheme.primary),
@@ -1131,7 +1146,6 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
     var location by rememberSaveable { mutableStateOf("") }
     var payAmount by rememberSaveable { mutableStateOf("") }
     var payUnit by rememberSaveable { mutableStateOf("Por tarea") }
-    var showPayUnits by remember { mutableStateOf(false) }
     var duration by rememberSaveable { mutableStateOf("") }
     var selectedDate by rememberSaveable { mutableStateOf<Long?>(null) }
     var applicationDeadline by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -1371,17 +1385,10 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium,
             )
-            ExposedDropdownMenuBox(expanded = showPayUnits, onExpandedChange = { showPayUnits = it }) {
-                OutlinedTextField(
-                    value = payUnit, onValueChange = {}, readOnly = true,
-                    label = { Text("Pago por") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showPayUnits) },
-                    modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
-                )
-                ExposedDropdownMenu(expanded = showPayUnits, onDismissRequest = { showPayUnits = false }) {
-                    listOf("Por hora", "Por día", "Por tarea", "Por mes").forEach { unit ->
-                        DropdownMenuItem(text = { Text(unit) }, onClick = { payUnit = unit; showPayUnits = false })
-                    }
+            Text("Pago por", style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Por hora", "Por día", "Por tarea", "Por mes").forEach { unit ->
+                    FilterChip(selected = payUnit == unit, onClick = { payUnit = unit }, label = { Text(unit) })
                 }
             }
             Text("¿Cuándo será?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -1401,6 +1408,11 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
                 showError, minLength = if (schedulePrefix.isEmpty()) 2 else 0, maxLength = if (schedulePrefix.isEmpty()) 120 else 117 - schedulePrefix.length,
             )
             Text("Por ejemplo: 4 horas, por las tardes o por coordinar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("4 horas", "1 día", "Por las tardes").forEach { suggestion ->
+                    AssistChip(onClick = { duration = suggestion }, label = { Text(suggestion) })
+                }
+            }
             Text("Cierre de postulaciones · opcional", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text("Elige el último día para recibir solicitudes, hasta las 11:59 p. m. de Perú. La fecha del trabajo se indica por separado", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = { choosingDeadline = true; showCalendar = true }, modifier = Modifier.fillMaxWidth()) { Text(applicationDeadline?.let { "Hasta el ${displayWorkDate(it)}" } ?: "Elegir último día") }

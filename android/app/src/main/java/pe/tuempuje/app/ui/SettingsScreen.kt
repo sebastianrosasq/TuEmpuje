@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -134,10 +135,21 @@ fun SettingsScreen(preferences: AppPreferences, onTerms: () -> Unit = {}, onBack
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Notificaciones", style = MaterialTheme.typography.titleLarge)
-                PreferenceSwitch("Avisos de actividad", "Revisar mensajes y cambios de postulaciones aproximadamente cada hora", preferences.backgroundNotifications) { enabled ->
+                PreferenceSwitch("Avisos de actividad", "Recibe novedades de tus conversaciones y postulaciones", preferences.backgroundNotifications) { enabled ->
                     if (!enabled) { permissionDenied = false; preferences.updateBackgroundNotifications(false) }
                     else if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     else { permissionDenied = false; preferences.updateBackgroundNotifications(true) }
+                }
+                if (preferences.backgroundNotifications) {
+                    PreferenceSwitch("Mensajes", "Novedades en tus conversaciones", preferences.notifyMessages, preferences::updateNotifyMessages)
+                    PreferenceSwitch("Postulaciones", "Cambios y nuevas postulaciones", preferences.notifyStatuses, preferences::updateNotifyStatuses)
+                    Text("Frecuencia de revisión", style = MaterialTheme.typography.titleSmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(30 to "Cada 30 min", 60 to "Cada hora").forEach { (minutes, label) ->
+                            FilterChip(selected = preferences.notificationMinutes == minutes, onClick = { preferences.updateNotificationMinutes(minutes) }, label = { Text(label) })
+                        }
+                    }
+                    if (!preferences.notifyMessages && !preferences.notifyStatuses) Text("Elige al menos un tipo de aviso", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text("Las revisiones requieren conexión y pueden demorarse por el ahorro de batería. La primera revisión establece una referencia", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (permissionDenied || (preferences.backgroundNotifications && !androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled())) {

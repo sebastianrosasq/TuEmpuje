@@ -101,7 +101,7 @@ El asistente de Empu utiliza Gemini en el entorno de desarrollo para proponer op
 
 El creador de CV ofrece diseños inspirados en distintas referencias, muestra la primera página antes de exportar y permite añadir una foto opcional, guardar un borrador general o por oportunidad y generar un PDF, al modificar el borrador después de exportarlo avisa que se debe guardar otra copia para incluir los cambios
 
-La bitácora personal permite registrar experiencias, proyectos y habilidades de forma privada, editar o retirar cada entrada y añadirla voluntariamente al borrador del CV. Los trabajos confirmados por ambas partes en TuEmpuje aparecen diferenciados de las experiencias declaradas por la persona
+La bitácora personal permite registrar proyectos, trabajos y experiencias informales de forma privada, con su contexto, periodo, tareas, aprendizajes y habilidades. Cada persona puede editar sus entradas, añadirlas voluntariamente al borrador del CV o buscar oportunidades relacionadas con una habilidad. Los trabajos confirmados por ambas partes aparecen diferenciados de las experiencias declaradas
 
 El perfil presenta un indicador de datos básicos completados, explica qué información se cuenta y permite ir al siguiente dato pendiente, los criterios son distintos para personas y empresas y no requieren experiencia laboral previa
 
@@ -119,9 +119,9 @@ TuEmpuje está dirigido a personas de 18 años o más, antes de abrir la aplicac
 
 La bandeja reúne las conversaciones asociadas a postulaciones, los avisos de mensajes y cambios de estado pueden activarse en ajustes
 
-Los avisos revisan la actividad mediante WorkManager aproximadamente cada hora cuando hay conexión, Android puede retrasarlos por batería y la primera revisión establece una referencia sin avisar, no son mensajes push inmediatos
+Los avisos opcionales permiten elegir mensajes, postulaciones y una revisión aproximada cada 30 minutos o cada hora. WorkManager requiere conexión, Android puede retrasar las revisiones por batería y la primera establece una referencia sin avisar, no son mensajes push inmediatos
 
-El envío de CV está implementado para archivos de hasta 700 kB y falta comprobar el recorrido completo entre dos teléfonos, el panel de moderación disponible es local y todavía necesita configuración y validación para su uso operativo, la web y los pagos siguen pendientes
+El envío de CV admite archivos de hasta 700 kB, el panel de moderación disponible es local y todavía necesita configuración para su uso operativo, la web y los pagos siguen pendientes
 
 El sistema visual comparte avisos, botones y estados vacíos, con transiciones y una navegación que se adapta al texto ampliado, las pruebas y limitaciones están registradas en [Diseño y navegación](docs/10-diseno-y-navegacion.md)
 

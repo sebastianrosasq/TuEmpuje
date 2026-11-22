@@ -73,6 +73,8 @@ test('la bitácora es privada y solo la persona titular modifica experiencias v�
   await assertFails(updateDoc(doc(other, ...path), { title: 'Cambiar', updatedAt: serverTimestamp() }));
   await assertFails(updateDoc(doc(candidate, ...path), { description: ' ', updatedAt: serverTimestamp() }));
   await assertSucceeds(updateDoc(doc(candidate, ...path), { description: 'Atendí clientes y organicé productos', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(candidate, ...path), { context: 'Tienda familiar', period: '2025', learning: 'Aprendí a organizar pedidos', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(candidate, ...path), { learning: 'a'.repeat(501), updatedAt: serverTimestamp() }));
   await assertSucceeds(getDocs(query(collection(candidate, 'users', 'candidato', 'journal'), limit(50))));
   await assertFails(getDocs(collection(candidate, 'users', 'candidato', 'journal')));
   await assertFails(setDoc(doc(company, 'users', 'cliente', 'journal', 'experiencia'), data));

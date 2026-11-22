@@ -72,6 +72,12 @@ class AppPreferences(context: Context) {
         private set
     var backgroundNotifications by mutableStateOf(storage.getBoolean("avisos_periodicos", false))
         private set
+    var notifyMessages by mutableStateOf(storage.getBoolean("avisar_mensajes", true))
+        private set
+    var notifyStatuses by mutableStateOf(storage.getBoolean("avisar_postulaciones", true))
+        private set
+    var notificationMinutes by mutableStateOf(storage.getInt("frecuencia_avisos", 60).let { if (it == 30) 30 else 60 })
+        private set
     var savedItems by mutableStateOf<List<SavedOpportunity>>(emptyList())
         private set
     val savedIds: Set<String> get() = savedItems.mapTo(mutableSetOf()) { it.id }
@@ -110,6 +116,13 @@ class AppPreferences(context: Context) {
     fun updateBackgroundNotifications(value: Boolean) {
         backgroundNotifications = value
         storage.edit().putBoolean("avisos_periodicos", value).apply()
+    }
+
+    fun updateNotifyMessages(value: Boolean) { notifyMessages = value; storage.edit().putBoolean("avisar_mensajes", value).apply() }
+    fun updateNotifyStatuses(value: Boolean) { notifyStatuses = value; storage.edit().putBoolean("avisar_postulaciones", value).apply() }
+    fun updateNotificationMinutes(value: Int) {
+        notificationMinutes = if (value == 30) 30 else 60
+        storage.edit().putInt("frecuencia_avisos", notificationMinutes).apply()
     }
 
     fun toggleSaved(opportunity: Opportunity) {

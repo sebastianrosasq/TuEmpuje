@@ -96,7 +96,7 @@ Las oportunidades y postulaciones están conectadas a Firestore en Android, los 
 
 Una convocatoria puede cerrarse para impedir nuevas postulaciones y reabrirse si aún tiene vacantes, el empleador puede revisar, rechazar, seleccionar o cancelar una selección, la cancelación y la devolución de la vacante se aplican en una sola transacción
 
-Los avisos opcionales de actividad consultan postulaciones propias, publicaciones propias y el último mensaje de cada conversación mediante la sesión de la persona y las mismas reglas de Firestore, WorkManager ejecuta las comprobaciones aproximadamente cada hora y Android puede retrasarlas
+Los avisos opcionales permiten elegir mensajes y postulaciones por separado, con revisiones aproximadas cada 30 minutos o cada hora. Se consultan postulaciones y publicaciones propias mediante la sesión y las reglas de Firestore, la consulta del último mensaje se omite si esa categoría está desactivada. Android puede retrasar la ejecución
 
 Los reportes de conversaciones están habilitados en los entornos local y de desarrollo. Para habilitarlos en producción con `-PtuempujeConversationReports=true` primero deben instalarse y verificarse las reglas correspondientes y prepararse la revisión humana. El panel local muestra la descripción del reporte, no incorpora automáticamente el historial de mensajes.
 

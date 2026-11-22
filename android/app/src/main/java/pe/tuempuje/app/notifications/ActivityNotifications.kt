@@ -32,15 +32,22 @@ import java.util.concurrent.TimeUnit
 
 object NotificationScheduler {
     private const val TAG = "tuempuje-activity-checks"
-    fun update(context: Context, uid: String?, enabled: Boolean) {
+    fun update(context: Context, uid: String?, enabled: Boolean, messages: Boolean, statuses: Boolean, minutes: Int) {
         val manager = WorkManager.getInstance(context)
-        if (!enabled || uid == null) {
+        if (!messages || !enabled || uid == null) NotificationManagerCompat.from(context).cancel(1002)
+        if (!statuses || !enabled || uid == null) NotificationManagerCompat.from(context).cancel(1001)
+        if (uid != null && enabled && !messages && statuses) {
+            val state = context.getSharedPreferences("avisos_estado", Context.MODE_PRIVATE)
+            state.getString(uid, null)?.let { stored ->
+                runCatching { JSONObject(stored).put("_messages_enabled", false).toString() }.getOrNull()?.let { state.edit().putString(uid, it).apply() }
+            }
+        }
+        if (!enabled || uid == null || (!messages && !statuses)) {
             manager.cancelUniqueWork(TAG)
-            NotificationManagerCompat.from(context).cancel(1001)
-            if (!enabled && uid != null) context.getSharedPreferences("avisos_estado", Context.MODE_PRIVATE).edit().remove(uid).apply()
+            if (uid != null && (!enabled || (!messages && !statuses))) context.getSharedPreferences("avisos_estado", Context.MODE_PRIVATE).edit().remove(uid).apply()
             return
         }
-        val request = PeriodicWorkRequestBuilder<ActivityNotificationWorker>(1, TimeUnit.HOURS)
+        val request = PeriodicWorkRequestBuilder<ActivityNotificationWorker>(if (minutes == 30) 30L else 60L, TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setInputData(workDataOf("uid" to uid))
             .addTag(TAG)
@@ -52,8 +59,12 @@ object NotificationScheduler {
 class ActivityNotificationWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val uid = inputData.getString("uid") ?: return Result.failure()
-        val enabled = applicationContext.getSharedPreferences("apariencia", Context.MODE_PRIVATE).getBoolean("avisos_periodicos", false)
+        val prefs = applicationContext.getSharedPreferences("apariencia", Context.MODE_PRIVATE)
+        val enabled = prefs.getBoolean("avisos_periodicos", false)
+        val messagesEnabled = prefs.getBoolean("avisar_mensajes", true)
+        val statusesEnabled = prefs.getBoolean("avisar_postulaciones", true)
         if (!enabled) return Result.success()
+        if (!messagesEnabled && !statusesEnabled) return Result.success()
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return Result.success()
         return try {
             val services = FirebaseEnvironment.create(applicationContext) ?: return Result.retry()
@@ -63,18 +74,19 @@ class ActivityNotificationWorker(context: Context, parameters: WorkerParameters)
             val stored = state.getString(uid, null)
             val previous = if (stored == null) JSONObject() else JSONObject(stored)
             val current = JSONObject()
-            var changed = false
-            var hasNewMessage = false
+            val previouslyTrackedMessages = previous.optBoolean("_messages_enabled", true)
+            var changedStatuses = false
+            var changedMessages = false
+            current.put("_messages_enabled", messagesEnabled)
 
             suspend fun inspect(ref: DocumentReference, status: String, employer: Boolean) {
-                val last = ref.collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(1).get(Source.SERVER).await().documents.firstOrNull()
+                val last = if (messagesEnabled) ref.collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(1).get(Source.SERVER).await().documents.firstOrNull() else null
                 val value = JSONObject().put("status", status).put("message", last?.id.orEmpty())
                 val key = ref.path
                 val old = previous.optJSONObject(key)
-                if (hasRelevantActivity(stored != null, old?.optString("status"), old?.optString("message"), status, last?.id, last?.getString("senderId"), uid, employer)) {
-                    changed = true
-                    if (last != null && last.id != old?.optString("message") && last.getString("senderId") != uid) hasNewMessage = true
-                }
+                val changes = detectActivityChanges(stored != null, old?.optString("status"), old?.optString("message"), status, last?.id, last?.getString("senderId"), uid, employer, previouslyTrackedMessages)
+                if (statusesEnabled && changes.status) changedStatuses = true
+                if (messagesEnabled && changes.message) changedMessages = true
                 current.put(key, value)
             }
 
@@ -86,9 +98,10 @@ class ActivityNotificationWorker(context: Context, parameters: WorkerParameters)
                     inspect(doc.reference, doc.getString("status").orEmpty(), true)
                 }
             }
-            if (services.auth.currentUser?.uid != uid || !applicationContext.getSharedPreferences("apariencia", Context.MODE_PRIVATE).getBoolean("avisos_periodicos", false)) return Result.success()
+            if (services.auth.currentUser?.uid != uid || !prefs.getBoolean("avisos_periodicos", false)) return Result.success()
             state.edit().putString(uid, current.toString()).apply()
-            if (changed) showNotification(if (hasNewMessage) "mensajes" else "actividad")
+            if (changedStatuses && prefs.getBoolean("avisar_postulaciones", true)) showNotification("actividad")
+            if (changedMessages && prefs.getBoolean("avisar_mensajes", true)) showNotification("mensajes")
             Result.success()
         } catch (exception: CancellationException) {
             throw exception
@@ -98,20 +111,22 @@ class ActivityNotificationWorker(context: Context, parameters: WorkerParameters)
     }
 
     private fun showNotification(destination: String) {
-        val channel = "actividad"
+        val isMessage = destination == "mensajes"
+        val channel = if (isMessage) "mensajes_v2" else "postulaciones_v2"
+        val notificationId = if (isMessage) 1002 else 1001
         val manager = applicationContext.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(channel, "Actividad de TuEmpuje", NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(NotificationChannel(channel, if (isMessage) "Mensajes" else "Postulaciones", NotificationManager.IMPORTANCE_DEFAULT))
         val target = Intent(applicationContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("notification_destination", destination)
-        val intent = PendingIntent.getActivity(applicationContext, 0, target, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val intent = PendingIntent.getActivity(applicationContext, notificationId, target, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(applicationContext, channel)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Tienes novedades en TuEmpuje")
-            .setContentText("Revisa tus conversaciones y postulaciones")
+            .setContentTitle(if (isMessage) "Novedades en tus mensajes" else "Novedades en tus postulaciones")
+            .setContentText(if (isMessage) "Revisa tus conversaciones en TuEmpuje" else "Revisa tu actividad en TuEmpuje")
             .setContentIntent(intent)
             .setAutoCancel(true)
             .build()
         if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-            NotificationManagerCompat.from(applicationContext).notify(1001, notification)
+            NotificationManagerCompat.from(applicationContext).notify(notificationId, notification)
         }
     }
 }

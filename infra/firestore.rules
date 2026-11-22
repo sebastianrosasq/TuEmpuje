@@ -74,9 +74,12 @@ service cloud.firestore {
         function mine() { return signedIn() && request.auth.uid == uid && active(uid); }
         function validEntry(data) {
           return data.keys().hasAll(['title', 'description', 'skills', 'kind', 'createdAt', 'updatedAt'])
-            && data.keys().hasOnly(['title', 'description', 'skills', 'kind', 'createdAt', 'updatedAt'])
+            && data.keys().hasOnly(['title', 'description', 'skills', 'kind', 'context', 'learning', 'period', 'createdAt', 'updatedAt'])
             && meaningfulText(data.title, 2, 100) && meaningfulText(data.description, 10, 1500)
             && textWithin(data.skills, 0, 300) && data.kind in ['Proyecto', 'Experiencia personal', 'Voluntariado', 'Trabajo']
+            && (!('context' in data) || textWithin(data.context, 0, 200))
+            && (!('learning' in data) || textWithin(data.learning, 0, 500))
+            && (!('period' in data) || textWithin(data.period, 0, 80))
             && data.createdAt is timestamp && data.updatedAt == request.time;
         }
         allow get: if mine();

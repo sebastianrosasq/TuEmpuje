@@ -4,6 +4,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class OpportunitySearchTest {
+    @Test fun `busca sin tildes y con palabras en diferente orden en tareas y requisitos`() {
+        val items = listOf(job("edicion").copy(title = "Asistente", description = "Edición de videos cortos", requirements = "Organización básica"), job("otro"))
+        assertEquals(listOf("edicion"), searchOpportunities(items, OpportunityFilters(query = "VIDEOS edicion"), emptySet(), 1_000_000).map { it.id })
+        assertEquals(listOf("edicion"), searchOpportunities(items, OpportunityFilters(query = "organizacion", location = "arequipa"), emptySet(), 1_000_000).map { it.id })
+    }
     @Test fun `vacantes disponibles excluye plazos vencidos`() {
         val items = listOf(job("vigente").copy(applicationDeadlineSeconds = 1_000_100), job("vencida").copy(applicationDeadlineSeconds = 999_900), job("sin fecha"))
         assertEquals(listOf("vigente", "sin fecha"), searchOpportunities(items, OpportunityFilters(availableOnly = true), emptySet(), 1_000_000).map { it.id })

@@ -5,6 +5,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ActivityChangeTest {
+    @Test fun messageAndStatusChangesAreReportedIndependently() {
+        val changes = detectActivityChanges(true, "pending", "old", "selected", "new", "other", "me", false)
+        assertTrue(changes.status)
+        assertTrue(changes.message)
+        val noHistoricalMessages = detectActivityChanges(true, "pending", "", "selected", "new", "other", "me", false, false)
+        assertTrue(noHistoricalMessages.status)
+        assertFalse(noHistoricalMessages.message)
+    }
     @Test fun firstCheckCreatesBaselineWithoutNotifying() {
         assertFalse(hasRelevantActivity(false, null, null, "pending", "m1", "other", "me", true))
     }

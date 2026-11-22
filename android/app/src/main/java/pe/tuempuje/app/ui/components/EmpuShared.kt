@@ -5,6 +5,7 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,6 +16,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import pe.tuempuje.app.ui.LocalAppPreferences
+import kotlin.math.PI
+import kotlin.math.sin
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 val LocalEmpuSharedScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
@@ -28,7 +31,7 @@ fun SharedEmpu(size: Dp, content: @Composable (Modifier) -> Unit) {
     val shared = LocalEmpuSharedScope.current
     val visibility = LocalEmpuVisibilityScope.current
     val reduceMotion = LocalAppPreferences.current?.reduceMotion == true || !android.animation.ValueAnimator.areAnimatorsEnabled()
-    val lift = with(LocalDensity.current) { 28.dp.toPx() }
+    val lift = with(LocalDensity.current) { 18.dp.toPx() }
     if (shared == null || visibility == null || reduceMotion) {
         CompositionLocalProvider(LocalEmpuSharedArtwork provides true) { content(Modifier.size(size)) }
         return
@@ -38,11 +41,18 @@ fun SharedEmpu(size: Dp, content: @Composable (Modifier) -> Unit) {
             sharedContentState = rememberSharedContentState(key = "empu-principal"),
             animatedVisibilityScope = visibility,
             boundsTransform = { initial, target ->
-                val middle = Rect(
-                    (initial.left + target.left) / 2f, (initial.top + target.top) / 2f - lift,
-                    (initial.right + target.right) / 2f, (initial.bottom + target.bottom) / 2f - lift,
-                )
-                keyframes { durationMillis = 280; initial at 0 using FastOutSlowInEasing; middle at 140 using FastOutSlowInEasing; target at 280 }
+                keyframes {
+                    durationMillis = 288
+                    initial at 0 using LinearEasing
+                    for (step in 1 until 12) {
+                        val progress = FastOutSlowInEasing.transform(step / 12f)
+                        val height = sin(PI.toFloat() * progress) * lift
+                        fun lerp(start: Float, end: Float) = start + (end - start) * progress
+                        Rect(lerp(initial.left, target.left), lerp(initial.top, target.top) - height,
+                            lerp(initial.right, target.right), lerp(initial.bottom, target.bottom) - height) at (step * 24) using LinearEasing
+                    }
+                    target at 288
+                }
             },
         ).size(size)
         CompositionLocalProvider(LocalEmpuInTransition provides isTransitionActive, LocalEmpuSharedArtwork provides true) { content(modifier) }
