@@ -20,12 +20,28 @@ async function deleteReferences(query) {
   while (true) {
     const page = await query.limit(100).get();
     if (page.empty) return;
-    const batch = db.batch();
-    page.docs.forEach(doc => {
+    for (const doc of page.docs) {
+      await deleteQuery(db.collection("moderationActions").where("referenceId", "==", doc.id));
+      const batch = db.batch();
       batch.delete(db.collection("referenceDisputes").doc(doc.id));
       batch.delete(doc.ref);
-    });
-    await batch.commit();
+      await batch.commit();
+    }
+  }
+}
+
+async function deleteOpportunityReports(query) {
+  while (true) {
+    const page = await query.limit(100).get();
+    if (page.empty) return;
+    for (const report of page.docs) {
+      const actions = await db.collection("moderationActions").where("reportId", "==", report.id).get();
+      for (const action of actions.docs) {
+        // Los reportes de conversaciones viven en otra colección y pueden coincidir en ID.
+        if (action.get("type") !== "conversation" && !action.get("referenceId")) await action.ref.delete();
+      }
+      await report.ref.delete();
+    }
   }
 }
 
@@ -59,9 +75,10 @@ exports.deleteAccount = onCall({ region: "us-central1", timeoutSeconds: 540 }, a
     const owned = await db.collection("opportunities").where("ownerId", "==", uid).limit(25).get();
     if (owned.empty) break;
     for (const doc of owned.docs) {
-      await deleteQuery(db.collection("reports").where("opportunityId", "==", doc.id));
+      await deleteOpportunityReports(db.collection("reports").where("opportunityId", "==", doc.id));
       await deleteConversationReports(db.collection("conversationReports").where("opportunityId", "==", doc.id));
       await deleteReferences(db.collection("workReferences").where("opportunityId", "==", doc.id));
+      await deleteQuery(db.collection("moderationActions").where("opportunityId", "==", doc.id));
       await db.recursiveDelete(doc.ref);
     }
   }
@@ -69,9 +86,8 @@ exports.deleteAccount = onCall({ region: "us-central1", timeoutSeconds: 540 }, a
     const applications = await db.collectionGroup("applications").where("applicantId", "==", uid).limit(100).get();
     if (applications.empty) break;
     for (const application of applications.docs) {
-      await deleteQuery(application.ref.collection("messages"));
-      await deleteQuery(application.ref.collection("privateFiles"));
-      await deleteQuery(application.ref.collection("blocks"));
+      // Borrar el documento padre no elimina sus subcolecciones en Firestore.
+      for (const collection of await application.ref.listCollections()) await db.recursiveDelete(collection);
       await db.runTransaction(async transaction => {
         const current = await transaction.get(application.ref);
         const opportunityRef = application.ref.parent.parent;
@@ -86,11 +102,10 @@ exports.deleteAccount = onCall({ region: "us-central1", timeoutSeconds: 540 }, a
   }
   await deleteReferences(db.collection("workReferences").where("workerId", "==", uid));
   await deleteReferences(db.collection("workReferences").where("authorId", "==", uid));
-  await deleteQuery(db.collection("reports").where("reporterId", "==", uid));
+  await deleteOpportunityReports(db.collection("reports").where("reporterId", "==", uid));
   await deleteConversationReports(db.collection("conversationReports").where("reporterId", "==", uid));
   await deleteConversationReports(db.collection("conversationReports").where("applicantId", "==", uid));
-  await deleteQuery(db.collection("users").doc(uid).collection("journal"));
-  await db.collection("users").doc(uid).delete();
+  await db.recursiveDelete(db.collection("users").doc(uid));
   try {
     await getAuth().deleteUser(uid);
   } catch (error) {

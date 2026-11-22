@@ -31,7 +31,9 @@ test("la eliminación requiere autenticación y elimina datos asociados sin afec
   await other.collection("applications").doc(uid).collection("messages").doc("mensaje").set({ senderId: uid, text: "Hola" });
   await other.collection("applications").doc(uid).collection("privateFiles").doc("cv").set({ contentType: "application/pdf" });
   await other.collection("applications").doc(uid).collection("blocks").doc(uid).set({ createdAt: new Date() });
+  await other.collection("applications").doc(uid).collection("extra").doc("archivo").collection("historial").doc("detalle").set({ dato: "privado" });
   await db.collection("users").doc(uid).collection("journal").doc("experiencia").set({ title: "Experiencia" });
+  await db.collection("users").doc(uid).collection("otra-seccion").doc("detalle").set({ dato: "privado" });
   await db.collection("reports").doc("reporte-propio").set({ reporterId: uid, opportunityId: "ajena" });
   await db.collection("reports").doc("reporte-ajeno").set({ reporterId: "otra-persona", opportunityId: "propia" });
   await db.collection("conversationReports").doc("conversacion-propia").set({ reporterId: uid, opportunityId: "ajena", applicantId: uid });
@@ -39,6 +41,8 @@ test("la eliminación requiere autenticación y elimina datos asociados sin afec
   await db.collection("conversationReports").doc("conversacion-conservada").set({ reporterId: "tercero", opportunityId: "tercero", applicantId: "otro" });
   await db.collection("moderationActions").doc("accion-conversacion").set({ type: "conversation", reportId: "conversacion-propia", action: "reviewed" });
   await db.collection("moderationActions").doc("accion-ajena").set({ type: "opportunity", reportId: "conversacion-propia", action: "kept" });
+  await db.collection("moderationActions").doc("accion-reporte").set({ reportId: "reporte-propio", opportunityId: "ajena", action: "kept" });
+  await db.collection("moderationActions").doc("accion-referencia").set({ type: "reference", referenceId: `ajena_${uid}`, action: "kept" });
   await db.collection("workReferences").doc("propia_otra-persona").set({ opportunityId: "propia", workerId: "otra-persona", authorId: uid });
   await db.collection("referenceDisputes").doc("propia_otra-persona").set({ workerId: "otra-persona" });
   await db.collection("workReferences").doc(`ajena_${uid}`).set({ opportunityId: "ajena", workerId: uid, authorId: "otra-persona" });
@@ -54,12 +58,16 @@ test("la eliminación requiere autenticación y elimina datos asociados sin afec
   assert.equal((await other.collection("applications").doc(uid).collection("messages").get()).empty, true);
   assert.equal((await other.collection("applications").doc(uid).collection("privateFiles").get()).empty, true);
   assert.equal((await other.collection("applications").doc(uid).collection("blocks").get()).empty, true);
+  assert.equal((await other.collection("applications").doc(uid).collection("extra").doc("archivo").collection("historial").get()).empty, true);
   assert.equal((await db.collection("users").doc(uid).collection("journal").get()).empty, true);
+  assert.equal((await db.collection("users").doc(uid).collection("otra-seccion").get()).empty, true);
   assert.equal((await db.collection("reports").get()).empty, true);
   assert.equal((await db.collection("conversationReports").get()).size, 1);
   assert.equal((await db.collection("conversationReports").doc("conversacion-conservada").get()).exists, true);
   assert.equal((await db.collection("moderationActions").doc("accion-conversacion").get()).exists, false);
   assert.equal((await db.collection("moderationActions").doc("accion-ajena").get()).exists, true);
+  assert.equal((await db.collection("moderationActions").doc("accion-reporte").get()).exists, false);
+  assert.equal((await db.collection("moderationActions").doc("accion-referencia").get()).exists, false);
   assert.equal((await db.collection("workReferences").get()).size, 1);
   assert.equal((await db.collection("referenceDisputes").get()).empty, true);
   assert.ok((await db.collection("deletionJobs").doc(uid).get()).get("expireAt"));
