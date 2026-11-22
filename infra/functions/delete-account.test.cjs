@@ -2,7 +2,9 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
-const { getFirestore } = require("firebase-admin/firestore");
+const { getFirestore, Timestamp } = require("firebase-admin/firestore");
+const { listPending, processRequest, cleanupCompleted } = require("./deletion-requests.cjs");
+const { createDeletionService } = require("./account-deletion.cjs");
 
 initializeApp({ projectId: "demo-tuempuje" });
 const db = getFirestore();
@@ -72,4 +74,51 @@ test("la eliminación requiere autenticación y elimina datos asociados sin afec
   assert.equal((await db.collection("referenceDisputes").get()).empty, true);
   assert.ok((await db.collection("deletionJobs").doc(uid).get()).get("expireAt"));
   await assert.rejects(getAuth().getUser(uid), { code: "auth/user-not-found" });
+});
+
+test("el operador procesa solo solicitudes reales y puede reintentar un bloqueo incompleto", async () => {
+  const uid = 'solicitud-manual';
+  await getAuth().createUser({ uid, email: 'solicitud@example.test', password: 'Prueba1234' });
+  await db.collection('users').doc(uid).set({ uid });
+  await assert.rejects(processRequest(db, uid), /No existe una solicitud/);
+  assert.ok(await getAuth().getUser(uid));
+  await db.collection('deletionRequests').doc(uid).set({ status: 'pending', requestedAt: Timestamp.now() });
+  await db.collection('deletionJobs').doc(uid).set({ startedAt: Timestamp.now() });
+  assert.ok((await listPending(db)).some(request => request.uid === uid));
+  await processRequest(db, uid);
+  assert.equal((await db.collection('deletionRequests').doc(uid).get()).exists, false);
+  assert.equal((await db.collection('users').doc(uid).get()).exists, false);
+  await assert.rejects(getAuth().getUser(uid), { code: 'auth/user-not-found' });
+  await assert.rejects(processRequest(db, uid), /No existe una solicitud/);
+});
+
+test("si falla la limpieza de una publicación, se conserva para reintentarla", async () => {
+  const uid = 'reintento-limpieza';
+  await getAuth().createUser({ uid, email: 'reintento@example.test', password: 'Prueba1234' });
+  const job = db.collection('opportunities').doc('oferta-reintento');
+  await job.set({ ownerId: uid });
+  await job.collection('applications').doc('postulante').set({ applicantId: 'postulante' });
+  const original = db.recursiveDelete.bind(db);
+  db.recursiveDelete = async ref => {
+    if (ref.path === 'opportunities/oferta-reintento/applications') throw new Error('Fallo simulado');
+    return original(ref);
+  };
+  try { await assert.rejects(createDeletionService(db)(uid), /Fallo simulado/); }
+  finally { db.recursiveDelete = original; }
+  assert.equal((await job.get()).exists, true);
+  assert.ok(await getAuth().getUser(uid));
+  await createDeletionService(db)(uid);
+  assert.equal((await job.get()).exists, false);
+  await assert.rejects(getAuth().getUser(uid), { code: 'auth/user-not-found' });
+});
+
+test("la limpieza solo retira bloqueos vencidos de cuentas eliminadas", async () => {
+  const expired = Timestamp.fromMillis(Date.now() - 1000);
+  await getAuth().createUser({ uid: 'cuenta-activa', email: 'activa@example.test', password: 'Prueba1234' });
+  await db.collection('deletionJobs').doc('cuenta-activa').set({ completedAt: expired, expireAt: expired });
+  await db.collection('deletionJobs').doc('cuenta-borrada').set({ completedAt: expired, expireAt: expired });
+  await db.collection('deletionJobs').doc('operacion-incompleta').set({ expireAt: expired });
+  assert.equal(await cleanupCompleted(db, getAuth()), 1);
+  assert.equal((await db.collection('deletionJobs').doc('cuenta-activa').get()).exists, true);
+  assert.equal((await db.collection('deletionJobs').doc('operacion-incompleta').get()).exists, true);
 });

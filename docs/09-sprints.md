@@ -20,7 +20,7 @@ Si el avance es menor al previsto, se priorizarán una app ejecutable, los casos
 
 **Estado:** la app cuenta con navegación, cuenta, perfil privado, ajustes, guardados con Room, bandeja de conversaciones y avisos periódicos opcionales, las oportunidades, postulaciones y selección están conectadas a Firebase y se verificaron en Android con dos cuentas de ejemplo en el proyecto de desarrollo
 
-Los guardados se verificaron al reiniciar, al cambiar de cuenta, sin conexión y mediante una migración desde la versión anterior, queda pendiente verificar el recorrido completo en teléfonos físicos y ampliar las pruebas de accesibilidad antes de cerrar el sprint 12
+Los guardados se verificaron al reiniciar, al cambiar de cuenta, sin conexión y mediante una migración desde la versión anterior. El equipo informó que comprobó el intercambio entre dos teléfonos, aún faltan pruebas de accesibilidad y de casos de error antes de cerrar la validación de calidad
 
 La revisión del sistema visual incorporó componentes compartidos, estados de error y vacío, transiciones y adaptación de la navegación con texto ampliado, sigue pendiente la revisión manual con TalkBack y en otros dispositivos, el estado detallado del recorrido se encuentra en [Diseño y navegación](10-diseno-y-navegacion.md)
 
@@ -30,7 +30,7 @@ El sprint 15 tiene una integración inicial con Gemini probada con datos de ejem
 
 La recuperación de cuenta incluye una pantalla propia y el manejo del enlace de Firebase, el acceso con Google y la recuperación se han probado en un teléfono físico, quedan pendientes pruebas adicionales en otros dispositivos
 
-La eliminación de cuentas está preparada y probada en emuladores, no se ha habilitado en la nube porque requiere un servicio protegido y el proyecto mantiene el plan sin facturación
+La eliminación de cuentas se solicita tras confirmar la identidad y se procesa manualmente con una herramienta administrativa, el flujo permite conservar el plan sin facturación y requiere que el equipo revise periódicamente las solicitudes y los procesos incompletos
 
 La entrega académica cuenta con APK de depuración, instrucciones y registro del recorrido probado, la revisión de accesibilidad con TalkBack, las pruebas en teléfonos físicos y la moderación siguen pendientes antes de un piloto abierto
 

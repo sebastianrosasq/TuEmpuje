@@ -56,6 +56,18 @@ service cloud.firestore {
         && (!('portfolio' in data) || textWithin(data.portfolio, 0, 500));
     }
 
+    match /deletionRequests/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, update, delete: if false;
+      allow create: if signedIn() && request.auth.uid == uid && active(uid)
+        && request.auth.token.auth_time is int
+        && timestamp.value(request.auth.token.auth_time * 1000) >= request.time - duration.value(5, 'm')
+        && timestamp.value(request.auth.token.auth_time * 1000) <= request.time + duration.value(1, 'm')
+        && request.resource.data.keys().hasOnly(['status', 'requestedAt'])
+        && request.resource.data.keys().hasAll(['status', 'requestedAt'])
+        && request.resource.data.status == 'pending' && request.resource.data.requestedAt == request.time;
+    }
+
     match /users/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list: if false;

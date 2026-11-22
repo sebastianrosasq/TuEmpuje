@@ -146,7 +146,7 @@ Los reportes de referencias se consultan con `node functions/moderation.cjs list
 
 La referencia solo puede crearla quien publicó la oportunidad después de que el trabajo figure como finalizado y el postulante lo confirme, inicialmente es privada entre las partes y el postulante puede compartirla, ocultarla o solicitar revisión, los perfiles autenticados pueden consultar únicamente las referencias compartidas
 
-Las reglas incluyen un índice para consultar referencias compartidas por postulante, las publicaciones antiguas sin indicador de experiencia no se clasifican automáticamente, la función de eliminación preparada para el emulador también elimina referencias y reportes asociados a la cuenta
+Las reglas incluyen un índice para consultar referencias compartidas por postulante, las publicaciones antiguas sin indicador de experiencia no se clasifican automáticamente. El proceso administrativo de eliminación también retira referencias y reportes asociados a la cuenta
 
 Las pruebas locales se ejecutan con `npm run test:moderation` y el emulador de Firestore, esta herramienta no reemplaza una interfaz ni un sistema completo de auditoría para producción
 
@@ -181,13 +181,23 @@ El PDF que se adjunta a una postulación se guarda como un archivo limitado a 70
 El creador también permite elegir un PDF de hasta 4 MB para analizarlo con Empu. El documento completo se envía al proveedor únicamente después de una confirmación explícita y la persona revisa la propuesta antes de usarla. Este análisis no adjunta el PDF a una postulación ni aumenta el límite del archivo que se puede enviar al empleador
 ## Eliminación de cuentas
 
-`functions/deleteAccount` exige una sesión reciente y elimina el perfil, las oportunidades propias con sus postulaciones, las postulaciones a otras oportunidades y los reportes relacionados, también ajusta las vacantes cuando corresponde
+La persona puede solicitar la eliminación desde su cuenta en Android o desde la página web de eliminación. Ambas opciones exigen confirmar su identidad y guardan una solicitud privada; la cuenta no se elimina hasta que un miembro autorizado del equipo la procese
 
 Durante el proceso se crea un bloqueo privado para impedir nuevas escrituras y permitir reintentos, una vez eliminada la cuenta queda un identificador temporal con `expireAt` para bloquear credenciales ya emitidas
 
-Antes del despliegue debe configurarse y verificarse una política TTL de Firestore para el campo `deletionJobs.expireAt`, los bloqueos de operaciones incompletas no tienen expiración y requieren seguimiento operativo, TTL no elimina documentos de forma inmediata
+El operador utiliza credenciales administrativas de Google Application Default Credentials. La herramienta consulta solicitudes pendientes, procesa una cuenta a la vez y rechaza identificadores sin una solicitud pendiente. Antes de procesar debe comprobar el proyecto y el identificador, la operación es irreversible
 
-La función solo se ha probado con emuladores y no está desplegada, su despliegue requiere el plan Blaze de Firebase y revisar sus costos, no activar el botón de eliminación como funcional en la nube hasta completar esa configuración y verificar el recorrido completo
+```powershell
+gcloud auth application-default login
+node functions/deletion-requests.cjs list --project tuempuje-dev-e1835b
+node functions/deletion-requests.cjs process UID --confirm --project tuempuje-dev-e1835b
+```
+
+El proceso elimina el perfil y sus subcolecciones, las oportunidades propias, postulaciones, conversaciones, archivos adjuntos, referencias y reportes relacionados, y ajusta las vacantes cuando corresponde. Si una operación falla, se conserva la solicitud y el bloqueo para poder reintentarla. El equipo debe revisar las solicitudes de forma periódica y registrar internamente su seguimiento; no existe un plazo automático ni una notificación de finalización
+
+Al finalizar queda un bloqueo temporal para impedir que credenciales emitidas antes de eliminar la cuenta puedan escribir. En Spark, el equipo debe limpiar manualmente los bloqueos vencidos de cuentas ya eliminadas mediante `node functions/deletion-requests.cjs cleanup --confirm --project tuempuje-dev-e1835b`; no se retiran bloqueos de operaciones incompletas ni de cuentas existentes. Al solicitar desde Android se limpian borradores y guardados de esa cuenta en ese dispositivo. Las copias descargadas y los datos de otros dispositivos no se eliminan remotamente
+
+La función automática `functions/deleteAccount` conserva el mismo servicio de limpieza para una posible migración posterior. Su despliegue requiere Blaze y no está activo en el proyecto de desarrollo
 
 ```powershell
 npm ci --prefix functions

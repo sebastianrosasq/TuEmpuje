@@ -6,8 +6,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.AuthCredential
-import com.google.firebase.functions.FirebaseFunctions
-import pe.tuempuje.app.BuildConfig
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
@@ -15,6 +13,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -319,7 +318,7 @@ class AccountViewModel(
         }
     }
 
-    fun deleteAccount(credential: AuthCredential, onDeleted: (String) -> Unit) {
+    fun requestAccountDeletion(credential: AuthCredential, clearLocalData: suspend (String) -> Unit) {
         val user = auth.currentUser ?: return
         if (operationActive) return
         operationActive = true
@@ -329,17 +328,22 @@ class AccountViewModel(
         viewModelScope.launch {
             try {
                 withTimeout(30_000) { user.reauthenticate(credential).await() }
-                val functions = FirebaseFunctions.getInstance(auth.app, "us-central1")
-                if (BuildConfig.FIREBASE_LOCAL) functions.useEmulator("10.0.2.2", 5001)
-                withTimeout(120_000) { functions.getHttpsCallable("deleteAccount").call().await() }
-                auth.signOut()
-                mutableState.value = AccountUiState(loading = false, message = "Tu cuenta fue eliminada")
-                onDeleted(user.uid)
+                withTimeout(30_000) { user.getIdToken(true).await() }
+                val request = firestore.collection("deletionRequests").document(user.uid)
+                val created = withTimeout(30_000) {
+                    firestore.runTransaction { transaction ->
+                        if (transaction.get(request).exists()) false
+                        else { transaction.set(request, mapOf("status" to "pending", "requestedAt" to FieldValue.serverTimestamp())); true }
+                    }.await()
+                }
+                val localCleanup = try { clearLocalData(user.uid); true } catch (exception: CancellationException) { throw exception } catch (_: Exception) { false }
+                val message = if (created) "Tu solicitud fue enviada. El equipo eliminará tu cuenta y sus datos" else "Ya tienes una solicitud de eliminación pendiente"
+                mutableState.value = previous.copy(loading = false, error = null, message = if (localCleanup) message else "$message. No se pudieron limpiar todos los datos locales")
             } catch (exception: CancellationException) {
                 if (exception !is TimeoutCancellationException) throw exception
-                mutableState.value = previous.copy(loading = false, error = "No se confirmó la eliminación, vuelve a iniciar sesión para comprobar el estado")
+                mutableState.value = previous.copy(loading = false, error = "No se confirmó la solicitud. Comprueba tu conexión y vuelve a intentarlo")
             } catch (exception: Exception) {
-                mutableState.value = previous.copy(loading = false, error = "No se pudo eliminar la cuenta, verifica tus credenciales y vuelve a intentarlo")
+                mutableState.value = previous.copy(loading = false, error = "No se pudo enviar la solicitud. Verifica tu identidad y tu conexión e inténtalo de nuevo")
             } finally {
                 operationActive = false
             }

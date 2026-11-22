@@ -8,9 +8,9 @@ La página web presentará TuEmpuje y dirigirá a las personas a la aplicación 
 
 ## Estado
 
-Este documento presenta la arquitectura prevista para la primera versión
+Este documento describe la arquitectura y las decisiones actuales del proyecto
 
-Existe una base Android con cuentas y perfiles conectados a emuladores locales o a un proyecto Firebase de desarrollo en la nube, mientras que las oportunidades y postulaciones permanecen simuladas
+Android conecta cuentas, perfiles, oportunidades, postulaciones y mensajes a Firebase de desarrollo. También puede usar emuladores locales. El proyecto de desarrollo no representa todavía un entorno de producción ni implica que sus oportunidades sean reales
 
 El modo de prueba usa el proyecto ficticio `demo-tuempuje`, Authentication y Firestore locales; la configuración detallada y las reglas están en [Identidad y reglas de datos](../infra/README.md)
 
@@ -37,7 +37,7 @@ flowchart LR
     A --> Local[Datos locales]
     A --> Server[Lógica protegida]
     Server --> Shared
-    Server -. etapa posterior .-> AI[Gemini]
+    A --> AI[Firebase AI Logic / Gemini]
     Server -. etapa posterior .-> Pay[Proveedor de pagos]
 ```
 
@@ -62,7 +62,7 @@ Repositorio
 
 Las acciones del usuario actualizan el estado que observa la interfaz
 
-El repositorio coordina las fuentes de datos para que la pantalla no dependa directamente de su implementación
+La separación mediante repositorios es una dirección de mejora: actualmente algunos ViewModel y pantallas acceden a Firebase de forma directa
 
 La [guía de arquitectura Android](https://developer.android.com/topic/architecture/recommendations) describe estas responsabilidades y el flujo unidireccional de datos
 
@@ -70,7 +70,7 @@ La [guía de arquitectura Android](https://developer.android.com/topic/architect
 
 Firestore es la opción propuesta para compartir información entre las cuentas que utilizan Android
 
-La página de presentación no requiere acceso a cuentas, publicaciones ni postulaciones para cumplir su función inicial
+La página de presentación no requiere acceder a publicaciones ni postulaciones. La página independiente de solicitud de eliminación permite confirmar la identidad y registrar la solicitud
 
 Room se plantea para conservar oportunidades guardadas y otras consultas locales que se definan durante el desarrollo
 

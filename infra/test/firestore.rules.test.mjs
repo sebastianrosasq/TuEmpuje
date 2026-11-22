@@ -51,6 +51,24 @@ after(async () => {
   if (env) await env.cleanup();
 });
 
+test('la solicitud de eliminación requiere identidad reciente y solo es visible para su titular', async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const owner = env.authenticatedContext('candidato', { email: 'candidato@example.invalid', auth_time: now }).firestore();
+  const stale = env.authenticatedContext('otro', { email: 'otro@example.invalid', auth_time: now - 600 }).firestore();
+  const request = doc(owner, 'deletionRequests', 'candidato');
+  const pending = { status: 'pending', requestedAt: serverTimestamp() };
+  await assertFails(setDoc(doc(stale, 'deletionRequests', 'otro'), pending));
+  await assertFails(setDoc(doc(owner, 'deletionRequests', 'otro'), pending));
+  await assertFails(setDoc(request, { ...pending, status: 'processed' }));
+  await assertFails(setDoc(request, { ...pending, email: 'dato de más' }));
+  await assertSucceeds(setDoc(request, pending));
+  await assertSucceeds(getDoc(request));
+  await assertFails(getDoc(doc(stale, 'deletionRequests', 'candidato')));
+  await assertFails(getDocs(collection(owner, 'deletionRequests')));
+  await assertFails(updateDoc(request, { status: 'processed' }));
+  await assertFails(deleteDoc(request));
+});
+
 test('la fecha límite impide postulaciones posteriores y puede renovarse', async () => {
   const owner = user('cliente'); const candidate = user('candidato');
   const job = doc(owner, 'opportunities', 'con-fecha');

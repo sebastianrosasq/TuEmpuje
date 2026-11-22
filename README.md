@@ -73,7 +73,7 @@ La finalización de trabajos y el registro de reportes están incorporados, el e
 
 La recuperación de contraseña envía un enlace al correo, la app valida el enlace y solicita la nueva contraseña, la asociación publicada corresponde al certificado de depuración de este entorno
 
-La eliminación completa de cuentas se preparó para el emulador mediante una función protegida, su despliegue y la configuración de expiración de bloqueos están pendientes, por lo que todavía no está disponible en la nube
+La app y una página externa permiten solicitar la eliminación de la cuenta tras confirmar la identidad. El equipo procesa las solicitudes con una herramienta administrativa, sin activar facturación; el proceso no es inmediato y requiere seguimiento operativo
 
 Al crear la cuenta se elige un perfil personal o empresarial, después se puede corregir el tipo desde el perfil conservando el historial
 

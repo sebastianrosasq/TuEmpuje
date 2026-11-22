@@ -67,7 +67,7 @@ La app utiliza [Firebase AI Logic](https://firebase.google.com/docs/ai-logic) de
 
 En ningún caso se incluirá una clave privada en el código fuente, repositorio o APK. Una salida de IA es una sugerencia no confiable: hay que comprobar su estructura, tipos, campos obligatorios y reglas antes de guardar datos. El asistente no tiene permisos para seleccionar candidatos ni efectuar pagos.
 
-El creador de CV permite elegir entre seis diseños, añadir una foto opcional, editar la información, responder a las preguntas de Empu y guardar un PDF y un borrador local. La vista previa y el documento utilizan el mismo diseño. Puede iniciar una versión para una oportunidad a partir del CV general y adjuntar un PDF al postular. La lectura automática del contenido de un PDF existente todavía no está implementada.
+El creador de CV permite elegir diseños, añadir una foto opcional, editar la información, responder a las preguntas de Empu y guardar un PDF y un borrador local. Puede iniciar una versión para una oportunidad a partir del CV general y adjuntar un PDF al postular. El análisis de un PDF existente está integrado con consentimiento, pero requiere pruebas adicionales antes de producción.
 
 ## 4. Modelo propio: investigación separada
 

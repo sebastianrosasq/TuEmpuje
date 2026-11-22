@@ -57,6 +57,7 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -167,14 +168,22 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
     var deleteGoogleBusy by remember { mutableStateOf(false) }
     val hasPassword = auth.currentUser?.providerData?.any { it.providerId == "password" } == true
     val hasGoogle = auth.currentUser?.providerData?.any { it.providerId == "google.com" } == true
-    val deleted: (String) -> Unit = { uid ->
-        scope.launch {
+    var deletionPending by remember(state.uid) { mutableStateOf(false) }
+    val clearLocalData: suspend (String) -> Unit = { uid ->
+        withContext(Dispatchers.IO) {
             SavedDatabase.get(context).saved().clearAccount(uid)
             ResumeDraftStore(context).clearAccount(uid)
             context.getSharedPreferences("perfil_visual", android.content.Context.MODE_PRIVATE).edit().remove("photo/$uid").remove("color/$uid").apply()
-            withContext(Dispatchers.IO) { java.io.File(context.cacheDir, "cv-preview").deleteRecursively() }
-            runCatching { credentialManager.clearCredentialState(ClearCredentialStateRequest()) }
+            context.getSharedPreferences("avisos_estado", android.content.Context.MODE_PRIVATE).edit().remove(uid).apply()
+            val previews = java.io.File(context.cacheDir, "cv-preview")
+            if (previews.exists() && !previews.deleteRecursively()) error("No se pudieron limpiar las vistas previas")
         }
+    }
+    DisposableEffect(state.uid, firestore) {
+        val listener = state.uid?.let { uid -> firestore.collection("deletionRequests").document(uid).addSnapshotListener { snapshot, error ->
+            if (error == null && snapshot != null && !snapshot.metadata.hasPendingWrites()) deletionPending = snapshot.exists()
+        } }
+        onDispose { listener?.remove() }
     }
     var showCvAssistant by rememberSaveable(state.uid) { mutableStateOf(false) }
     var observedProfileRevision by rememberSaveable { mutableStateOf(profileHomeRevision) }
@@ -210,23 +219,25 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
         AlertDialog(
             onDismissRequest = { if (!state.loading) { confirmDelete = false; deletePassword = "" } },
             icon = { Empu(EmpuMood.SAD, Modifier.size(112.dp)) },
-            title = { Text("Eliminar cuenta") },
+            title = { Text("Solicitar eliminación") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Se eliminarán tu perfil, tus publicaciones y postulaciones, esta acción no se puede deshacer")
-                    if (BuildConfig.FIREBASE_LOCAL) Text("Confirma tu identidad para continuar") else Text("La eliminación de cuentas aún no está disponible")
-                    if (BuildConfig.FIREBASE_LOCAL && hasPassword) OutlinedTextField(value = deletePassword, onValueChange = { deletePassword = it },
+                    Text("El equipo revisará tu solicitud y eliminará tu cuenta, perfil, publicaciones, postulaciones y datos asociados. Una vez eliminados, no se podrán recuperar")
+                    Text("Al enviar la solicitud se borrarán los borradores y guardados de esta cuenta en este dispositivo", style = MaterialTheme.typography.bodySmall)
+                    Text("Las copias de archivos descargadas en tus dispositivos debes borrarlas allí", style = MaterialTheme.typography.bodySmall)
+                    Text(if (deletionPending) "Ya tienes una solicitud pendiente. La eliminación no es inmediata" else "La eliminación no es inmediata. Confirma tu identidad para enviar la solicitud")
+                    if (!deletionPending && hasPassword) OutlinedTextField(value = deletePassword, onValueChange = { deletePassword = it },
                         label = { Text("Contraseña") }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                 }
             },
             confirmButton = {
                 Column {
-                    if (BuildConfig.FIREBASE_LOCAL && hasPassword) TextButton(enabled = !state.loading && deletePassword.isNotEmpty(), onClick = {
+                    if (!deletionPending && hasPassword) TextButton(enabled = !state.loading && deletePassword.isNotEmpty(), onClick = {
                         val credential = EmailAuthProvider.getCredential(state.email, deletePassword)
-                        deletePassword = ""; confirmDelete = false; account.deleteAccount(credential, deleted)
-                    }) { Text("Eliminar con contraseña") }
-                    if (BuildConfig.FIREBASE_LOCAL && hasGoogle) TextButton(enabled = !state.loading && !deleteGoogleBusy, onClick = {
+                        deletePassword = ""; confirmDelete = false; account.requestAccountDeletion(credential, clearLocalData)
+                    }) { Text("Solicitar con contraseña") }
+                    if (!deletionPending && hasGoogle) TextButton(enabled = !state.loading && !deleteGoogleBusy && BuildConfig.FIREBASE_WEB_CLIENT_ID.isNotBlank(), onClick = {
                         deleteGoogleBusy = true
                         scope.launch {
                             try {
@@ -236,14 +247,14 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
                                 if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                                     val token = GoogleIdTokenCredential.createFrom(credential.data).idToken
                                     confirmDelete = false
-                                    account.deleteAccount(GoogleAuthProvider.getCredential(token, null), deleted)
+                                    account.requestAccountDeletion(GoogleAuthProvider.getCredential(token, null), clearLocalData)
                                 } else account.reportGoogleError("No se pudo confirmar la cuenta de Google")
                             } catch (_: GetCredentialCancellationException) {
                             } catch (exception: CancellationException) { throw exception
                             } catch (_: Exception) { account.reportGoogleError("No se pudo confirmar la cuenta de Google")
                             } finally { deleteGoogleBusy = false }
                         }
-                    }) { Text("Eliminar con Google") }
+                    }) { Text("Solicitar con Google") }
                 }
             },
             dismissButton = { TextButton(enabled = !state.loading, onClick = { confirmDelete = false; deletePassword = "" }) { Text("Cancelar") } },
@@ -346,7 +357,7 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
                     ProfileMenuRow("Cambiar tipo de cuenta", if (isEmployer) "Actualmente usas una cuenta de empresa" else "Actualmente usas una cuenta personal", Icons.Rounded.SwapHoriz, enabled = !state.loading, onClick = onChoosePurpose)
                 }
             }
-            if (state.uid != null) TextButton(enabled = !state.loading, onClick = { confirmDelete = true }) { Text("Eliminar cuenta", color = MaterialTheme.colorScheme.error) }
+            if (state.uid != null) TextButton(enabled = !state.loading, onClick = { confirmDelete = true }) { Text(if (deletionPending) "Solicitud de eliminación pendiente" else "Eliminar cuenta", color = MaterialTheme.colorScheme.error) }
         }
     }
 }

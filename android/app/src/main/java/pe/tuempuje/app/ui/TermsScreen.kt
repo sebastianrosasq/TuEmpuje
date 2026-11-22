@@ -36,7 +36,7 @@ fun TermsScreen(onBack: () -> Unit) {
             "Publicaciones y postulaciones" to "Quien publica debe describir las tareas y condiciones con claridad. Una postulación comparte el perfil laboral indicado y, si lo eliges, el CV adjunto. Revisa su contenido antes de enviarlo",
             "Seguridad y convivencia" to "No compartas contraseñas o códigos de acceso ni envíes dinero para postular. Reporta las publicaciones o conductas que consideres engañosas o inseguras",
             "Asistencia de Empu" to "Empu puede proponer textos que debes revisar. Si solicitas ayuda, el contenido indicado se envía a Google para generar sugerencias, según el aviso mostrado antes de cada solicitud",
-            "Datos y disponibilidad" to "Los datos de cuenta, las postulaciones y los CV se usan para prestar las funciones solicitadas. El acceso a un CV se limita a las partes de la postulación. La eliminación completa de cuentas en la nube aún no está habilitada",
+            "Datos y disponibilidad" to "Los datos de cuenta, las postulaciones y los CV se usan para prestar las funciones solicitadas. El acceso a un CV se limita a las partes de la postulación. Puedes solicitar la eliminación de tu cuenta desde tu perfil; el equipo la procesa manualmente",
             "Alcance del servicio" to "TuEmpuje no verifica por sí solo la identidad de las partes ni garantiza la contratación o el pago. Las funciones pueden cambiar y las partes deben confirmar los detalles directamente",
         )
         sections.forEach { (title, body) ->

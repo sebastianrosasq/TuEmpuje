@@ -30,7 +30,7 @@ Thumbs.db
 *.log
 
 # Asociación local del certificado Android
-infra/hosting/public/
+infra/hosting/public/.well-known/
 
 # Caché local de Firebase
 infra/.firebase/
