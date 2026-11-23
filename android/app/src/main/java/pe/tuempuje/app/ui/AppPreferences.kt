@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -13,9 +14,10 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import pe.tuempuje.app.data.Opportunity
+import pe.tuempuje.app.domain.model.Opportunity
 import pe.tuempuje.app.data.SavedDatabase
 import pe.tuempuje.app.data.SavedOpportunity
+import pe.tuempuje.app.widgets.SavedOpportunitiesWidget
 
 enum class DisplayMode { SYSTEM, LIGHT, DARK }
 enum class VisualStyle(val label: String, val description: String) {
@@ -39,9 +41,10 @@ internal fun darkAppearance(style: VisualStyle, display: DisplayMode, systemDark
     }
 
 class AppPreferences(context: Context) {
-    private val storage = context.applicationContext.getSharedPreferences("apariencia", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val storage = appContext.getSharedPreferences("apariencia", Context.MODE_PRIVATE)
     private var accountScope: String? = null
-    private val savedDao = SavedDatabase.get(context).saved()
+    private val savedDao = SavedDatabase.get(appContext).saved()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val savedLock = Mutex()
     private var accountJob: Job? = null
@@ -134,6 +137,7 @@ class AppPreferences(context: Context) {
                     else savedDao.save(SavedOpportunity.from(account, opportunity))
                 }
                 savedError = null
+                SavedOpportunitiesWidget().updateAll(appContext)
             } catch (_: Exception) {
                 savedError = "No se pudo actualizar el guardado en este dispositivo"
             }
@@ -146,6 +150,7 @@ class AppPreferences(context: Context) {
             try {
                 savedLock.withLock { savedDao.remove(account, id) }
                 savedError = null
+                SavedOpportunitiesWidget().updateAll(appContext)
             } catch (_: Exception) {
                 savedError = "No se pudo quitar el guardado en este dispositivo"
             }

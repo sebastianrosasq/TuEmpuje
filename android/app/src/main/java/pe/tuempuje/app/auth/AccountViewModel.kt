@@ -10,10 +10,8 @@ import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Source
-import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,17 +47,20 @@ data class AccountUiState(
     val message: String? = null,
     val recoveryEmail: String? = null,
     val recoveryComplete: Boolean = false,
+    val deletionPending: Boolean = false,
 )
 
 class AccountViewModel(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
 ) : ViewModel() {
+    private val profiles = AccountProfileRepository(firestore)
     private val mutableState = MutableStateFlow(AccountUiState())
     val state: StateFlow<AccountUiState> = mutableState.asStateFlow()
     private var verifiedResetCode: String? = null
     private var recoveryRevision = 0
     private var operationActive = false
+    private var deletionListener: ListenerRegistration? = null
     private var revision = 0
     private val unconfirmedProfileMessage = "No se confirmó el guardado del perfil, la operación podría completarse al reconectar, revisa tu perfil antes de reintentar"
 
@@ -156,7 +157,7 @@ class AccountViewModel(
             val user = withTimeout(12_000) {
                 auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
             }.user ?: error("La sesión no se inició")
-            val profile = withTimeout(12_000) { firestore.collection("users").document(user.uid).get(Source.SERVER).await() }
+            val profile = withTimeout(12_000) { profiles.load(user.uid) }
             if (profile.exists()) {
                 mutableState.value = fromProfile(user, profile)
             } else {
@@ -235,11 +236,10 @@ class AccountViewModel(
         runOperation {
             try {
                 withTimeout(12_000) {
-                    firestore.collection("users").document(user.uid).set(
+                    profiles.merge(user.uid,
                         mapOf("skills" to cleanSkills, "experience" to cleanExperience, "availability" to cleanAvailability,
                             "district" to cleanDistrict, "organization" to cleanOrganization, "education" to cleanEducation, "portfolio" to cleanPortfolio),
-                        SetOptions.merge(),
-                    ).await()
+                    )
                 }
                 mutableState.value = previous.copy(loading = false, skills = cleanSkills, experience = cleanExperience, availability = cleanAvailability, district = cleanDistrict, organization = cleanOrganization,
                     education = cleanEducation, portfolio = cleanPortfolio, error = null)
@@ -274,10 +274,10 @@ class AccountViewModel(
         runOperation {
             try {
                 withTimeout(12_000) {
-                    firestore.collection("users").document(user.uid).update(mapOf(
+                    profiles.update(user.uid, mapOf(
                         "businessType" to type, "organization" to cleanOrganization, "district" to cleanDistrict,
                         "businessSector" to cleanSector, "businessDescription" to cleanDescription,
-                    )).await()
+                    ))
                 }
                 mutableState.value = previous.copy(loading = false, businessType = type, organization = cleanOrganization,
                     district = cleanDistrict, businessSector = cleanSector, businessDescription = cleanDescription, error = null)
@@ -329,12 +329,8 @@ class AccountViewModel(
             try {
                 withTimeout(30_000) { user.reauthenticate(credential).await() }
                 withTimeout(30_000) { user.getIdToken(true).await() }
-                val request = firestore.collection("deletionRequests").document(user.uid)
                 val created = withTimeout(30_000) {
-                    firestore.runTransaction { transaction ->
-                        if (transaction.get(request).exists()) false
-                        else { transaction.set(request, mapOf("status" to "pending", "requestedAt" to FieldValue.serverTimestamp())); true }
-                    }.await()
+                    profiles.requestDeletion(user.uid)
                 }
                 val localCleanup = try { clearLocalData(user.uid); true } catch (exception: CancellationException) { throw exception } catch (_: Exception) { false }
                 val message = if (created) "Tu solicitud fue enviada. El equipo eliminará tu cuenta y sus datos" else "Ya tienes una solicitud de eliminación pendiente"
@@ -364,14 +360,22 @@ class AccountViewModel(
     private fun refresh(user: FirebaseUser?) {
         val request = ++revision
         if (user == null) {
+            deletionListener?.remove()
+            deletionListener = null
             mutableState.value = AccountUiState(loading = false)
             return
+        }
+        deletionListener?.remove()
+        deletionListener = profiles.observeDeletionRequest(user.uid) { pending, failure ->
+            if (failure == null && auth.currentUser?.uid == user.uid) {
+                mutableState.value = mutableState.value.copy(deletionPending = pending)
+            }
         }
         mutableState.value = signedIn(user).copy(loading = true)
         viewModelScope.launch {
             try {
                 val profile = withTimeout(12_000) {
-                    firestore.collection("users").document(user.uid).get(Source.SERVER).await()
+                    profiles.load(user.uid)
                 }
                 if (request != revision || auth.currentUser?.uid != user.uid) return@launch
                 if (profile.metadata.hasPendingWrites()) {
@@ -400,7 +404,7 @@ class AccountViewModel(
     }
 
     private suspend fun loadProfile(user: FirebaseUser) {
-        val profile = withTimeout(12_000) { firestore.collection("users").document(user.uid).get(Source.SERVER).await() }
+        val profile = withTimeout(12_000) { profiles.load(user.uid) }
         mutableState.value = if (profile.metadata.hasPendingWrites()) {
             signedIn(user).copy(profileLoadFailed = true, error = unconfirmedProfileMessage)
         } else if (profile.exists()) {
@@ -413,9 +417,9 @@ class AccountViewModel(
     private suspend fun writeProfile(user: FirebaseUser, name: String, dni: String, phone: String, nationality: String, role: String? = null, interests: Set<String> = emptySet(), district: String = "", organization: String = "", documentType: String = "DNI", creating: Boolean = false) {
         val email = user.email ?: error("La cuenta no tiene correo")
         withTimeout(12_000) {
-            firestore.collection("users").document(user.uid).set(
-                (mapOf("uid" to user.uid, "displayName" to name, "email" to email, "dni" to dni, "documentType" to documentType, "phone" to phone, "nationality" to nationality.trim()) + (if (role in setOf("worker", "employer")) mapOf("role" to role, "interests" to interests.sorted(), "district" to district.trim(), "organization" to organization.trim()) else emptyMap()) + (if (creating && role in setOf("worker", "employer")) mapOf("accountType" to if (role == "employer") "company" else "person") else emptyMap())), SetOptions.merge(),
-            ).await()
+            profiles.merge(user.uid,
+                (mapOf("uid" to user.uid, "displayName" to name, "email" to email, "dni" to dni, "documentType" to documentType, "phone" to phone, "nationality" to nationality.trim()) + (if (role in setOf("worker", "employer")) mapOf("role" to role, "interests" to interests.sorted(), "district" to district.trim(), "organization" to organization.trim()) else emptyMap()) + (if (creating && role in setOf("worker", "employer")) mapOf("accountType" to if (role == "employer") "company" else "person") else emptyMap())),
+            )
         }
     }
 
@@ -476,6 +480,7 @@ class AccountViewModel(
         businessDescription = profile.getString("businessDescription").orEmpty(),
         education = profile.getString("education").orEmpty(),
         portfolio = profile.getString("portfolio").orEmpty(),
+        deletionPending = mutableState.value.deletionPending,
     )
 
     private fun validateCredentials(email: String, password: String): String? = when {
@@ -500,6 +505,7 @@ class AccountViewModel(
 
     override fun onCleared() {
         auth.removeAuthStateListener(authListener)
+        deletionListener?.remove()
     }
 }
 

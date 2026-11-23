@@ -91,12 +91,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import pe.tuempuje.app.R
 import pe.tuempuje.app.BuildConfig
-import pe.tuempuje.app.data.Opportunity
-import pe.tuempuje.app.data.OpportunityDraft
-import pe.tuempuje.app.data.OpportunityViewModel
+import pe.tuempuje.app.domain.model.Opportunity
+import pe.tuempuje.app.presentation.OpportunityViewModel
 import pe.tuempuje.app.data.OpportunityFilters
 import pe.tuempuje.app.data.searchOpportunities
-import pe.tuempuje.app.data.OpportunityViewModelFactory
+import pe.tuempuje.app.presentation.OpportunityViewModelFactory
 import pe.tuempuje.app.data.FirebaseServices
 import pe.tuempuje.app.profile.ResumeDraftStore
 import pe.tuempuje.app.profile.readCvPdf
@@ -118,6 +117,7 @@ import pe.tuempuje.app.ui.components.LocalEmpuSharedScope
 import pe.tuempuje.app.ui.components.LocalEmpuVisibilityScope
 import pe.tuempuje.app.ui.components.EmpuMood
 import pe.tuempuje.app.ui.components.EmpuProvider
+import pe.tuempuje.app.ui.components.OpportunityMap
 import pe.tuempuje.app.ui.components.BrandMark
 import pe.tuempuje.app.ui.components.stylePanel
 import pe.tuempuje.app.ui.components.EmptyIllustration
@@ -606,7 +606,7 @@ private fun SavedScreen(model: OpportunityViewModel, onBack: () -> Unit, onExplo
 }
 
 @Composable
-private fun OpportunityCard(opportunity: Opportunity, status: String? = null, modifier: Modifier = Modifier, availabilityConfirmed: Boolean = true, onClick: (() -> Unit)?) {
+private fun OpportunityCard(opportunity: Opportunity, modifier: Modifier = Modifier, status: String? = null, availabilityConfirmed: Boolean = true, onClick: (() -> Unit)?) {
     val preferences = LocalAppPreferences.current
     val saved = opportunity.id in preferences?.savedIds.orEmpty()
     Surface(
@@ -617,6 +617,7 @@ private fun OpportunityCard(opportunity: Opportunity, status: String? = null, mo
     ) {
         Column(Modifier.stylePanel(preferences?.visualStyle ?: VisualStyle.ORIGINAL, MaterialTheme.colorScheme.primary).padding(AppSpacing.large), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.Top) {
+                PublisherMark(opportunity)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(opportunity.category.uppercase(Locale.forLanguageTag("es-PE")), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(opportunity.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -658,6 +659,27 @@ private fun OpportunityCard(opportunity: Opportunity, status: String? = null, mo
                 val date = remember(opportunity.createdAtSeconds) { Instant.ofEpochSecond(opportunity.createdAtSeconds).atZone(ZoneId.systemDefault()).toLocalDate().format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("es-PE"))) }
                 Text("Publicado el $date", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+    }
+}
+
+@Composable
+private fun PublisherMark(opportunity: Opportunity) {
+    val isCompany = opportunity.publicBusinessName.isNotBlank()
+    val label = opportunity.publicBusinessName.ifBlank { opportunity.organization }.trim()
+    val initials = label.split(Regex("\\s+")).filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "TE" }
+    val index = (label.hashCode() and Int.MAX_VALUE) % 3
+    val colors = listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.tertiaryContainer)
+    val foreground = listOf(MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+    Surface(
+        modifier = Modifier.padding(end = 10.dp).size(42.dp),
+        shape = CircleShape,
+        color = colors[index],
+    ) {
+        if (isCompany) {
+            Text(initials, modifier = Modifier.padding(7.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold, color = foreground[index])
+        } else {
+            Icon(Icons.Rounded.Person, contentDescription = "Persona: $label", modifier = Modifier.padding(10.dp), tint = foreground[index])
         }
     }
 }
@@ -833,6 +855,8 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                     }
                     opportunity.workMode?.let { DetailRow("Modalidad", it) }
                     if (opportunity.workMode != "Remoto" && opportunity.location.trim().lowercase(Locale.ROOT) !in setOf("remoto", "virtual", "en línea", "online")) {
+                        OpportunityMap(opportunity.location)
+                        Text("Zona aproximada de la oportunidad", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = {
                             try {
                                 val query = Uri.encode(opportunity.location)
@@ -1407,7 +1431,7 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
                 if (schedulePrefix.isEmpty()) "Indica una duración u horario o elige una fecha" else "Acorta la duración u horario",
                 showError, minLength = if (schedulePrefix.isEmpty()) 2 else 0, maxLength = if (schedulePrefix.isEmpty()) 120 else 117 - schedulePrefix.length,
             )
-            Text("Por ejemplo: 4 horas, por las tardes o por coordinar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("4 horas, por las tardes o por coordinar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("4 horas", "1 día", "Por las tardes").forEach { suggestion ->
                     AssistChip(onClick = { duration = suggestion }, label = { Text(suggestion) })
@@ -1551,7 +1575,7 @@ private fun ActivityScreen(model: OpportunityViewModel, activityRevision: Int, o
             Unit
         } else if (section == "Experiencias") {
             if (myExperiences.isEmpty()) item { AppEmptyState("Aún no hay experiencias confirmadas", "Cuando ambas partes confirmen un trabajo aparecerá aquí") }
-            items(myExperiences, key = { "experience-${it.id}" }) { item -> OpportunityCard(item, "Experiencia confirmada", if (reduceMotion) Modifier else Modifier.animateItem(), availabilityConfirmed = !model.feedFromCache) { open(item.id) } }
+            items(myExperiences, key = { "experience-${it.id}" }) { item -> OpportunityCard(item, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), status = "Experiencia confirmada", availabilityConfirmed = !model.feedFromCache) { open(item.id) } }
         } else if (myPosts.isEmpty() && myApplications.isEmpty()) {
             item {
                 AnimatedContent(
@@ -1568,10 +1592,10 @@ private fun ActivityScreen(model: OpportunityViewModel, activityRevision: Int, o
             }
         } else if (section == "Publicaciones") {
             if (myPosts.isEmpty()) item { AppEmptyState("Aún no tienes publicaciones", "Crea una oportunidad para encontrar apoyo", "Crear publicación", EmptyIllustration.Posts) { openDestination("publicar") } }
-            items(myPosts, key = { "post-${it.id}" }) { item -> OpportunityCard(item, when (item.status) { "removed" -> "Retirada"; "closed" -> "Cerrada"; else -> "Publicada" }, if (reduceMotion) Modifier else Modifier.animateItem(), availabilityConfirmed = !model.feedFromCache) { open(item.id) } }
+            items(myPosts, key = { "post-${it.id}" }) { item -> OpportunityCard(item, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), status = when (item.status) { "removed" -> "Retirada"; "closed" -> "Cerrada"; else -> "Publicada" }, availabilityConfirmed = !model.feedFromCache) { open(item.id) } }
         } else {
             if (myApplications.isEmpty()) item { AppEmptyState("Aún no tienes postulaciones", "Explora las oportunidades y encuentra una para ti", "Explorar oportunidades", EmptyIllustration.Applications) { openDestination("explorar") } }
-            items(myApplications, key = { "application-${it.id}" }) { item -> OpportunityCard(item, when (model.applications[item.id]) { "reviewing" -> "En revisión"; "selected" -> "Seleccionada"; "rejected" -> "No seleccionada"; "cancelled" -> "Selección cancelada"; "completed" -> "Trabajo finalizado"; "withdrawn" -> "Postulación retirada"; else -> "Postulación enviada" }, if (reduceMotion) Modifier else Modifier.animateItem(), availabilityConfirmed = !model.feedFromCache) { open(item.id) } }
+            items(myApplications, key = { "application-${it.id}" }) { item -> OpportunityCard(item, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), status = when (model.applications[item.id]) { "reviewing" -> "En revisión"; "selected" -> "Seleccionada"; "rejected" -> "No seleccionada"; "cancelled" -> "Selección cancelada"; "completed" -> "Trabajo finalizado"; "withdrawn" -> "Postulación retirada"; else -> "Postulación enviada" }, availabilityConfirmed = !model.feedFromCache) { open(item.id) } }
         }
     }
 }

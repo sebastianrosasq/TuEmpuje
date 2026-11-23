@@ -52,7 +52,7 @@ import androidx.compose.material.icons.rounded.BusinessCenter
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BookmarkBorder
-import androidx.compose.material.icons.rounded.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.runtime.Composable
@@ -61,6 +61,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -107,7 +108,7 @@ import pe.tuempuje.app.R
 import pe.tuempuje.app.profile.ResumePdf
 import pe.tuempuje.app.profile.ResumeDraftStore
 import pe.tuempuje.app.data.FirebaseServices
-import pe.tuempuje.app.data.Opportunity
+import pe.tuempuje.app.domain.model.Opportunity
 import pe.tuempuje.app.ui.ResumeAssistantScreen
 import pe.tuempuje.app.ui.CvOpportunityContext
 import pe.tuempuje.app.ui.TermsScreen
@@ -168,7 +169,7 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
     var deleteGoogleBusy by remember { mutableStateOf(false) }
     val hasPassword = auth.currentUser?.providerData?.any { it.providerId == "password" } == true
     val hasGoogle = auth.currentUser?.providerData?.any { it.providerId == "google.com" } == true
-    var deletionPending by remember(state.uid) { mutableStateOf(false) }
+    val deletionPending = state.deletionPending
     val clearLocalData: suspend (String) -> Unit = { uid ->
         withContext(Dispatchers.IO) {
             SavedDatabase.get(context).saved().clearAccount(uid)
@@ -179,14 +180,8 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
             if (previews.exists() && !previews.deleteRecursively()) error("No se pudieron limpiar las vistas previas")
         }
     }
-    DisposableEffect(state.uid, firestore) {
-        val listener = state.uid?.let { uid -> firestore.collection("deletionRequests").document(uid).addSnapshotListener { snapshot, error ->
-            if (error == null && snapshot != null && !snapshot.metadata.hasPendingWrites()) deletionPending = snapshot.exists()
-        } }
-        onDispose { listener?.remove() }
-    }
     var showCvAssistant by rememberSaveable(state.uid) { mutableStateOf(false) }
-    var observedProfileRevision by rememberSaveable { mutableStateOf(profileHomeRevision) }
+    var observedProfileRevision by rememberSaveable { mutableIntStateOf(profileHomeRevision) }
     LaunchedEffect(profileHomeRevision) {
         if (profileHomeRevision != observedProfileRevision) {
             showCvAssistant = false; showExperience = false; showRecovery = false; showReports = false; showJournal = false; journalToCv = null
@@ -331,7 +326,7 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
         if (authGate && state.uid == null) TextButton(onClick = { showTerms = true }) { Text("Términos y servicios") }
         if (state.uid != null && !authGate) {
             if (!isEmployer && !state.profileLoadFailed) {
-                Text("Tu desarrollo", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Perfil profesional", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("Prepara tu presentación para nuevas oportunidades", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
                     Column {
@@ -353,7 +348,7 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
                 Column {
                     if (state.uid != null) ProfileMenuRow("Mis reportes", "Consulta el estado de los avisos que enviaste", Icons.Rounded.Flag) { showReports = true }
                     if (!isEmployer) ProfileMenuRow("Oportunidades guardadas", "Vuelve a las ofertas que te interesan", Icons.Rounded.BookmarkBorder, onClick = onSaved)
-                    ProfileMenuRow("Ayuda y seguridad", "Resuelve dudas y revisa recomendaciones", Icons.Rounded.HelpOutline, onClick = onHelp)
+                    ProfileMenuRow("Ayuda y seguridad", "Resuelve dudas y revisa recomendaciones", Icons.AutoMirrored.Rounded.HelpOutline, onClick = onHelp)
                     ProfileMenuRow("Cambiar tipo de cuenta", if (isEmployer) "Actualmente usas una cuenta de empresa" else "Actualmente usas una cuenta personal", Icons.Rounded.SwapHoriz, enabled = !state.loading, onClick = onChoosePurpose)
                 }
             }
@@ -778,7 +773,7 @@ private fun ExperienceEditor(state: AccountUiState, account: AccountViewModel, o
                 Text("Tus conocimientos también pueden venir de estudios o proyectos personales", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val completed = listOf(skills.trim().length >= 2, availability.trim().length >= 2).count { it }
                 Text("Datos laborales para postular: $completed de 2", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                OutlinedTextField(value = skills, onValueChange = { skills = it.take(500) }, enabled = !state.loading, label = { Text("Habilidades") }, placeholder = { Text("Ejemplo: edición de video") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = skills, onValueChange = { skills = it.take(500) }, enabled = !state.loading, label = { Text("Habilidades") }, placeholder = { Text("Edición de video") }, modifier = Modifier.fillMaxWidth())
                 Text("Agrega habilidades o escríbelas con tus palabras", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Edición de video", "Atención al cliente", "Excel", "Programación", "Diseño").forEach { suggestion ->
@@ -791,7 +786,7 @@ private fun ExperienceEditor(state: AccountUiState, account: AccountViewModel, o
                         }, label = { Text(suggestion) })
                     }
                 }
-                OutlinedTextField(value = availability, onValueChange = { availability = it.take(200) }, enabled = !state.loading, label = { Text("Disponibilidad") }, placeholder = { Text("Ejemplo: fines de semana") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = availability, onValueChange = { availability = it.take(200) }, enabled = !state.loading, label = { Text("Disponibilidad") }, placeholder = { Text("Fines de semana") }, modifier = Modifier.fillMaxWidth())
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Mañanas", "Tardes", "Fines de semana", "Por coordinar").forEach { suggestion ->
                         FilterChip(selected = availability == suggestion, enabled = !state.loading, onClick = { availability = suggestion }, label = { Text(suggestion) })
@@ -853,7 +848,7 @@ private fun BusinessEditor(state: AccountUiState, account: AccountViewModel, onB
                     supportingText = if (attempted && district.trim().length !in 2..100) { { Text("Ingresa tu distrito") } } else null,
                     modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = sector, onValueChange = { sector = it.take(80) }, enabled = !state.loading,
-                    label = { Text("Rubro, opcional") }, placeholder = { Text("Ejemplo: fotografía, comercio o servicios") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    label = { Text("Rubro, opcional") }, placeholder = { Text("Fotografía, comercio o servicios") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = description, onValueChange = { description = it.take(500) }, enabled = !state.loading,
                     label = { Text("A qué te dedicas, opcional") }, minLines = 3, modifier = Modifier.fillMaxWidth())
                 Text("Tus datos son privados, al crear o editar una oportunidad podrás elegir si compartes el nombre, el rubro y la descripción del negocio", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

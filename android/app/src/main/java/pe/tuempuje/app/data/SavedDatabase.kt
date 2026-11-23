@@ -57,6 +57,9 @@ interface SavedOpportunityDao {
     @Query("SELECT * FROM saved_opportunities WHERE account = :account ORDER BY rowid DESC")
     fun observe(account: String): Flow<List<SavedOpportunity>>
 
+    @Query("SELECT COUNT(*) FROM saved_opportunities")
+    suspend fun countAll(): Int
+
     @Query("SELECT EXISTS(SELECT 1 FROM saved_opportunities WHERE account = :account AND id = :id)")
     suspend fun contains(account: String, id: String): Boolean
 

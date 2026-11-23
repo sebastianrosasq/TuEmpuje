@@ -1,0 +1,40 @@
+package pe.tuempuje.app.domain.model
+
+data class Opportunity(
+    val id: String,
+    val ownerId: String,
+    val title: String,
+    val organization: String,
+    val category: String,
+    val location: String,
+    val pay: String,
+    val duration: String,
+    val description: String,
+    val requirements: String,
+    val vacancies: Int,
+    val selectedCount: Int,
+    val own: Boolean,
+    val status: String = "published",
+    val createdAtSeconds: Long = 0,
+    val noExperienceRequired: Boolean? = null,
+    val workMode: String? = null,
+    val publicBusinessName: String = "",
+    val publicBusinessSector: String = "",
+    val publicBusinessDescription: String = "",
+    val applicationDeadlineSeconds: Long? = null,
+)
+
+data class Candidate(
+    val id: String, val name: String, val status: String, val skills: String = "", val experience: String = "",
+    val availability: String = "", val district: String = "", val education: String = "", val portfolio: String = "", val confirmed: Boolean = false,
+)
+
+data class ApplicationProfile(
+    val name: String = "", val skills: String = "", val experience: String = "", val availability: String = "",
+    val district: String = "", val education: String = "", val portfolio: String = "",
+)
+
+data class WorkReference(
+    val id: String, val workerId: String, val authorName: String, val title: String, val text: String,
+    val visible: Boolean, val moderationHidden: Boolean,
+)

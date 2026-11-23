@@ -17,9 +17,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import android.content.Context
-import com.google.firebase.firestore.Query
 import pe.tuempuje.app.data.FirebaseServices
-import pe.tuempuje.app.data.OpportunityViewModel
+import pe.tuempuje.app.data.InboxRepository
+import pe.tuempuje.app.presentation.OpportunityViewModel
 import pe.tuempuje.app.ui.components.AppEmptyState
 import pe.tuempuje.app.ui.components.EmptyIllustration
 import pe.tuempuje.app.ui.components.AppLoadingState
@@ -36,6 +36,7 @@ internal fun conversationReadKey(uid: String, jobId: String, applicantId: String
 @Composable
 fun InboxScreen(services: FirebaseServices?, model: OpportunityViewModel, onOpen: (String, String) -> Unit) {
     val uid = model.userId
+    val repository = services?.firestore?.let { remember(it) { InboxRepository(it) } }
     val jobs = model.opportunities.toList()
     val applications = model.applications.toMap()
     val ownJobs = jobs.filter { it.own }
@@ -46,13 +47,13 @@ fun InboxScreen(services: FirebaseServices?, model: OpportunityViewModel, onOpen
     var retryGeneration by remember(uid) { mutableIntStateOf(0) }
     DisposableEffect(uid, ownJobs.map { Triple(it.id, it.title, it.status) }, retryGeneration) {
         entries.clear(); pending.clear(); error = null
-        val listeners = if (uid == null || services == null) emptyList() else ownJobs.map { job ->
+        val listeners = if (uid == null || repository == null) emptyList() else ownJobs.map { job ->
             pending[job.id] = true
-            services.firestore.collection("opportunities").document(job.id).collection("applications").addSnapshotListener { snapshot, exception ->
+            repository.observeApplications(job.id) { applications, exception ->
                 pending[job.id] = false
                 if (exception != null) error = "No se pudieron cargar todas las conversaciones, revisa tu conexión"
-                else entries[job.id] = snapshot?.documents.orEmpty().filterNot { it.metadata.hasPendingWrites() }.map { doc ->
-                    InboxEntry(job.id, doc.id, job.title, doc.getString("applicantName").orEmpty().ifBlank { "Postulante" }, job.status !in setOf("published", "closed") || doc.getString("status") in setOf("withdrawn", "rejected", "cancelled"))
+                else entries[job.id] = applications.orEmpty().map { application ->
+                    InboxEntry(job.id, application.id, job.title, application.name, job.status !in setOf("published", "closed") || application.status in setOf("withdrawn", "rejected", "cancelled"))
                 }
             }
         }
@@ -94,15 +95,9 @@ fun InboxScreen(services: FirebaseServices?, model: OpportunityViewModel, onOpen
                 onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
             }
             DisposableEffect(services, entry.jobId, entry.applicantId) {
-                val listener = services?.firestore?.collection("opportunities")?.document(entry.jobId)?.collection("applications")?.document(entry.applicantId)
-                    ?.collection("messages")?.orderBy("createdAt", Query.Direction.DESCENDING)?.limit(1)?.addSnapshotListener { snapshot, exception ->
-                        if (exception == null) {
-                            val message = snapshot?.documents?.firstOrNull { !it.metadata.hasPendingWrites() }
-                            lastMessage = message?.getString("text")
-                            lastMessageId = message?.id
-                            lastSender = message?.getString("senderId")
-                        }
-                    }
+                val listener = repository?.observeLastMessage(entry.jobId, entry.applicantId) { message, exception ->
+                    if (exception == null) { lastMessage = message?.text; lastMessageId = message?.id; lastSender = message?.senderId }
+                }
                 onDispose { listener?.remove() }
             }
             val unread = lastMessageId != null && lastMessageId != lastRead && lastSender != null && lastSender != uid

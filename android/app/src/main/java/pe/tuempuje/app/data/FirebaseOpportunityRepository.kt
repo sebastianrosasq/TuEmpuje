@@ -1,0 +1,325 @@
+package pe.tuempuje.app.data
+
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.Blob
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.DocumentSnapshot
+import java.util.Date
+import java.time.Instant
+import kotlinx.coroutines.tasks.await
+import pe.tuempuje.app.BuildConfig
+import pe.tuempuje.app.domain.model.ApplyToOpportunityCommand
+import pe.tuempuje.app.domain.model.EditOpportunityCommand
+import pe.tuempuje.app.domain.model.OpportunityDraft
+import pe.tuempuje.app.domain.model.PublishOpportunityCommand
+import pe.tuempuje.app.domain.repository.OpportunityRepository
+import pe.tuempuje.app.domain.repository.Subscription
+import pe.tuempuje.app.domain.repository.OpportunityProfileSnapshot
+import pe.tuempuje.app.domain.repository.OpportunityFeedSnapshot
+import pe.tuempuje.app.domain.repository.ApplicationSnapshot
+import pe.tuempuje.app.domain.model.ApplicationProfile
+import pe.tuempuje.app.domain.model.Candidate
+import pe.tuempuje.app.domain.model.Opportunity
+import pe.tuempuje.app.auth.identityError
+
+/** Implementación de datos: concentra Firebase y Retrofit fuera del dominio y de la UI. */
+class FirebaseOpportunityRepository(private val services: FirebaseServices) : OpportunityRepository {
+    private val firestore get() = services.firestore
+    private val rest = BuildConfig.OPPORTUNITIES_API_BASE_URL.trim().takeIf { it.isNotBlank() }
+        ?.let { RetrofitOpportunitiesRepository(it, services.auth) }
+
+    private fun OpportunityDraft.request() = OpportunityRequest(
+        title.trim(), description.trim(), location.trim(), pay.trim(), duration.trim(), requirements.trim(),
+        vacancies, category.trim(), noExperienceRequired, workMode, includeBusiness, applicationDeadlineMillis,
+    )
+
+    private fun DocumentSnapshot.toOpportunity(uid: String): Opportunity? {
+        val owner = getString("ownerId") ?: return null
+        return Opportunity(
+            id = id, ownerId = owner, title = getString("title").orEmpty(), organization = getString("ownerName").orEmpty(),
+            category = getString("category").orEmpty(), location = getString("location").orEmpty(), pay = getString("pay").orEmpty(),
+            duration = getString("duration").orEmpty(), description = getString("description").orEmpty(), requirements = getString("requirements").orEmpty(),
+            vacancies = (getLong("vacancies") ?: 1).toInt(), selectedCount = (getLong("selectedCount") ?: 0).toInt(), own = owner == uid,
+            status = getString("status").orEmpty(), createdAtSeconds = getTimestamp("createdAt")?.seconds ?: 0L,
+            noExperienceRequired = getBoolean("noExperienceRequired"), workMode = getString("workMode"),
+            publicBusinessName = getString("publicBusinessName").orEmpty(), publicBusinessSector = getString("publicBusinessSector").orEmpty(),
+            publicBusinessDescription = getString("publicBusinessDescription").orEmpty(), applicationDeadlineSeconds = getTimestamp("applicationDeadline")?.seconds,
+        )
+    }
+
+    private fun subscription(registration: com.google.firebase.firestore.ListenerRegistration) = Subscription { registration.remove() }
+
+    override fun observeProfile(uid: String, callback: (Result<OpportunityProfileSnapshot>) -> Unit): Subscription = subscription(
+        firestore.collection("users").document(uid).addSnapshotListener { profile, error ->
+            if (error != null || profile == null) callback(Result.failure(error ?: IllegalStateException("Perfil no disponible")))
+            else {
+                val snapshot = OpportunityProfileSnapshot(
+                    exists = profile.exists(),
+                    applicationProfile = ApplicationProfile(profile.getString("displayName").orEmpty(), profile.getString("skills").orEmpty(), profile.getString("experience").orEmpty(), profile.getString("availability").orEmpty(), profile.getString("district").orEmpty(), profile.getString("education").orEmpty(), profile.getString("portfolio").orEmpty()),
+                    role = profile.getString("role"), accountType = profile.getString("accountType"),
+                    interests = (profile.get("interests") as? List<*>)?.filterIsInstance<String>()?.toSet().orEmpty(),
+                    organization = profile.getString("organization").orEmpty(), businessSector = profile.getString("businessSector").orEmpty(), businessDescription = profile.getString("businessDescription").orEmpty(),
+                    profileReady = (profile.getString("skills")?.trim()?.length ?: 0) >= 2 && (profile.getString("availability")?.trim()?.length ?: 0) >= 2 && identityError(profile.getString("dni").orEmpty(), profile.getString("phone").orEmpty(), profile.getString("documentType") ?: "DNI") == null,
+                )
+                callback(Result.success(snapshot))
+            }
+        },
+    )
+
+    override fun observeOwn(uid: String, callback: (Result<List<Opportunity>>) -> Unit): Subscription = subscription(
+        firestore.collection("opportunities").whereEqualTo("ownerId", uid).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+            if (error != null) callback(Result.failure(error))
+            else callback(Result.success(snapshot?.documents.orEmpty().filterNot { it.metadata.hasPendingWrites() }.mapNotNull { it.toOpportunity(uid) }))
+        },
+    )
+
+    override fun observePublished(uid: String, callback: (Result<OpportunityFeedSnapshot>) -> Unit): Subscription = subscription(
+        firestore.collection("opportunities").whereEqualTo("status", "published").addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+            if (error != null) callback(Result.failure(error))
+            else callback(Result.success(OpportunityFeedSnapshot(snapshot?.documents.orEmpty().filterNot { it.metadata.hasPendingWrites() }.mapNotNull { it.toOpportunity(uid) }, snapshot?.metadata?.isFromCache != false)))
+        },
+    )
+
+    override suspend fun loadRemotePublished(uid: String): OpportunityFeedSnapshot? {
+        val remote = rest ?: return null
+        val opportunities = remote.list().map { item ->
+            val created = runCatching { item.createdAt?.let(Instant::parse)?.epochSecond ?: 0L }.getOrDefault(0L)
+            val deadline = runCatching { item.applicationDeadline?.let(Instant::parse)?.epochSecond }.getOrNull()
+            Opportunity(
+                id = item.id, ownerId = item.ownerId, title = item.title, organization = item.ownerName,
+                category = item.category, location = item.location, pay = item.pay, duration = item.duration,
+                description = item.description, requirements = item.requirements, vacancies = item.vacancies,
+                selectedCount = item.selectedCount, own = item.ownerId == uid, status = item.status,
+                createdAtSeconds = created, noExperienceRequired = item.noExperienceRequired, workMode = item.workMode,
+                publicBusinessName = item.publicBusinessName, publicBusinessSector = item.publicBusinessSector,
+                publicBusinessDescription = item.publicBusinessDescription, applicationDeadlineSeconds = deadline,
+            )
+        }
+        return OpportunityFeedSnapshot(opportunities, fromCache = false)
+    }
+
+    override fun observeApplications(uid: String, callback: (Result<ApplicationSnapshot>) -> Unit): Subscription = subscription(
+        firestore.collectionGroup("applications").whereEqualTo("applicantId", uid).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+            if (error != null) callback(Result.failure(error))
+            else {
+                val statuses = linkedMapOf<String, String>(); val confirmations = linkedMapOf<String, Boolean>()
+                snapshot?.documents.orEmpty().filterNot { it.metadata.hasPendingWrites() }.forEach { doc ->
+                    val id = doc.reference.parent.parent?.id ?: return@forEach
+                    statuses[id] = doc.getString("status").orEmpty(); confirmations[id] = doc.getTimestamp("workerConfirmedAt") != null
+                }
+                callback(Result.success(ApplicationSnapshot(statuses, confirmations)))
+            }
+        },
+    )
+
+    override fun observeOpportunity(uid: String, opportunityId: String, callback: (Result<Opportunity?>) -> Unit): Subscription = subscription(
+        firestore.collection("opportunities").document(opportunityId).addSnapshotListener { snapshot, error ->
+            if (error != null) callback(Result.failure(error)) else callback(Result.success(snapshot?.takeIf { it.exists() }?.toOpportunity(uid)))
+        },
+    )
+
+    override fun observeCandidates(ownerId: String, opportunityId: String, callback: (Result<List<Candidate>>) -> Unit): Subscription = subscription(
+        firestore.collection("opportunities").document(opportunityId).collection("applications")
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                if (error != null) callback(Result.failure(error))
+                else callback(Result.success(snapshot?.documents.orEmpty().filterNot { it.metadata.hasPendingWrites() }.map { doc ->
+                    Candidate(
+                        id = doc.id,
+                        name = doc.getString("applicantName").orEmpty(),
+                        status = doc.getString("status").orEmpty(),
+                        skills = doc.getString("applicantSkills").orEmpty(),
+                        experience = doc.getString("applicantExperience").orEmpty(),
+                        availability = doc.getString("applicantAvailability").orEmpty(),
+                        district = doc.getString("applicantDistrict").orEmpty(),
+                        education = doc.getString("applicantEducation").orEmpty(),
+                        portfolio = doc.getString("applicantPortfolio").orEmpty(),
+                        confirmed = doc.getTimestamp("workerConfirmedAt") != null,
+                    )
+                }))
+            },
+    )
+
+    override suspend fun publish(command: PublishOpportunityCommand) {
+        rest?.let { it.create(command.draft.request()); return }
+        val profile = firestore.collection("users").document(command.ownerId).get(Source.SERVER).await()
+        require(profile.exists()) { "Completa tu perfil antes de publicar" }
+        require(profile.getString("accountType") in setOf("person", "company")) { "Selecciona el tipo de cuenta antes de publicar" }
+        require(services.auth.currentUser?.uid == command.ownerId) { "Tu sesión cambió; vuelve a intentarlo" }
+        val name = requireNotNull(profile.getString("displayName")) { "Completa tu perfil antes de publicar" }
+        val business = if (command.draft.includeBusiness) {
+            val organization = profile.getString("organization").orEmpty()
+            require(organization.length in 2..100) { "Completa el perfil de empresa antes de publicar" }
+            mapOf(
+                "publicBusinessName" to organization,
+                "publicBusinessSector" to profile.getString("businessSector").orEmpty(),
+                "publicBusinessDescription" to profile.getString("businessDescription").orEmpty(),
+            )
+        } else emptyMap()
+        val draft = command.draft
+        firestore.collection("opportunities").document().set(mapOf(
+            "ownerId" to command.ownerId, "ownerName" to name, "title" to draft.title.trim(),
+            "description" to draft.description.trim(), "location" to draft.location.trim(), "pay" to draft.pay.trim(),
+            "duration" to draft.duration.trim(), "requirements" to draft.requirements.trim(), "category" to draft.category.trim(),
+            "noExperienceRequired" to draft.noExperienceRequired, "workMode" to draft.workMode, "vacancies" to draft.vacancies,
+            "selectedCount" to 0, "status" to "published", "createdAt" to FieldValue.serverTimestamp(),
+        ) + business + (draft.applicationDeadlineMillis?.let { mapOf("applicationDeadline" to Timestamp(Date(it))) } ?: emptyMap())).await()
+    }
+
+    override suspend fun apply(command: ApplyToOpportunityCommand) {
+        if (command.cv == null) rest?.let { it.apply(command.opportunityId); return }
+        val profile = firestore.collection("users").document(command.applicantId).get(Source.SERVER).await()
+        require(profile.exists() && profile.getString("accountType") == "person") { "Las postulaciones están disponibles para cuentas personales" }
+        require(services.auth.currentUser?.uid == command.applicantId) { "Tu sesión cambió; vuelve a intentarlo" }
+        val skills = profile.getString("skills").orEmpty()
+        val availability = profile.getString("availability").orEmpty()
+        require(skills.length >= 2 && availability.length >= 2) { "Completa tus habilidades y disponibilidad antes de postular" }
+        val opportunity = firestore.collection("opportunities").document(command.opportunityId).get(Source.SERVER).await()
+        require(opportunity.exists() && opportunity.getString("status") == "published" && opportunity.getString("ownerId") != command.applicantId) { "La oportunidad ya no está disponible" }
+        require((opportunity.getTimestamp("applicationDeadline")?.seconds ?: Long.MAX_VALUE) > System.currentTimeMillis() / 1000) { "El plazo para postular terminó" }
+        require((opportunity.getLong("selectedCount") ?: 0) < (opportunity.getLong("vacancies") ?: 0)) { "Las vacantes de esta oportunidad ya están cubiertas" }
+        val name = requireNotNull(profile.getString("displayName")) { "Completa tu perfil antes de postular" }
+        val ref = opportunity.reference.collection("applications").document(command.applicantId)
+        val existing = ref.get(Source.SERVER).await()
+        val reapplying = existing.exists() && existing.getString("status") in setOf("withdrawn", "cancelled")
+        require(!existing.exists() || reapplying) { "Ya postulaste a esta oportunidad" }
+        val base = mapOf(
+            "applicantId" to command.applicantId, "applicantName" to name, "applicantSkills" to skills,
+            "applicantAvailability" to availability, "applicantExperience" to profile.getString("experience").orEmpty(),
+            "applicantDistrict" to profile.getString("district").orEmpty(), "applicantEducation" to profile.getString("education").orEmpty(),
+            "applicantPortfolio" to profile.getString("portfolio").orEmpty(), "status" to "pending", "createdAt" to FieldValue.serverTimestamp(),
+        )
+        val batch = firestore.batch()
+        if (reapplying) batch.update(ref, base + mapOf("withdrawnAt" to FieldValue.delete(), "selectedAt" to FieldValue.delete(), "completedAt" to FieldValue.delete(), "reviewedAt" to FieldValue.delete(), "decisionAt" to FieldValue.delete()))
+        else batch.set(ref, base)
+        val cvRef = ref.collection("privateFiles").document("cv")
+        command.cv?.let { batch.set(cvRef, mapOf("data" to Blob.fromBytes(it), "contentType" to "application/pdf", "updatedAt" to FieldValue.serverTimestamp())) }
+        if (reapplying && command.cv == null) batch.delete(cvRef)
+        batch.commit().await()
+    }
+
+    override suspend fun edit(command: EditOpportunityCommand) {
+        rest?.let { it.update(command.opportunityId, command.draft.request()); return }
+        val ref = firestore.collection("opportunities").document(command.opportunityId)
+        val current = ref.get(Source.SERVER).await()
+        require(current.exists() && current.getString("ownerId") == command.ownerId && current.getString("status") == "published" && (current.getLong("selectedCount") ?: 0L) == 0L) { "No puedes editar esta oportunidad" }
+        val draft = command.draft
+        val profile = firestore.collection("users").document(command.ownerId).get(Source.SERVER).await()
+        val business = if (draft.includeBusiness) {
+            val organization = profile.getString("organization").orEmpty()
+            require(organization.length in 2..100) { "Completa el perfil de empresa antes de publicar" }
+            mapOf("publicBusinessName" to organization, "publicBusinessSector" to profile.getString("businessSector").orEmpty(), "publicBusinessDescription" to profile.getString("businessDescription").orEmpty())
+        } else mapOf("publicBusinessName" to FieldValue.delete(), "publicBusinessSector" to FieldValue.delete(), "publicBusinessDescription" to FieldValue.delete())
+        ref.update(mapOf(
+            "title" to draft.title.trim(), "description" to draft.description.trim(), "location" to draft.location.trim(),
+            "pay" to draft.pay.trim(), "duration" to draft.duration.trim(), "requirements" to draft.requirements.trim(),
+            "vacancies" to draft.vacancies, "category" to draft.category.trim(), "noExperienceRequired" to draft.noExperienceRequired,
+            "workMode" to draft.workMode, "updatedAt" to FieldValue.serverTimestamp(),
+        ) + business + if (command.deadlineChanged) mapOf("applicationDeadline" to (draft.applicationDeadlineMillis?.let { Timestamp(Date(it)) } ?: FieldValue.delete())) else emptyMap()).await()
+    }
+
+    override suspend fun remove(ownerId: String, opportunityId: String) {
+        rest?.let { it.remove(opportunityId); return }
+        val ref = firestore.collection("opportunities").document(opportunityId)
+        val current = ref.get(Source.SERVER).await()
+        require(current.exists() && current.getString("ownerId") == ownerId && current.getString("status") in setOf("published", "closed")) { "No puedes retirar esta oportunidad" }
+        ref.update(mapOf("status" to "removed", "removedAt" to FieldValue.serverTimestamp())).await()
+    }
+
+    override suspend fun removePublicBusiness(ownerId: String, opportunityId: String) {
+        val ref = firestore.collection("opportunities").document(opportunityId)
+        val current = ref.get(Source.SERVER).await()
+        require(current.exists() && current.getString("ownerId") == ownerId) { "No puedes modificar esta oportunidad" }
+        ref.update(
+            mapOf(
+                "publicBusinessName" to FieldValue.delete(),
+                "publicBusinessSector" to FieldValue.delete(),
+                "publicBusinessDescription" to FieldValue.delete(),
+                "updatedAt" to FieldValue.serverTimestamp(),
+            ),
+        ).await()
+    }
+
+    override suspend fun candidateCv(opportunityId: String, applicantId: String): ByteArray? {
+        val snapshot = firestore.collection("opportunities").document(opportunityId).collection("applications").document(applicantId)
+            .collection("privateFiles").document("cv").get(Source.SERVER).await()
+        val data = snapshot.getBlob("data")?.toBytes() ?: return null
+        require(data.size in 5..700_000 && data.copyOfRange(0, 5).contentEquals("%PDF-".toByteArray()))
+        return data
+    }
+
+    override suspend fun selectCandidate(ownerId: String, opportunityId: String, applicantId: String) {
+        val job = firestore.collection("opportunities").document(opportunityId)
+        val application = job.collection("applications").document(applicantId)
+        firestore.runTransaction { tx ->
+            val currentJob = tx.get(job); val currentApplication = tx.get(application)
+            val selected = currentJob.getLong("selectedCount") ?: 0L
+            val vacancies = currentJob.getLong("vacancies") ?: 0L
+            check(currentJob.getString("ownerId") == ownerId && currentJob.getString("status") in setOf("published", "closed") && selected < vacancies && currentApplication.getString("status") in setOf("pending", "reviewing"))
+            tx.update(job, "selectedCount", selected + 1)
+            tx.update(application, mapOf("status" to "selected", "selectedAt" to FieldValue.serverTimestamp()))
+        }.await()
+    }
+
+    override suspend fun withdraw(applicantId: String, opportunityId: String) {
+        val job = firestore.collection("opportunities").document(opportunityId)
+        val application = job.collection("applications").document(applicantId)
+        firestore.runTransaction { tx ->
+            val parent = tx.get(job); val current = tx.get(application)
+            check(current.getString("applicantId") == applicantId)
+            when (current.getString("status")) {
+                "pending", "reviewing" -> Unit
+                "selected" -> {
+                    val count = parent.getLong("selectedCount") ?: 0L
+                    check(count > 0); tx.update(job, mapOf("selectedCount" to count - 1, "lastWithdrawnApplicantId" to applicantId))
+                }
+                else -> error("La postulación no puede retirarse")
+            }
+            tx.update(application, mapOf("status" to "withdrawn", "withdrawnAt" to FieldValue.serverTimestamp()))
+            tx.delete(application.collection("privateFiles").document("cv"))
+        }.await()
+    }
+
+    override suspend fun changeStatus(ownerId: String, opportunityId: String, close: Boolean) {
+        val job = firestore.collection("opportunities").document(opportunityId)
+        val current = job.get(Source.SERVER).await()
+        check(current.getString("ownerId") == ownerId && current.getString("status") == if (close) "published" else "closed")
+        job.update(mapOf("status" to if (close) "closed" else "published", "statusChangedAt" to FieldValue.serverTimestamp())).await()
+    }
+
+    override suspend fun updateCandidateStatus(ownerId: String, opportunityId: String, applicantId: String, status: String) {
+        require(status in setOf("reviewing", "rejected"))
+        val job = firestore.collection("opportunities").document(opportunityId)
+        check(job.get(Source.SERVER).await().getString("ownerId") == ownerId)
+        val timestampField = if (status == "reviewing") "reviewedAt" else "decisionAt"
+        job.collection("applications").document(applicantId).update(mapOf("status" to status, timestampField to FieldValue.serverTimestamp())).await()
+    }
+
+    override suspend fun cancelSelection(ownerId: String, opportunityId: String, applicantId: String) {
+        val job = firestore.collection("opportunities").document(opportunityId)
+        val application = job.collection("applications").document(applicantId)
+        firestore.runTransaction { tx ->
+            val currentJob = tx.get(job); val currentApplication = tx.get(application)
+            val count = currentJob.getLong("selectedCount") ?: 0L
+            check(currentJob.getString("ownerId") == ownerId && currentJob.getString("status") in setOf("published", "closed") && count > 0 && currentApplication.getString("status") == "selected")
+            tx.update(job, mapOf("selectedCount" to count - 1, "lastCancelledApplicantId" to applicantId))
+            tx.update(application, mapOf("status" to "cancelled", "decisionAt" to FieldValue.serverTimestamp()))
+        }.await()
+    }
+
+    override suspend fun completeCandidate(ownerId: String, opportunityId: String, applicantId: String) {
+        val job = firestore.collection("opportunities").document(opportunityId)
+        val application = job.collection("applications").document(applicantId)
+        firestore.runTransaction { tx ->
+            check(tx.get(job).getString("ownerId") == ownerId && tx.get(application).getString("status") == "selected")
+            tx.update(application, mapOf("status" to "completed", "completedAt" to FieldValue.serverTimestamp()))
+        }.await()
+    }
+
+    override suspend fun confirmCompletedWork(applicantId: String, opportunityId: String) {
+        val application = firestore.collection("opportunities").document(opportunityId).collection("applications").document(applicantId)
+        check(application.get(Source.SERVER).await().getString("status") == "completed")
+        application.update("workerConfirmedAt", FieldValue.serverTimestamp()).await()
+    }
+}

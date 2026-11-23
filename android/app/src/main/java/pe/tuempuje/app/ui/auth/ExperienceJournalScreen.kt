@@ -17,26 +17,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import pe.tuempuje.app.ui.components.AppEmptyState
 import pe.tuempuje.app.ui.components.AppLoadingState
 import pe.tuempuje.app.ui.components.AppNotice
 import pe.tuempuje.app.ui.components.Empu
 import pe.tuempuje.app.ui.components.EmpuMood
-import pe.tuempuje.app.data.Opportunity
-
-private data class JournalEntry(val id: String, val title: String, val description: String, val skills: String, val kind: String, val context: String, val learning: String, val period: String)
+import pe.tuempuje.app.data.JournalEntry
+import pe.tuempuje.app.data.JournalRepository
+import pe.tuempuje.app.domain.model.Opportunity
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, confirmedExperiences: List<Opportunity>, onBack: () -> Unit, onAddToCv: (String) -> Unit, onSearchSkill: (String) -> Unit) {
-    val collection = remember(uid, firestore) { firestore.collection("users").document(uid).collection("journal") }
+    val repository = remember(uid, firestore) { JournalRepository(firestore, uid) }
     var entries by remember(uid) { mutableStateOf<List<JournalEntry>>(emptyList()) }
     var loading by remember(uid) { mutableStateOf(true) }
     var error by remember(uid) { mutableStateOf<String?>(null) }
@@ -57,7 +55,7 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
     var saving by remember(uid) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     fun edit(entry: JournalEntry?) {
-        editingExisting = entry != null; newEntryId = entry?.id ?: collection.document().id; title = entry?.title.orEmpty(); description = entry?.description.orEmpty()
+        editingExisting = entry != null; newEntryId = entry?.id ?: repository.newId(); title = entry?.title.orEmpty(); description = entry?.description.orEmpty()
         skills = entry?.skills.orEmpty(); kind = entry?.kind ?: "Proyecto"; context = entry?.context.orEmpty(); learning = entry?.learning.orEmpty(); period = entry?.period.orEmpty()
         original = listOf(title, description, skills, kind, context, learning, period).joinToString("\u0000"); error = null; editing = true
     }
@@ -67,14 +65,11 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
         else if (editing) editing = false else onBack()
     }
     BackHandler { leave() }
-    DisposableEffect(collection, revision) {
+    DisposableEffect(repository, revision) {
         loading = true; error = null
-        val listener = collection.limit(50).addSnapshotListener { snapshot, failure ->
+        val listener = repository.observe { result ->
             loading = false
-            if (failure != null) error = "No se pudo cargar tu bitácora. Revisa tu conexión"
-            else entries = snapshot?.documents.orEmpty().filterNot { it.metadata.hasPendingWrites() }
-                .sortedByDescending { it.getTimestamp("updatedAt")?.seconds ?: 0L }
-                .map { JournalEntry(it.id, it.getString("title").orEmpty(), it.getString("description").orEmpty(), it.getString("skills").orEmpty(), it.getString("kind").orEmpty(), it.getString("context").orEmpty(), it.getString("learning").orEmpty(), it.getString("period").orEmpty()) }
+            result.onSuccess { entries = it }.onFailure { error = "No se pudo cargar tu bitácora. Revisa tu conexión" }
         }
         onDispose { listener.remove() }
     }
@@ -85,7 +80,7 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
             confirmButton = { TextButton(enabled = !saving, onClick = {
                 saving = true; error = null
                 scope.launch {
-                    try { withTimeout(15_000) { collection.document(entry.id).delete().await() }; deleteEntry = null }
+                    try { withTimeout(15_000) { repository.delete(entry.id) }; deleteEntry = null }
                     catch (_: TimeoutCancellationException) { error = "No se confirmó la eliminación. Revisa tu bitácora antes de reintentar" }
                     catch (e: CancellationException) { throw e }
                     catch (_: Exception) { error = "No se pudo confirmar la eliminación. Revisa tu conexión" }
@@ -140,11 +135,9 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
             item { Text("Describe hechos reales. No hace falta que sea un empleo formal", style = MaterialTheme.typography.bodySmall) }
             item { Button(enabled = !saving && title.trim().length >= 2 && description.trim().length >= 10, modifier = Modifier.fillMaxWidth(), onClick = {
                 saving = true; error = null
-                val ref = collection.document(newEntryId)
-                val data = mutableMapOf<String, Any>("title" to title.trim(), "description" to description.trim(), "skills" to skills.trim(), "kind" to kind, "context" to context.trim(), "learning" to learning.trim(), "period" to period.trim(), "updatedAt" to FieldValue.serverTimestamp())
-                if (!editingExisting) data["createdAt"] = FieldValue.serverTimestamp()
+                val entry = JournalEntry(newEntryId, title.trim(), description.trim(), skills.trim(), kind, context.trim(), learning.trim(), period.trim())
                 scope.launch {
-                    try { withTimeout(15_000) { if (!editingExisting) ref.set(data).await() else ref.update(data).await() }; editing = false }
+                    try { withTimeout(15_000) { repository.save(entry, !editingExisting) }; editing = false }
                     catch (_: TimeoutCancellationException) { error = "No se confirmó el guardado. Revisa tu bitácora antes de reintentar" }
                     catch (e: CancellationException) { throw e }
                     catch (_: Exception) { error = "No se pudo confirmar el guardado. Revisa tu conexión" }

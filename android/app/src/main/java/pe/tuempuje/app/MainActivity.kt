@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -24,7 +25,7 @@ import pe.tuempuje.app.ui.theme.TuEmpujeTheme
 class MainActivity : ComponentActivity() {
     private var resetCode by mutableStateOf<String?>(null)
     private var notificationDestination by mutableStateOf<String?>(null)
-    private var notificationRevision by mutableStateOf(0)
+    private var notificationRevision by mutableIntStateOf(0)
 
     private fun acceptNotification(intent: Intent?) {
         val destination = intent?.getStringExtra("notification_destination")

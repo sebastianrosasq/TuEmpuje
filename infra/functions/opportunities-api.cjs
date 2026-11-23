@@ -1,0 +1,97 @@
+const { FieldValue, Timestamp } = require('firebase-admin/firestore');
+
+function text(value, min, max) {
+  return typeof value === 'string' && value.trim().length >= min && value.trim().length <= max;
+}
+
+function cleanOpportunity(input) {
+  const value = {
+    title: input?.title?.trim(), description: input?.description?.trim(), location: input?.location?.trim(),
+    pay: input?.pay?.trim(), duration: input?.duration?.trim(), requirements: input?.requirements?.trim(),
+    category: input?.category?.trim(), vacancies: Number(input?.vacancies), workMode: input?.workMode,
+    noExperienceRequired: input?.noExperienceRequired === true,
+    includeBusiness: input?.includeBusiness === true,
+    applicationDeadlineMillis: input?.applicationDeadlineMillis == null ? null : Number(input.applicationDeadlineMillis),
+  };
+  if (![['title', 3, 120], ['description', 10, 3000], ['location', 2, 120], ['pay', 3, 120], ['duration', 2, 120], ['requirements', 2, 1500], ['category', 2, 40]].every(([key, min, max]) => text(value[key], min, max)) || !Number.isInteger(value.vacancies) || value.vacancies < 1 || value.vacancies > 99 || !['Presencial', 'Híbrido', 'Remoto'].includes(value.workMode)) throw new Error('Los datos de la oportunidad no son válidos');
+  if (value.applicationDeadlineMillis != null && (!Number.isFinite(value.applicationDeadlineMillis) || value.applicationDeadlineMillis < Date.now() - 86_400_000)) throw new Error('La fecha límite no es válida');
+  return value;
+}
+
+function serialize(doc) {
+  const data = doc.data();
+  return {
+    id: doc.id, ...data,
+    createdAt: data.createdAt?.toDate?.().toISOString() || null,
+    updatedAt: data.updatedAt?.toDate?.().toISOString() || null,
+    applicationDeadline: data.applicationDeadline?.toDate?.().toISOString() || null,
+  };
+}
+
+function createOpportunitiesService(db) {
+  async function profile(uid) {
+    const snapshot = await db.collection('users').doc(uid).get();
+    if (!snapshot.exists) throw new Error('Completa tu perfil antes de continuar');
+    return snapshot.data();
+  }
+  return {
+    async list(uid) {
+      const [published, owned] = await Promise.all([
+        db.collection('opportunities').where('status', '==', 'published').get(),
+        db.collection('opportunities').where('ownerId', '==', uid).get(),
+      ]);
+      const rows = new Map();
+      [...published.docs, ...owned.docs].forEach(doc => rows.set(doc.id, serialize(doc)));
+      return [...rows.values()].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    },
+    async create(uid, input) {
+      const user = await profile(uid);
+      if (!['person', 'company'].includes(user.accountType)) throw new Error('La cuenta no puede publicar oportunidades');
+      const value = cleanOpportunity(input);
+      const extra = user.accountType === 'company' && value.includeBusiness ? {
+        publicBusinessName: user.organization || '', publicBusinessSector: user.businessSector || '', publicBusinessDescription: user.businessDescription || '',
+      } : {};
+      if (user.accountType === 'company' && !text(extra.publicBusinessName, 2, 100)) throw new Error('Completa el perfil de empresa antes de publicar');
+      const ref = db.collection('opportunities').doc();
+      const { applicationDeadlineMillis, includeBusiness, ...fields } = value;
+      await ref.set({ ...fields, ...extra, ownerId: uid, ownerName: user.displayName, selectedCount: 0, status: 'published', createdAt: FieldValue.serverTimestamp(), ...(applicationDeadlineMillis ? { applicationDeadline: Timestamp.fromMillis(applicationDeadlineMillis) } : {}) });
+      return serialize(await ref.get());
+    },
+    async update(uid, id, input) {
+      const ref = db.collection('opportunities').doc(id);
+      const existing = await ref.get();
+      if (!existing.exists || existing.get('ownerId') !== uid || existing.get('status') !== 'published' || existing.get('selectedCount') !== 0) throw new Error('No puedes editar esta oportunidad');
+      const value = cleanOpportunity(input);
+      const { applicationDeadlineMillis, includeBusiness, ...fields } = value;
+      const user = await profile(uid);
+      const business = includeBusiness && user.accountType === 'company' ? {
+        publicBusinessName: user.organization || '', publicBusinessSector: user.businessSector || '', publicBusinessDescription: user.businessDescription || '',
+      } : {
+        publicBusinessName: FieldValue.delete(), publicBusinessSector: FieldValue.delete(), publicBusinessDescription: FieldValue.delete(),
+      };
+      await ref.update({ ...fields, ...business, updatedAt: FieldValue.serverTimestamp(), ...(applicationDeadlineMillis ? { applicationDeadline: Timestamp.fromMillis(applicationDeadlineMillis) } : {}) });
+      return serialize(await ref.get());
+    },
+    async remove(uid, id) {
+      const ref = db.collection('opportunities').doc(id);
+      const existing = await ref.get();
+      if (!existing.exists || existing.get('ownerId') !== uid || !['published', 'closed'].includes(existing.get('status'))) throw new Error('No puedes retirar esta oportunidad');
+      await ref.update({ status: 'removed', removedAt: FieldValue.serverTimestamp() });
+    },
+    async apply(uid, id) {
+      const [user, opportunity] = await Promise.all([profile(uid), db.collection('opportunities').doc(id).get()]);
+      if (user.accountType !== 'person' || !opportunity.exists || opportunity.get('ownerId') === uid || opportunity.get('status') !== 'published') throw new Error('No puedes postular a esta oportunidad');
+      if (!text(user.skills || '', 2, 500) || !text(user.availability || '', 2, 200)) throw new Error('Completa tus habilidades y disponibilidad antes de postular');
+      const application = opportunity.ref.collection('applications').doc(uid);
+      await db.runTransaction(async tx => {
+        const current = await tx.get(application);
+        if (current.exists && !['withdrawn', 'cancelled'].includes(current.get('status'))) throw new Error('Ya postulaste a esta oportunidad');
+        const fresh = await tx.get(opportunity.ref);
+        if (fresh.get('selectedCount') >= fresh.get('vacancies')) throw new Error('Las vacantes ya están cubiertas');
+        tx.set(application, { applicantId: uid, applicantName: user.displayName, applicantSkills: user.skills, applicantExperience: user.experience || '', applicantAvailability: user.availability, applicantDistrict: user.district || '', applicantEducation: user.education || '', applicantPortfolio: user.portfolio || '', status: 'pending', createdAt: FieldValue.serverTimestamp() });
+      });
+    },
+  };
+}
+
+module.exports = { createOpportunitiesService };

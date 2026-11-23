@@ -244,7 +244,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
                     ResumeTemplateOption(option, example, selected = style == option.name, modifier = Modifier.width(190.dp)) { style = option.name }
                 }
             }
-            AppNotice("Los ejemplos muestran la distribución del documento. Puedes cambiar el diseño y añadir una foto antes de guardar")
+            AppNotice("Las vistas previas muestran la distribución del documento. Puedes cambiar el diseño y añadir una foto antes de guardar")
             Button(onClick = { step = 1 }, modifier = Modifier.fillMaxWidth()) { Text("Continuar") }
         } else if (step == 1) {
             Text("Cuéntame sobre ti", style = MaterialTheme.typography.titleLarge)

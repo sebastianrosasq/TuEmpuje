@@ -52,7 +52,7 @@ Para compilar Android con este entorno, una persona con acceso al proyecto debe 
 
 Después, desde `infra/` ejecutar `npm ci` y `npm run android:config`, el segundo comando genera `android/firebase.local.properties` y no reemplaza un archivo existente
 
-Desde `android/` compilar con `./gradlew.bat assembleDebug '-PtuempujeBackend=cloud'`, este APK usa internet y puede probarse en un emulador o teléfono físico, la compilación sin esa opción sigue utilizando los emuladores locales
+Desde `android/`, `./gradlew.bat assembleDebug` genera la APK conectada al entorno cloud y puede probarse en un emulador o teléfono físico. Para trabajar exclusivamente con emuladores se debe indicar `./gradlew.bat assembleDebug '-PtuempujeBackend=local'`.
 
 Los dos archivos locales de configuración están excluidos de Git, la configuración de Firebase contiene identificadores de aplicación y no debe confundirse con una clave privada o una contraseña, las cuentas del equipo deben recibir sus propios permisos en el proyecto
 
@@ -209,3 +209,22 @@ npm run test:deletion
 - [Pruebas de reglas con el emulador de Firestore](https://firebase.google.com/docs/firestore/security/test-rules-emulator)
 - [Consultas y reglas de seguridad](https://firebase.google.com/docs/firestore/security/rules-query)
 - [Configuración de Firebase Local Emulator Suite](https://firebase.google.com/docs/emulator-suite/install_and_configure)
+# Servicios de desarrollo
+
+## API REST de oportunidades
+
+`functions/opportunities-api.cjs` contiene la API REST que Android consume mediante Retrofit. Firebase Authentication mantiene la identidad del usuario y el servidor verifica el token antes de consultar o modificar Firestore. Las rutas previstas son:
+
+- `GET /opportunities`
+- `POST /opportunities`
+- `PATCH /opportunities/{id}`
+- `DELETE /opportunities/{id}`
+- `POST /opportunities/{id}/applications`
+
+Antes de activar la ruta en Android se debe desplegar `opportunitiesRest` en un entorno de pruebas y agregar su URL, terminada en `/`, a `android/firebase.local.properties` como `opportunitiesApiBaseUrl`. Mientras ese valor esté vacío, la aplicación conserva el acceso actual a Firebase durante la migración.
+
+## Google Maps SDK
+
+El detalle de una oportunidad presencial contiene un mapa de zona aproximada. La clave se configura exclusivamente en `android/firebase.local.properties` mediante `mapsApiKey`; nunca se incorpora al repositorio. La clave debe restringirse al paquete `pe.tuempuje.app` y al certificado de firma correspondiente.
+
+La visualización se activa únicamente cuando la clave y la facturación de Maps hayan sido configuradas y aprobadas para el entorno correspondiente.

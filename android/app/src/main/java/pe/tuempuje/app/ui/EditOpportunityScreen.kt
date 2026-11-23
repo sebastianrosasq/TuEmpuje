@@ -13,8 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import pe.tuempuje.app.data.Opportunity
-import pe.tuempuje.app.data.OpportunityViewModel
+import pe.tuempuje.app.domain.model.Opportunity
+import pe.tuempuje.app.presentation.OpportunityViewModel
 import pe.tuempuje.app.ui.components.AppNotice
 import pe.tuempuje.app.ui.components.AppPrimaryButton
 import pe.tuempuje.app.ui.components.Empu

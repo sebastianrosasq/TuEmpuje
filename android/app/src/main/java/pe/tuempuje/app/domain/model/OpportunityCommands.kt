@@ -1,0 +1,21 @@
+package pe.tuempuje.app.domain.model
+
+/** Datos puros que el dominio necesita para crear o actualizar una oportunidad. */
+data class OpportunityDraft(
+    val title: String,
+    val description: String,
+    val location: String,
+    val pay: String,
+    val duration: String,
+    val requirements: String,
+    val vacancies: Int,
+    val category: String,
+    val noExperienceRequired: Boolean,
+    val workMode: String,
+    val includeBusiness: Boolean,
+    val applicationDeadlineMillis: Long?,
+)
+
+data class PublishOpportunityCommand(val ownerId: String, val draft: OpportunityDraft)
+data class EditOpportunityCommand(val ownerId: String, val opportunityId: String, val draft: OpportunityDraft, val deadlineChanged: Boolean)
+data class ApplyToOpportunityCommand(val applicantId: String, val opportunityId: String, val cv: ByteArray?)

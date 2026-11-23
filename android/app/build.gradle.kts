@@ -8,7 +8,10 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-val backend = providers.gradleProperty("tuempujeBackend").orElse("local").get()
+// El proyecto de demostración usa Firebase cloud por defecto. El emulador se
+// solicita de forma explícita con -PtuempujeBackend=local para no publicar una
+// APK sin OAuth de Google por accidente.
+val backend = providers.gradleProperty("tuempujeBackend").orElse("cloud").get()
 val conversationReportsEnabled = providers.gradleProperty("tuempujeConversationReports")
     .map { it.toBooleanStrict() }.orElse(backend != "production").get()
 require(backend in setOf("local", "cloud", "production")) {
@@ -35,6 +38,8 @@ val googleWebClientId = if (backend != "local") runCatching {
         ?.firstOrNull { (it["client_type"] as? Number)?.toInt() == 3 }
         ?.get("client_id") as? String ?: ""
 }.getOrDefault("") else ""
+val mapsApiKey = firebaseProperties.getProperty("mapsApiKey")?.trim().orEmpty()
+val opportunitiesApiBaseUrl = firebaseProperties.getProperty("opportunitiesApiBaseUrl")?.trim().orEmpty()
 if (backend != "local") {
     require(listOf("projectId", "applicationId", "apiKey").all { firebaseValue(it).isNotEmpty() }) {
         "Configura projectId, applicationId y apiKey en el archivo Firebase local del entorno seleccionado"
@@ -53,6 +58,7 @@ android {
     defaultConfig {
         applicationId = "pe.tuempuje.app"
         manifestPlaceholders["authHost"] = (if (backend == "local") "demo-tuempuje" else firebaseValue("projectId")) + ".firebaseapp.com"
+        manifestPlaceholders["mapsApiKey"] = mapsApiKey
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -64,6 +70,7 @@ android {
         buildConfigField("String", "FIREBASE_APPLICATION_ID", quoted(firebaseValue("applicationId")))
         buildConfigField("String", "FIREBASE_API_KEY", quoted(firebaseValue("apiKey")))
         buildConfigField("String", "FIREBASE_WEB_CLIENT_ID", quoted(googleWebClientId))
+        buildConfigField("String", "OPPORTUNITIES_API_BASE_URL", quoted(opportunitiesApiBaseUrl))
     }
 
     buildFeatures {
@@ -103,6 +110,7 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.9.8")
     implementation("androidx.room:room-runtime:2.7.2")
     implementation("androidx.room:room-ktx:2.7.2")
+    implementation("androidx.glance:glance-appwidget:1.1.1")
     ksp("androidx.room:room-compiler:2.7.2")
     implementation("app.rive:rive-android:11.16.3")
     implementation("androidx.credentials:credentials:1.6.0")
@@ -114,6 +122,9 @@ dependencies {
     implementation("com.google.firebase:firebase-functions")
     implementation("com.google.firebase:firebase-ai")
     implementation("com.google.firebase:firebase-appcheck-playintegrity")
+    implementation("com.google.android.gms:play-services-maps:18.2.0")
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     debugImplementation("com.google.firebase:firebase-appcheck-debug")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
     testImplementation("junit:junit:4.13.2")
