@@ -12,6 +12,7 @@ const { getFirestore, FieldValue, Timestamp } = admin('firebase-admin/firestore'
 const PROJECT_ID = 'tuempuje-dev-e1835b';
 const confirmed = process.argv.includes('--confirm');
 const dryRun = process.argv.includes('--dry-run');
+const purgeLegacyProfiles = process.argv.includes('--purge-legacy-profiles');
 if (!confirmed && !dryRun) throw new Error('Ejecuta con --dry-run para revisar o con --confirm para restablecer el MVP.');
 
 initializeApp({ credential: applicationDefault(), projectId: PROJECT_ID });
@@ -74,10 +75,15 @@ async function ensureAccount(item) {
 async function main() {
   const inventory = {};
   for (const name of volatileCollections) inventory[name] = (await db.collection(name).count().get()).data().count;
+  const demoIds = new Set(accounts.map(item => item.uid));
+  const users = await db.collection('users').get();
+  const legacyProfiles = users.docs.filter(item => !demoIds.has(item.id));
   console.log('Inventario que se reemplazará:', inventory);
+  console.log(`Perfiles heredados: ${legacyProfiles.length}${purgeLegacyProfiles ? ' (se retirarán)' : ' (se conservarán)'}`);
   if (dryRun) return;
 
   for (const name of volatileCollections) await deleteCollection(name);
+  if (purgeLegacyProfiles) for (const profile of legacyProfiles) await db.recursiveDelete(profile.ref);
   for (const account of accounts) await ensureAccount(account);
   const byId = new Map(accounts.map(item => [item.uid, item]));
   const now = Date.now();
