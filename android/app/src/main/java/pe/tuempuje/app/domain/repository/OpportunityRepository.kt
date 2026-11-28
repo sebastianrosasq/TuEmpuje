@@ -22,7 +22,14 @@ data class OpportunityProfileSnapshot(
 )
 
 data class OpportunityFeedSnapshot(val opportunities: List<Opportunity>, val fromCache: Boolean)
-data class ApplicationSnapshot(val statuses: Map<String, String>, val confirmedWork: Map<String, Boolean>)
+data class ApplicationSnapshot(
+    val statuses: Map<String, String>,
+    val confirmedWork: Map<String, Boolean>,
+    /** Server timestamp of the last application sent by this account. */
+    val submittedAtSeconds: Map<String, Long> = emptyMap(),
+    /** Whether this application includes a PDF stored in its private record. */
+    val cvAttached: Map<String, Boolean> = emptyMap(),
+)
 
 /** Contrato del dominio: no conoce Firebase, Retrofit ni componentes Android. */
 interface OpportunityRepository {

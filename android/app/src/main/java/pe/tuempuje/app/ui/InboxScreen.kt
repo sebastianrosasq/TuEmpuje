@@ -28,6 +28,7 @@ import pe.tuempuje.app.ui.components.Empu
 import pe.tuempuje.app.ui.components.EmpuMood
 import pe.tuempuje.app.ui.components.EmpuWalkIn
 import pe.tuempuje.app.ui.components.SharedEmpu
+import pe.tuempuje.app.ui.components.stylePanel
 
 private data class InboxEntry(val jobId: String, val applicantId: String, val title: String, val person: String, val readOnly: Boolean)
 
@@ -64,15 +65,16 @@ fun InboxScreen(services: FirebaseServices?, model: OpportunityViewModel, onOpen
     val modelError = model.applicationsError ?: model.ownError ?: model.feedError
     LazyColumn(contentPadding = PaddingValues(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Mensajes", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Text("Conversaciones de tus oportunidades", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.stylePanel(LocalAppPreferences.current?.visualStyle ?: VisualStyle.FLUJO, MaterialTheme.colorScheme.primary).padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Mensajes", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text("Coordina solo con personas vinculadas a tus oportunidades", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                    if (LocalAppPreferences.current?.showMascot != false) SharedEmpu(104.dp) { EmpuWalkIn(EmpuMood.MESSAGING, it) }
                 }
-                if (LocalAppPreferences.current?.showMascot != false) SharedEmpu(104.dp) { EmpuWalkIn(EmpuMood.HAPPY, it) }
             }
         }
-        item { Text("Puedes conversar con las personas vinculadas a una postulación", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         error?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = { retryGeneration++ }) { Text("Reintentar conversaciones") } } }
         modelError?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = model::retry) { Text("Reintentar") } } }
         if (model.loading || model.applicationsLoading || pending.values.any { it }) item { AppLoadingState("Cargando conversaciones") }
@@ -101,17 +103,19 @@ fun InboxScreen(services: FirebaseServices?, model: OpportunityViewModel, onOpen
                 onDispose { listener?.remove() }
             }
             val unread = lastMessageId != null && lastMessageId != lastRead && lastSender != null && lastSender != uid
-            Surface(modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(entry.jobId, entry.applicantId) }, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
-                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Surface(modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(entry.jobId, entry.applicantId) }, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, border = androidx.compose.foundation.BorderStroke(1.dp, if (unread) MaterialTheme.colorScheme.primary.copy(alpha = .45f) else MaterialTheme.colorScheme.outlineVariant)) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Surface(shape = MaterialTheme.shapes.medium, color = if (unread) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
+                        Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, tint = if (unread) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(11.dp).size(22.dp))
+                    }
                     Column(Modifier.weight(1f)) {
                         Text(entry.person, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text(entry.title, style = MaterialTheme.typography.bodyMedium)
+                        Text(entry.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         lastMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        if (unread) Text("Mensaje sin leer en este dispositivo", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                        if (entry.readOnly) Text("Solo historial", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (unread) Text("NUEVO MENSAJE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        if (entry.readOnly) Text("Conversación en historial", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }

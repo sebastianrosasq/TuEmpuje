@@ -10,7 +10,7 @@ class AssistantOpportunityRulesTest {
         assertFalse(assistantConditionsValid("Presencial", "", "50", "Por tarea", true, true))
     }
 
-    @Test fun previewRequiresRealPaymentAndBothConfirmations() {
+    @Test fun previewRequiresDeclaredCompensationAndBothConfirmations() {
         assertFalse(assistantConditionsValid("Presencial", "Cayma", "0", "Por día", true, true))
         assertFalse(assistantConditionsValid("Presencial", "Cayma", "50", "Por día", false, true))
         assertFalse(assistantConditionsValid("Presencial", "Cayma", "50", "Por día", true, false))

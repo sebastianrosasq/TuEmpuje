@@ -1,0 +1,179 @@
+package pe.tuempuje.app.ui.components
+
+import android.animation.ValueAnimator
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import pe.tuempuje.app.ui.LocalAppPreferences
+
+private val EmpuEaseOut = CubicBezierEasing(.23f, 1f, .32f, 1f)
+private val EmpuEaseMove = CubicBezierEasing(.77f, 0f, .175f, 1f)
+
+/** Burbuja compacta: aparece una vez, no bloquea contenido y desaparece sola. */
+@Composable
+fun EmpuThoughtBubble(
+    text: String,
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn(tween(180, easing = EmpuEaseOut)) + scaleIn(tween(180, easing = EmpuEaseOut), initialScale = .94f, transformOrigin = TransformOrigin(.82f, 1f)),
+        exit = fadeOut(tween(140, easing = EmpuEaseOut)) + scaleOut(tween(140, easing = EmpuEaseOut), targetScale = .97f, transformOrigin = TransformOrigin(.82f, 1f)),
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .38f)),
+            shadowElevation = 5.dp,
+        ) {
+            Text(
+                text,
+                modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp).widthIn(max = 156.dp),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+            )
+        }
+    }
+}
+
+/**
+ * Momento contextual medido para cabeceras. Mantiene el espacio estable y muestra como máximo
+ * una sugerencia durante la visita de la pantalla.
+ */
+@Composable
+fun EmpuContextMoment(
+    message: String,
+    modifier: Modifier = Modifier,
+    mood: EmpuMood = EmpuMood.HAPPY,
+    accessory: EmpuAccessory = EmpuAccessory.WORK,
+    delayMillis: Long = 12_000,
+) {
+    val preferences = LocalAppPreferences.current
+    val motion = preferences?.reduceMotion != true && ValueAnimator.areAnimatorsEnabled()
+    var bubble by remember(message) { mutableStateOf(false) }
+    LaunchedEffect(message, preferences?.empuSuggestions, motion) {
+        bubble = false
+        if (preferences?.empuSuggestions == true && motion) {
+            delay(delayMillis)
+            bubble = true
+            delay(4_000)
+            bubble = false
+        }
+    }
+    Box(modifier, contentAlignment = Alignment.BottomCenter) {
+        EmpuThoughtBubble(message, bubble, Modifier.align(Alignment.TopCenter))
+        Empu(mood, Modifier.align(Alignment.BottomCenter).size(102.dp), accessory)
+    }
+}
+
+/** Cabecera con transición compartida y una sugerencia que no altera el alto del contenido. */
+@Composable
+fun EmpuHeroMoment(
+    message: String,
+    modifier: Modifier = Modifier,
+    accessory: EmpuAccessory = EmpuAccessory.WORK,
+) {
+    val preferences = LocalAppPreferences.current
+    val motion = preferences?.reduceMotion != true && ValueAnimator.areAnimatorsEnabled()
+    var bubble by remember(message) { mutableStateOf(false) }
+    LaunchedEffect(message, preferences?.empuSuggestions, motion) {
+        bubble = false
+        if (preferences?.empuSuggestions == true && motion) {
+            delay(12_500); bubble = true; delay(4_000); bubble = false
+        }
+    }
+    Box(modifier, contentAlignment = Alignment.BottomCenter) {
+        EmpuThoughtBubble(message, bubble, Modifier.align(Alignment.TopCenter))
+        SharedEmpu(100.dp) { EmpuGreeting(it.align(Alignment.BottomCenter), accessory) }
+    }
+}
+
+/**
+ * Exploración ambiental para estados realmente vacíos. Empu entra caminando, observa, piensa y
+ * sale por el lado opuesto. No intercepta gestos y respeta reducción de movimiento.
+ */
+@Composable
+fun EmpuEmptyScout(
+    message: String,
+    modifier: Modifier = Modifier,
+    accessory: EmpuAccessory = EmpuAccessory.WORK,
+) {
+    val preferences = LocalAppPreferences.current
+    val motion = preferences?.reduceMotion != true && ValueAnimator.areAnimatorsEnabled()
+    val enabled = preferences?.showMascot != false && preferences?.empuAmbientActions != false
+    if (!enabled) return
+    BoxWithConstraints(modifier) {
+        val density = LocalDensity.current
+        val widthPx = with(density) { maxWidth.toPx() }
+        val characterPx = with(density) { 78.dp.toPx() }
+        val x = remember(widthPx) { Animatable(if (motion) widthPx + characterPx else (widthPx - characterPx) / 2f) }
+        val alpha = remember { Animatable(if (motion) 0f else 1f) }
+        var mood by remember { mutableStateOf(if (motion) EmpuMood.WALKING else EmpuMood.HAPPY) }
+        var bubble by remember { mutableStateOf(false) }
+        LaunchedEffect(widthPx, motion, enabled) {
+            if (!motion || widthPx <= 0f) return@LaunchedEffect
+            delay(1_800)
+            while (true) {
+                bubble = false; mood = EmpuMood.WALKING
+                x.snapTo(widthPx + characterPx); alpha.snapTo(0f)
+                alpha.animateTo(1f, tween(180, easing = EmpuEaseOut))
+                x.animateTo(widthPx * .54f, tween(980, easing = EmpuEaseMove))
+                mood = EmpuMood.SEARCHING; delay(1_150)
+                mood = EmpuMood.THINKING; bubble = preferences?.empuSuggestions != false
+                delay(2_800); bubble = false
+                mood = EmpuMood.HAPPY; delay(380)
+                mood = EmpuMood.WALKING
+                x.animateTo(-characterPx * 1.2f, tween(1_080, easing = EmpuEaseMove))
+                alpha.animateTo(0f, tween(140, easing = EmpuEaseOut))
+                delay(12_000)
+            }
+        }
+        Box(Modifier.fillMaxSize()) {
+            Column(
+                Modifier.offset { androidx.compose.ui.unit.IntOffset(x.value.toInt(), 0) }.alpha(alpha.value).align(Alignment.BottomStart),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                EmpuThoughtBubble(message, bubble)
+                Empu(mood, Modifier.size(78.dp), accessory, walkPhase = { if (mood == EmpuMood.WALKING) (x.value / 22f) else 0f })
+            }
+        }
+    }
+}

@@ -11,10 +11,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pe.tuempuje.app.ui.VisualStyle
+import pe.tuempuje.app.ui.InterfaceStyle
+import pe.tuempuje.app.ui.LocalAppPreferences
 
 val Ink = Color(0xFF202B3D)
 val Slate = Color(0xFF506174)
@@ -51,6 +54,11 @@ private val LightColors = lightColorScheme(
     onSurface = Ink,
     surfaceVariant = Quiet,
     onSurfaceVariant = Color(0xFF46576B),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF9FBFD),
+    surfaceContainer = Color(0xFFF1F5F8),
+    surfaceContainerHigh = Color(0xFFEAF0F4),
+    surfaceContainerHighest = Color(0xFFE2E9EF),
     outline = Color(0xFF708196),
     outlineVariant = Color(0xFFCBD5E0),
 )
@@ -74,6 +82,11 @@ private val DarkColors = darkColorScheme(
     onSurface = EmpuLight,
     surfaceVariant = Color(0xFF354857),
     onSurfaceVariant = Color(0xFFCCDADF),
+    surfaceContainerLowest = Color(0xFF0C151D),
+    surfaceContainerLow = Color(0xFF14212C),
+    surfaceContainer = Color(0xFF1A2935),
+    surfaceContainerHigh = Color(0xFF223442),
+    surfaceContainerHighest = Color(0xFF2A3D4B),
     outline = Color(0xFF91A3B5),
     outlineVariant = Color(0xFF455565),
 )
@@ -105,6 +118,16 @@ private val AppShapes = Shapes(
     medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(22.dp),
     extraLarge = RoundedCornerShape(28.dp),
+)
+
+private val EditorialShapes = Shapes(
+    extraSmall = RoundedCornerShape(2.dp), small = RoundedCornerShape(5.dp),
+    medium = RoundedCornerShape(7.dp), large = RoundedCornerShape(10.dp), extraLarge = RoundedCornerShape(12.dp),
+)
+
+private val PassportShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp), small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(11.dp), large = RoundedCornerShape(14.dp), extraLarge = RoundedCornerShape(18.dp),
 )
 
 private val AppTypography = Typography(
@@ -162,24 +185,84 @@ private val AppTypography = Typography(
     ),
 )
 
+private val EditorialTypography = AppTypography.copy(
+    headlineLarge = AppTypography.headlineLarge.copy(fontSize = 38.sp, lineHeight = 39.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, letterSpacing = (-1.15).sp),
+    headlineMedium = AppTypography.headlineMedium.copy(fontSize = 31.sp, lineHeight = 33.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, letterSpacing = (-.8).sp),
+    headlineSmall = AppTypography.headlineSmall.copy(fontSize = 25.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-.45).sp),
+    titleLarge = AppTypography.titleLarge.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-.25).sp),
+    labelLarge = AppTypography.labelLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = .35.sp),
+)
+
+private val ImpulsoTypography = AppTypography.copy(
+    headlineLarge = AppTypography.headlineLarge.copy(fontSize = 35.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold),
+    headlineMedium = AppTypography.headlineMedium.copy(fontSize = 29.sp, lineHeight = 35.sp, fontWeight = FontWeight.ExtraBold),
+)
+
+private val PassportTypography = AppTypography.copy(
+    headlineLarge = AppTypography.headlineLarge.copy(fontFamily = FontFamily.Serif, fontSize = 37.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.65).sp),
+    headlineMedium = AppTypography.headlineMedium.copy(fontFamily = FontFamily.Serif, fontSize = 31.sp, lineHeight = 35.sp, fontWeight = FontWeight.Bold),
+    headlineSmall = AppTypography.headlineSmall.copy(fontFamily = FontFamily.Serif, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold),
+    titleLarge = AppTypography.titleLarge.copy(fontFamily = FontFamily.Serif, fontSize = 22.sp, fontWeight = FontWeight.Bold),
+)
+
+private fun interfaceColors(base: androidx.compose.material3.ColorScheme, style: InterfaceStyle, dark: Boolean) = when (style) {
+    InterfaceStyle.IMPULSO -> base
+    InterfaceStyle.EDITORIAL -> if (dark) base.copy(
+        background = Color(0xFF090C0D), onBackground = Color(0xFFF5F7F6),
+        surface = Color(0xFF111617), onSurface = Color(0xFFF5F7F6),
+        surfaceContainerLowest = Color(0xFF0B0F10), surfaceContainerLow = Color(0xFF111617),
+        surfaceContainer = Color(0xFF171D1E), surfaceContainerHigh = Color(0xFF1D2425), surfaceContainerHighest = Color(0xFF252D2E),
+        outline = Color(0xFFA7B3B1), outlineVariant = Color(0xFF3A4645),
+    ) else base.copy(
+        background = Color(0xFFF4F5F1), onBackground = Color(0xFF111615),
+        surface = Color(0xFFFFFEF8), onSurface = Color(0xFF111615),
+        surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFF9F9F4),
+        surfaceContainer = Color(0xFFF0F1EC), surfaceContainerHigh = Color(0xFFE8EAE4), surfaceContainerHighest = Color(0xFFDDE1DA),
+        outline = Color(0xFF44514E), outlineVariant = Color(0xFFBFC8C4),
+    )
+    InterfaceStyle.PASAPORTE -> if (dark) base.copy(
+        background = Color(0xFF171411), onBackground = Color(0xFFF8EFE3),
+        surface = Color(0xFF231F1A), onSurface = Color(0xFFF8EFE3),
+        surfaceContainerLowest = Color(0xFF15120F), surfaceContainerLow = Color(0xFF211D19),
+        surfaceContainer = Color(0xFF29231E), surfaceContainerHigh = Color(0xFF332B24), surfaceContainerHighest = Color(0xFF3D332A),
+        outline = Color(0xFFBEA990), outlineVariant = Color(0xFF5B4C3D),
+    ) else base.copy(
+        background = Color(0xFFF7F0E5), onBackground = Color(0xFF28231F),
+        surface = Color(0xFFFFFCF5), onSurface = Color(0xFF28231F),
+        surfaceContainerLowest = Color(0xFFFFFEFA), surfaceContainerLow = Color(0xFFFAF3E8),
+        surfaceContainer = Color(0xFFF2E7D9), surfaceContainerHigh = Color(0xFFEADCCB), surfaceContainerHighest = Color(0xFFDFCEB9),
+        outline = Color(0xFF7E6B58), outlineVariant = Color(0xFFCDBDAA),
+    )
+}
+
 @Composable
 fun TuEmpujeTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     visualStyle: VisualStyle = VisualStyle.ORIGINAL,
     content: @Composable () -> Unit,
 ) {
+    val interfaceStyle = LocalAppPreferences.current?.interfaceStyle ?: InterfaceStyle.IMPULSO
+    val palette = when (visualStyle) {
+        VisualStyle.ORIGINAL -> if (darkTheme) DarkColors else LightColors
+        VisualStyle.PRISMA -> if (darkTheme) PrismaColors else PrismaLight
+        VisualStyle.PULSO -> if (darkTheme) PulsoColors else PulsoLight
+        VisualStyle.PETROLEO -> PetroleoColors
+        VisualStyle.TINTA -> TintaColors
+        VisualStyle.HORIZONTE -> if (darkTheme) HorizonteColors else HorizonteLight
+        VisualStyle.FLUJO -> if (darkTheme) FlujoColors else LightColors
+    }
     MaterialExpressiveTheme(
-        colorScheme = when (visualStyle) {
-            VisualStyle.ORIGINAL -> if (darkTheme) DarkColors else LightColors
-            VisualStyle.PRISMA -> if (darkTheme) PrismaColors else PrismaLight
-            VisualStyle.PULSO -> if (darkTheme) PulsoColors else PulsoLight
-            VisualStyle.PETROLEO -> PetroleoColors
-            VisualStyle.TINTA -> TintaColors
-            VisualStyle.HORIZONTE -> if (darkTheme) HorizonteColors else HorizonteLight
-            VisualStyle.FLUJO -> if (darkTheme) FlujoColors else LightColors
+        colorScheme = interfaceColors(palette, interfaceStyle, darkTheme),
+        typography = when (interfaceStyle) {
+            InterfaceStyle.EDITORIAL -> EditorialTypography
+            InterfaceStyle.IMPULSO -> ImpulsoTypography
+            InterfaceStyle.PASAPORTE -> PassportTypography
         },
-        typography = AppTypography,
-        shapes = AppShapes,
+        shapes = when (interfaceStyle) {
+            InterfaceStyle.EDITORIAL -> EditorialShapes
+            InterfaceStyle.IMPULSO -> AppShapes
+            InterfaceStyle.PASAPORTE -> PassportShapes
+        },
         content = content,
     )
 }

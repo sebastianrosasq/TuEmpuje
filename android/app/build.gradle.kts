@@ -21,6 +21,10 @@ val firebaseProperties = Properties().apply {
     val config = rootProject.file(if (backend == "production") "firebase.production.local.properties" else "firebase.local.properties")
     if (backend != "local" && config.isFile) config.inputStream().use { load(it) }
 }
+val supabaseProperties = Properties().apply {
+    val config = rootProject.file(if (backend == "production") "supabase.production.local.properties" else "supabase.local.properties")
+    if (config.isFile) config.inputStream().use { load(it) }
+}
 fun firebaseValue(name: String): String = firebaseProperties.getProperty(name)?.trim().orEmpty()
 fun quoted(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 val googleWebClientId = if (backend != "local") runCatching {
@@ -38,8 +42,8 @@ val googleWebClientId = if (backend != "local") runCatching {
         ?.firstOrNull { (it["client_type"] as? Number)?.toInt() == 3 }
         ?.get("client_id") as? String ?: ""
 }.getOrDefault("") else ""
-val mapsApiKey = firebaseProperties.getProperty("mapsApiKey")?.trim().orEmpty()
 val opportunitiesApiBaseUrl = firebaseProperties.getProperty("opportunitiesApiBaseUrl")?.trim().orEmpty()
+fun supabaseValue(name: String): String = supabaseProperties.getProperty(name)?.trim().orEmpty()
 if (backend != "local") {
     require(listOf("projectId", "applicationId", "apiKey").all { firebaseValue(it).isNotEmpty() }) {
         "Configura projectId, applicationId y apiKey en el archivo Firebase local del entorno seleccionado"
@@ -58,7 +62,6 @@ android {
     defaultConfig {
         applicationId = "pe.tuempuje.app"
         manifestPlaceholders["authHost"] = (if (backend == "local") "demo-tuempuje" else firebaseValue("projectId")) + ".firebaseapp.com"
-        manifestPlaceholders["mapsApiKey"] = mapsApiKey
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -71,6 +74,9 @@ android {
         buildConfigField("String", "FIREBASE_API_KEY", quoted(firebaseValue("apiKey")))
         buildConfigField("String", "FIREBASE_WEB_CLIENT_ID", quoted(googleWebClientId))
         buildConfigField("String", "OPPORTUNITIES_API_BASE_URL", quoted(opportunitiesApiBaseUrl))
+        // La publishable key identifica el proyecto, no concede privilegios. Nunca se incluye service_role.
+        buildConfigField("String", "SUPABASE_URL", quoted(supabaseValue("url")))
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", quoted(supabaseValue("publishableKey")))
     }
 
     buildFeatures {
@@ -119,10 +125,9 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:34.10.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
-    implementation("com.google.firebase:firebase-functions")
     implementation("com.google.firebase:firebase-ai")
     implementation("com.google.firebase:firebase-appcheck-playintegrity")
-    implementation("com.google.android.gms:play-services-maps:18.2.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     debugImplementation("com.google.firebase:firebase-appcheck-debug")

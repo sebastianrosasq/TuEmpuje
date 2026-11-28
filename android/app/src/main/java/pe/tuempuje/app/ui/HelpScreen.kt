@@ -22,9 +22,9 @@ fun HelpScreen(onBack: () -> Unit) {
             Empu(EmpuMood.HAPPY, Modifier.size(80.dp))
         }
         HelpTopic("Buscar y postular", "Elige una oportunidad, revisa sus condiciones y completa tus habilidades y disponibilidad antes de enviar tu postulación")
-        HelpTopic("Publicar una oportunidad", "Selecciona la opción de ofrecer trabajo en tu perfil, describe las tareas, condiciones, pago y vacantes antes de publicar")
+        HelpTopic("Publicar una oportunidad", "Selecciona la opción de ofrecer trabajo en tu perfil y describe las tareas, condiciones, compensación y vacantes antes de publicar")
         HelpTopic("Tus datos", "Al postular revisa qué información compartes. Los datos privados de tu cuenta no se envían por separado, pero un CV adjunto puede incluir tus datos de contacto")
-        HelpTopic("Coordina con cuidado", "Revisa el lugar, las tareas y el pago antes de aceptar, no compartas contraseñas ni códigos de acceso y desconfía de cobros para postular")
+        HelpTopic("Coordina con cuidado", "Revisa el lugar, las tareas y la compensación antes de aceptar. No compartas contraseñas ni códigos y desconfía de cobros para postular")
         HelpTopic("Reportar una oportunidad", "Desde el detalle de una publicación puedes enviar un reporte. Consulta su estado en Perfil, en la sección Mis reportes")
         HelpTopic("Acerca de TuEmpuje", "Una plataforma para conectar primeras experiencias, personas y oportunidades de trabajo")
     }

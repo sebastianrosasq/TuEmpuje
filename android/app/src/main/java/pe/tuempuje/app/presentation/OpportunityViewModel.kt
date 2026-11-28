@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import pe.tuempuje.app.domain.model.ApplyToOpportunityCommand
+import pe.tuempuje.app.domain.model.CvUpload
 import pe.tuempuje.app.domain.model.EditOpportunityCommand
 import pe.tuempuje.app.domain.model.OpportunityDraft
 import pe.tuempuje.app.domain.model.PublishOpportunityCommand
@@ -51,6 +52,8 @@ class OpportunityViewModel(
     val opportunities = mutableStateListOf<Opportunity>()
     val applications = mutableStateMapOf<String, String>()
     val confirmedWork = mutableStateMapOf<String, Boolean>()
+    val applicationSubmittedAt = mutableStateMapOf<String, Long>()
+    val applicationHasCv = mutableStateMapOf<String, Boolean>()
     val candidates = mutableStateListOf<Candidate>()
     val publicReferences = mutableStateListOf<WorkReference>()
     var currentReference by mutableStateOf<WorkReference?>(null)
@@ -141,6 +144,8 @@ class OpportunityViewModel(
         opportunities.clear()
         applications.clear()
         confirmedWork.clear()
+        applicationSubmittedAt.clear()
+        applicationHasCv.clear()
         candidates.clear()
         error = null
         feedError = null
@@ -184,7 +189,9 @@ class OpportunityViewModel(
                 applicationsError = null
                 applications.clear()
                 confirmedWork.clear()
-                applications.putAll(snapshot.statuses); confirmedWork.putAll(snapshot.confirmedWork)
+                applicationSubmittedAt.clear()
+                applicationHasCv.clear()
+                applications.putAll(snapshot.statuses); confirmedWork.putAll(snapshot.confirmedWork); applicationSubmittedAt.putAll(snapshot.submittedAtSeconds); applicationHasCv.putAll(snapshot.cvAttached)
                 syncHistoryListeners(uid)
                 refreshItems()
                 }
@@ -300,7 +307,7 @@ class OpportunityViewModel(
         }
     }
 
-    fun apply(id: String, cv: ByteArray? = null, onSuccess: () -> Unit) {
+    fun apply(id: String, cv: CvUpload? = null, onSuccess: () -> Unit) {
         if (profileAccountType != "person") { error = "Las postulaciones están disponibles para cuentas personales"; return }
         val uid = userId ?: run { error = "Inicia sesión para postular"; return }
         val useCase = applyToOpportunity ?: return
@@ -513,7 +520,7 @@ class OpportunityViewModel(
         val repository = trustRepository ?: return
         val cleanDetails = details.trim()
         val title = find(opportunityId)?.title
-        if (reason !in listOf("Información engañosa", "Pago o condiciones", "Seguridad", "Otro") || cleanDetails.length !in 10..500) {
+        if (reason !in listOf("Información engañosa", "Compensación o condiciones", "Seguridad", "Otro") || cleanDetails.length !in 10..500) {
             error = "Describe el motivo con entre 10 y 500 caracteres"
             return
         }

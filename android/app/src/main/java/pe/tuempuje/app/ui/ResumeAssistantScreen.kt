@@ -47,6 +47,8 @@ import pe.tuempuje.app.profile.ResumeDraftStore
 import pe.tuempuje.app.profile.readCvForAnalysis
 import pe.tuempuje.app.profile.ReferenceResumeTemplates
 import pe.tuempuje.app.ui.components.*
+import pe.tuempuje.app.domain.model.reviewCvFit
+import pe.tuempuje.app.domain.model.CvFitReview
 
 data class CvOpportunityContext(val id: String, val title: String, val requirements: String)
 
@@ -91,6 +93,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
     var exportedDraft by rememberSaveable(uid, opportunity?.id) { mutableStateOf<Int?>(null) }
     var confirmExit by remember { mutableStateOf(false) }
     var confirmEmpty by remember { mutableStateOf(false) }
+    var confirmCopyToBase by remember { mutableStateOf(false) }
     LaunchedEffect(journalEntry) {
         if (journalEntry != null) {
             val combined = listOf(experience.trim(), journalEntry.trim()).filter { it.isNotBlank() }.joinToString("\n\n")
@@ -195,6 +198,21 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
         text = { Text("Se limpiarán las habilidades, proyectos y estudios de este borrador. Los datos de tu perfil seguirán guardados") },
         confirmButton = { TextButton(onClick = { skills = ""; experience = ""; education = ""; summary = ""; instruction = ""; languages = ""; references = ""; answers = ""; questions = ""; confirmEmpty = false }) { Text("Limpiar borrador") } },
         dismissButton = { TextButton(onClick = { confirmEmpty = false }) { Text("Cancelar") } })
+    if (confirmCopyToBase) AlertDialog(
+        onDismissRequest = { confirmCopyToBase = false },
+        title = { Text("¿Actualizar tu CV base?") },
+        text = { Text("Copiarás los textos de esta versión a tu CV general. La versión adaptada para esta oportunidad se conservará por separado.") },
+        confirmButton = { TextButton(onClick = {
+            scope.launch {
+                val existingBase = withContext(Dispatchers.IO) { draftStore.load(uid, null) }
+                val baseCopy = currentDraft.copy(goal = existingBase?.goal.orEmpty())
+                val saved = withContext(Dispatchers.IO) { draftStore.save(uid, null, baseCopy) }
+                message = if (saved) "Actualizamos tu CV base sin modificar esta versión" else "No se pudo actualizar tu CV base"
+                confirmCopyToBase = false
+            }
+        }) { Text("Actualizar CV base") } },
+        dismissButton = { TextButton(onClick = { confirmCopyToBase = false }) { Text("Cancelar") } },
+    )
     suggestion?.let { draft ->
         AlertDialog(onDismissRequest = { suggestion = null }, title = { Text("Propuesta de Empu") },
             text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -222,7 +240,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
                 Text("Tu CV con Empu", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("Paso ${step + 1} de 3", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
-            if (LocalAppPreferences.current?.showMascot != false) Empu(if (busy) EmpuMood.LOADING else EmpuMood.HAPPY, Modifier.size(104.dp), accessory = EmpuAccessory.WORK)
+            if (LocalAppPreferences.current?.showMascot != false) Empu(if (busy) EmpuMood.LOADING else EmpuMood.REVIEWING_CV, Modifier.size(104.dp), accessory = EmpuAccessory.WORK)
         }
         LinearProgressIndicator(progress = { (step + 1) / 3f }, modifier = Modifier.fillMaxWidth())
         error?.let { AppNotice(it, isError = true) }
@@ -238,6 +256,12 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
         if (step == 0) {
             Text("Elige un diseño", style = MaterialTheme.typography.titleLarge)
             Text("Desliza para comparar los diseños. Puedes cambiarlo antes de guardar el documento")
+            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(if (opportunity == null) "CV base" else "Versión adaptada", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(if (opportunity == null) "Este es tu documento general. Podrás crear una copia para cada oportunidad sin perderlo." else "Esta copia se asocia a ${opportunity.title}. Tu CV base seguirá intacto.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
             val example = profile.copy(skills = "Tus habilidades", experience = "Tu experiencia o proyectos", education = "Tus estudios o cursos")
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
                 items(ReferenceResumeTemplates.styles, key = { it.name }) { option ->
@@ -274,7 +298,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
                                 }
                             }
                         }
-                        Text("El PDF completo, incluidos los datos personales que contenga, se enviará a Google para analizarlo. Revisa el archivo antes de continuar", style = MaterialTheme.typography.bodySmall)
+                        Text("El PDF completo, incluidos los datos personales que contenga, se enviará al servicio de asistencia configurado para analizarlo. Revisa el archivo antes de continuar", style = MaterialTheme.typography.bodySmall)
                         Row(Modifier.fillMaxWidth().toggleable(value = pdfConsent, enabled = !busy, role = Role.Checkbox, onValueChange = { pdfConsent = it }), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = pdfConsent, onCheckedChange = null, enabled = !busy)
                             Text("Acepto enviar este PDF para su análisis", style = MaterialTheme.typography.bodySmall)
@@ -299,7 +323,10 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
                 }
             }
             TextButton(onClick = { confirmEmpty = true }, enabled = !busy) { Text("Empezar desde cero") }
-            if (opportunity != null) AppNotice("Preparando una versión para: ${opportunity.title}. Revisa el resultado antes de usarlo")
+            if (opportunity != null) {
+                AppNotice("Preparando una versión para: ${opportunity.title}. Revisa el resultado antes de usarlo")
+                ResumeFitCard(reviewCvFit(opportunity.title, opportunity.requirements, skills, experience, education))
+            }
             if (questions.isNotBlank()) AppNotice(questions)
             if (questions.isNotBlank()) OutlinedTextField(value = answers, onValueChange = { answers = it.take(1200) }, label = { Text("Tus respuestas para Empu") }, minLines = 3, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = goal, onValueChange = { goal = it.take(150) }, label = { Text("Puesto que buscas, opcional") }, modifier = Modifier.fillMaxWidth())
@@ -312,7 +339,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
             if (photoUri.isNotBlank()) TextButton(onClick = { photoUri = "" }) { Text("Quitar foto") }
             Text("Tu foto se guarda solo en el documento y no se envía a la IA", style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(value = instruction, onValueChange = { instruction = it.take(500) }, label = { Text("¿Qué quieres destacar? Opcional") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-            Text("Para sugerir tu CV se envían a Google el puesto, requisitos y los textos que ingreses aquí. Evita DNI, teléfono y correo en esos campos. En el nivel gratuito, Google puede usar este contenido para mejorar sus productos", style = MaterialTheme.typography.bodySmall)
+            Text("Para sugerir tu CV se envían al servicio de asistencia el puesto, requisitos y los textos que ingreses aquí. Evita DNI, teléfono y correo en esos campos", style = MaterialTheme.typography.bodySmall)
             Row(Modifier.fillMaxWidth().toggleable(value = consent, enabled = !busy, role = Role.Checkbox, onValueChange = { consent = it }), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = consent, onCheckedChange = null, enabled = !busy)
                 Text("Acepto enviar estos datos", style = MaterialTheme.typography.bodySmall)
@@ -341,6 +368,11 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
             AppNotice("Diseño: ${ReferenceResumeTemplates.label(ResumeStyle.valueOf(style))} · ${goal.ifBlank { "CV general" }}")
             Text("Vista previa de la primera página", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             ResumeDocumentPreview(profile.copy(skills = skills, experience = experience, education = education), ResumeStyle.valueOf(style), goal, summary, photoUri, languages, references)
+            if (opportunity != null) OutlinedButton(
+                enabled = !busy,
+                onClick = { confirmCopyToBase = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Actualizar mi CV base con esta versión") }
             if (questions.isNotBlank()) {
                 AppNotice(questions)
                 OutlinedButton(onClick = { step = 1 }, modifier = Modifier.fillMaxWidth()) { Text("Responder a Empu") }
@@ -362,6 +394,19 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
                 }, modifier = Modifier.fillMaxWidth()) { Text("Abrir mi CV") }
                 Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(if (opportunity != null) "Volver a la oportunidad" else "Terminar") }
             }
+        }
+    }
+}
+
+@Composable
+private fun ResumeFitCard(review: CvFitReview) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Revisión para esta oportunidad", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text("Empu compara solo palabras presentes en tu borrador y los requisitos; no evalúa ni inventa tus capacidades.", style = MaterialTheme.typography.bodySmall)
+            if (review.matchedKeywords.isNotEmpty()) Text("Ya mencionas: ${review.matchedKeywords.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            if (review.missingKeywords.isNotEmpty()) Text("Revisa si puedes demostrar: ${review.missingKeywords.joinToString(", ")}", style = MaterialTheme.typography.bodySmall)
+            review.suggestions.forEach { suggestion -> Text("• $suggestion", style = MaterialTheme.typography.bodySmall) }
         }
     }
 }

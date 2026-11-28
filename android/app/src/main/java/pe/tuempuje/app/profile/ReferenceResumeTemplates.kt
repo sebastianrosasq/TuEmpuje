@@ -15,11 +15,12 @@ import pe.tuempuje.app.auth.AccountUiState
 
 /** Las vistas previas y el PDF utilizan los mismos dibujos y datos. */
 object ReferenceResumeTemplates {
-    val styles = listOf(ResumeStyle.CENTRADO, ResumeStyle.AZUL_CLASICO, ResumeStyle.ORGANICO,
+    val styles = listOf(ResumeStyle.ATS_ACADEMICO, ResumeStyle.CENTRADO, ResumeStyle.AZUL_CLASICO, ResumeStyle.ORGANICO,
         ResumeStyle.AZUL_GEOMETRICO, ResumeStyle.MARINO, ResumeStyle.GRAFITO_PRO, ResumeStyle.CARBON)
     fun supports(style: ResumeStyle) = style in styles || style in setOf(ResumeStyle.EDITORIAL, ResumeStyle.MONOCROMO, ResumeStyle.GRAFITO, ResumeStyle.TURQUESA)
 
     fun label(style: ResumeStyle) = when (style) {
+        ResumeStyle.ATS_ACADEMICO -> "Harvard / ATS"
         ResumeStyle.CENTRADO -> "Clásico centrado"
         ResumeStyle.ORGANICO -> "Morado orgánico"
         ResumeStyle.EDITORIAL -> "Editorial arena"
@@ -39,6 +40,7 @@ object ReferenceResumeTemplates {
     private val white = Color.WHITE
     private fun color(hex: String) = Color.parseColor(hex)
     private fun accent(style: ResumeStyle) = when (style) {
+        ResumeStyle.ATS_ACADEMICO -> color("#14213D")
         ResumeStyle.ORGANICO -> color("#663365")
         ResumeStyle.TURQUESA -> color("#258BA2")
         ResumeStyle.AZUL_CLASICO, ResumeStyle.MARINO -> color("#11325C")
@@ -62,8 +64,8 @@ object ReferenceResumeTemplates {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val left = mutableListOf<Line>()
         val right = mutableListOf<Line>()
-        val single = style == ResumeStyle.CENTRADO
-        val leftWidth = when (style) { ResumeStyle.CENTRADO -> 515f; ResumeStyle.AZUL_CLASICO -> 205f; ResumeStyle.AZUL_GEOMETRICO -> 250f; else -> 164f }
+        val single = style in setOf(ResumeStyle.CENTRADO, ResumeStyle.ATS_ACADEMICO)
+        val leftWidth = when (style) { ResumeStyle.CENTRADO, ResumeStyle.ATS_ACADEMICO -> 515f; ResumeStyle.AZUL_CLASICO -> 205f; ResumeStyle.AZUL_GEOMETRICO -> 250f; else -> 164f }
         val rightWidth = when (style) { ResumeStyle.AZUL_CLASICO -> 295f; ResumeStyle.AZUL_GEOMETRICO -> 250f; else -> 330f }
         val darkLeft = style in setOf(ResumeStyle.MONOCROMO, ResumeStyle.AZUL_CLASICO, ResumeStyle.MARINO, ResumeStyle.CARBON)
         val leftText = if (darkLeft) white else ink
@@ -162,6 +164,20 @@ object ReferenceResumeTemplates {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         fun rect(color: Int, x: Float, y: Float, w: Float, h: Float) { p.color = color; c.drawRect(x, y, x + w, y + h, p) }
         rect(white, 0f, 0f, 595f, 842f)
+        if (style == ResumeStyle.ATS_ACADEMICO) {
+            if (first) {
+                p.color = accent(style)
+                c.drawRect(40f, 28f, 555f, 33f, p)
+                p.typeface = Typeface.DEFAULT_BOLD
+                p.textSize = 23f
+                val safeName = name.ifBlank { "Tu nombre" }
+                c.drawText(safeName, 40f, 65f, p)
+                p.typeface = Typeface.DEFAULT
+                p.textSize = 10f
+                c.drawText(target.ifBlank { "Perfil profesional" }, 40f, 84f, p)
+            }
+            return
+        }
         when (style) {
             ResumeStyle.ORGANICO -> {
                 rect(color("#E0CEE0"), 0f, 0f, 205f, 842f)
@@ -246,11 +262,11 @@ object ReferenceResumeTemplates {
             }
             return index
         }
-        val single=style==ResumeStyle.CENTRADO
-        val leftY=if(!first) 45f else when(style) { ResumeStyle.CENTRADO -> 225f; ResumeStyle.AZUL_CLASICO -> 205f; ResumeStyle.AZUL_GEOMETRICO -> 285f; ResumeStyle.MARINO -> 270f; ResumeStyle.GRAFITO_PRO -> 160f; ResumeStyle.CARBON -> 255f; ResumeStyle.GRAFITO -> 170f; ResumeStyle.TURQUESA -> 130f; else -> 180f }
+        val single=style in setOf(ResumeStyle.CENTRADO, ResumeStyle.ATS_ACADEMICO)
+        val leftY=if(!first) 45f else when(style) { ResumeStyle.ATS_ACADEMICO -> 122f; ResumeStyle.CENTRADO -> 225f; ResumeStyle.AZUL_CLASICO -> 205f; ResumeStyle.AZUL_GEOMETRICO -> 285f; ResumeStyle.MARINO -> 270f; ResumeStyle.GRAFITO_PRO -> 160f; ResumeStyle.CARBON -> 255f; ResumeStyle.GRAFITO -> 170f; ResumeStyle.TURQUESA -> 130f; else -> 180f }
         val rightY=if(!first) 45f else when(style) { ResumeStyle.AZUL_GEOMETRICO -> 285f; ResumeStyle.AZUL_CLASICO -> 160f; ResumeStyle.MARINO, ResumeStyle.CARBON -> 45f; ResumeStyle.GRAFITO_PRO -> 160f; ResumeStyle.MONOCROMO -> 245f; ResumeStyle.GRAFITO, ResumeStyle.TURQUESA -> 142f; else -> 145f }
         val leftX=if(single) 40f else if(style==ResumeStyle.MARINO || style==ResumeStyle.CARBON) 34f else 22f
-        val leftWidth=when(style) { ResumeStyle.CENTRADO -> 515f; ResumeStyle.AZUL_CLASICO -> 205f; ResumeStyle.AZUL_GEOMETRICO -> 250f; else -> 164f }
+        val leftWidth=when(style) { ResumeStyle.CENTRADO, ResumeStyle.ATS_ACADEMICO -> 515f; ResumeStyle.AZUL_CLASICO -> 205f; ResumeStyle.AZUL_GEOMETRICO -> 250f; else -> 164f }
         val rightX=when(style) { ResumeStyle.AZUL_CLASICO -> 275f; ResumeStyle.AZUL_GEOMETRICO -> 320f; else -> 235f }
         val rightWidth=when(style) { ResumeStyle.AZUL_CLASICO -> 295f; ResumeStyle.AZUL_GEOMETRICO -> 250f; else -> 330f }
         return draw(all.first,starts.first,leftX,leftY,leftWidth) to draw(all.second,starts.second,rightX,rightY,rightWidth)

@@ -21,7 +21,9 @@ class PublishOpportunityUseCase(private val repository: OpportunityRepository) {
 
 class ApplyToOpportunityUseCase(private val repository: OpportunityRepository) {
     suspend operator fun invoke(command: ApplyToOpportunityCommand) {
-        command.cv?.let { require(it.size in 5..700_000 && it.take(5).toByteArray().contentEquals("%PDF-".toByteArray())) { "Selecciona un PDF válido de hasta 700 kB" } }
+        command.cv?.let { cv ->
+            require(cv.bytes.size in 5..5_000_000 && cv.bytes.copyOfRange(0, 5).contentEquals("%PDF-".toByteArray())) { "Selecciona un PDF válido de hasta 5 MB" }
+        }
         repository.apply(command)
     }
 }

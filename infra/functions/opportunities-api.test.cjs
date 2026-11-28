@@ -52,12 +52,17 @@ test('la API aplica permisos y CRUD de oportunidades', async () => {
   const created = await api.create('empresa', input);
   assert.equal(created.ownerId, 'empresa');
   assert.equal(created.publicBusinessName, 'Lima Norte Servicios');
+  assert.equal(created.sourceType, 'direct');
+  assert.equal(created.sourceLabel, 'TuEmpuje');
+  assert.equal(created.applyMode, 'internal');
   assert.equal((await api.list('persona')).length, 1);
 
   const edited = await api.update('empresa', created.id, { ...input, title: 'Apoyo en tienda por campaña' });
   assert.equal(edited.title, 'Apoyo en tienda por campaña');
   await api.apply('persona', created.id);
-  assert.equal((await db.collection('opportunities').doc(created.id).collection('applications').doc('persona').get()).get('status'), 'pending');
+  const application = await db.collection('opportunities').doc(created.id).collection('applications').doc('persona').get();
+  assert.equal(application.get('status'), 'pending');
+  assert.equal(application.get('cvAttached'), false);
 
   await api.remove('empresa', created.id);
   assert.equal((await db.collection('opportunities').doc(created.id).get()).get('status'), 'removed');

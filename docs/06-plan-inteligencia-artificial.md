@@ -8,7 +8,7 @@ TuEmpuje utilizará **Gemini como proveedor inicial de asistencia generativa**. 
 
 En una línea de trabajo separada, se preparará y evaluará un **modelo propio para una tarea específica** cuando existan tiempo, datos adecuados y capacidad de prueba. El primer candidato es sugerir la categoría de una oportunidad. El modelo propio no sustituirá automáticamente a Gemini y su entrenamiento no modificará Gemini.
 
-La asistencia de oportunidades y CV está disponible en el proyecto de desarrollo, las propuestas siempre requieren revisión y el acceso manual sigue disponible. La pasarela de pagos sigue al final del proyecto.
+La asistencia de oportunidades y CV está disponible en el proyecto de desarrollo, las propuestas siempre requieren revisión y el acceso manual sigue disponible. La compensación declarada no activa ningún flujo de cobro dentro de la aplicación.
 
 ## 2. Qué hará el asistente
 

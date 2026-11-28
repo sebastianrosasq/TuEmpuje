@@ -11,6 +11,7 @@ import java.time.Instant
 import kotlinx.coroutines.tasks.await
 import pe.tuempuje.app.BuildConfig
 import pe.tuempuje.app.domain.model.ApplyToOpportunityCommand
+import pe.tuempuje.app.domain.model.CvUpload
 import pe.tuempuje.app.domain.model.EditOpportunityCommand
 import pe.tuempuje.app.domain.model.OpportunityDraft
 import pe.tuempuje.app.domain.model.PublishOpportunityCommand
@@ -29,6 +30,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
     private val firestore get() = services.firestore
     private val rest = BuildConfig.OPPORTUNITIES_API_BASE_URL.trim().takeIf { it.isNotBlank() }
         ?.let { RetrofitOpportunitiesRepository(it, services.auth) }
+    private val cvStorage = SupabaseCvStorage(services)
 
     private fun OpportunityDraft.request() = OpportunityRequest(
         title.trim(), description.trim(), location.trim(), pay.trim(), duration.trim(), requirements.trim(),
@@ -46,6 +48,10 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             noExperienceRequired = getBoolean("noExperienceRequired"), workMode = getString("workMode"),
             publicBusinessName = getString("publicBusinessName").orEmpty(), publicBusinessSector = getString("publicBusinessSector").orEmpty(),
             publicBusinessDescription = getString("publicBusinessDescription").orEmpty(), applicationDeadlineSeconds = getTimestamp("applicationDeadline")?.seconds,
+            sourceType = getString("sourceType").orEmpty().ifBlank { "direct" }, sourceLabel = getString("sourceLabel").orEmpty(),
+            sourceUrl = getString("sourceUrl").orEmpty(), updatedAtSeconds = getTimestamp("updatedAt")?.seconds ?: getTimestamp("createdAt")?.seconds ?: 0L,
+            sourceId = getString("sourceId").orEmpty(), sourceFetchedAtSeconds = getTimestamp("sourceFetchedAt")?.seconds ?: 0L,
+            sourceValidThroughSeconds = getTimestamp("sourceValidThrough")?.seconds, applyMode = getString("applyMode").orEmpty().ifBlank { "internal" },
         )
     }
 
@@ -86,7 +92,10 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         val remote = rest ?: return null
         val opportunities = remote.list().map { item ->
             val created = runCatching { item.createdAt?.let(Instant::parse)?.epochSecond ?: 0L }.getOrDefault(0L)
+            val updated = runCatching { item.updatedAt?.let(Instant::parse)?.epochSecond ?: created }.getOrDefault(created)
             val deadline = runCatching { item.applicationDeadline?.let(Instant::parse)?.epochSecond }.getOrNull()
+            val fetched = runCatching { item.sourceFetchedAt?.let(Instant::parse)?.epochSecond ?: 0L }.getOrDefault(0L)
+            val sourceValidThrough = runCatching { item.sourceValidThrough?.let(Instant::parse)?.epochSecond }.getOrNull()
             Opportunity(
                 id = item.id, ownerId = item.ownerId, title = item.title, organization = item.ownerName,
                 category = item.category, location = item.location, pay = item.pay, duration = item.duration,
@@ -95,6 +104,9 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
                 createdAtSeconds = created, noExperienceRequired = item.noExperienceRequired, workMode = item.workMode,
                 publicBusinessName = item.publicBusinessName, publicBusinessSector = item.publicBusinessSector,
                 publicBusinessDescription = item.publicBusinessDescription, applicationDeadlineSeconds = deadline,
+                sourceType = item.sourceType.ifBlank { "partner" }, sourceLabel = item.sourceLabel.ifBlank { "Fuente asociada" }, sourceUrl = item.sourceUrl,
+                updatedAtSeconds = updated, sourceId = item.sourceId, sourceFetchedAtSeconds = fetched,
+                sourceValidThroughSeconds = sourceValidThrough, applyMode = item.applyMode.ifBlank { "external" },
             )
         }
         return OpportunityFeedSnapshot(opportunities, fromCache = false)
@@ -104,12 +116,14 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         firestore.collectionGroup("applications").whereEqualTo("applicantId", uid).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
             if (error != null) callback(Result.failure(error))
             else {
-                val statuses = linkedMapOf<String, String>(); val confirmations = linkedMapOf<String, Boolean>()
+                val statuses = linkedMapOf<String, String>(); val confirmations = linkedMapOf<String, Boolean>(); val submitted = linkedMapOf<String, Long>(); val cvs = linkedMapOf<String, Boolean>()
                 snapshot?.documents.orEmpty().filterNot { it.metadata.hasPendingWrites() }.forEach { doc ->
                     val id = doc.reference.parent.parent?.id ?: return@forEach
                     statuses[id] = doc.getString("status").orEmpty(); confirmations[id] = doc.getTimestamp("workerConfirmedAt") != null
+                    submitted[id] = doc.getTimestamp("createdAt")?.seconds ?: 0L
+                    cvs[id] = doc.getBoolean("cvAttached") == true
                 }
-                callback(Result.success(ApplicationSnapshot(statuses, confirmations)))
+                callback(Result.success(ApplicationSnapshot(statuses, confirmations, submitted, cvs)))
             }
         },
     )
@@ -163,7 +177,8 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             "description" to draft.description.trim(), "location" to draft.location.trim(), "pay" to draft.pay.trim(),
             "duration" to draft.duration.trim(), "requirements" to draft.requirements.trim(), "category" to draft.category.trim(),
             "noExperienceRequired" to draft.noExperienceRequired, "workMode" to draft.workMode, "vacancies" to draft.vacancies,
-            "selectedCount" to 0, "status" to "published", "createdAt" to FieldValue.serverTimestamp(),
+            "selectedCount" to 0, "status" to "published", "sourceType" to "direct", "sourceLabel" to "TuEmpuje", "applyMode" to "internal",
+            "createdAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp(),
         ) + business + (draft.applicationDeadlineMillis?.let { mapOf("applicationDeadline" to Timestamp(Date(it))) } ?: emptyMap())).await()
     }
 
@@ -184,19 +199,47 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         val existing = ref.get(Source.SERVER).await()
         val reapplying = existing.exists() && existing.getString("status") in setOf("withdrawn", "cancelled")
         require(!existing.exists() || reapplying) { "Ya postulaste a esta oportunidad" }
+        val usePilotStorage = command.cv != null && command.cv.bytes.size > 700_000
+        if (usePilotStorage) require(cvStorage.pilotEnabled()) {
+            "Este PDF supera 700 kB. Elige un archivo más pequeño o usa una cuenta autorizada para documentos de hasta 5 MB"
+        }
         val base = mapOf(
             "applicantId" to command.applicantId, "applicantName" to name, "applicantSkills" to skills,
             "applicantAvailability" to availability, "applicantExperience" to profile.getString("experience").orEmpty(),
             "applicantDistrict" to profile.getString("district").orEmpty(), "applicantEducation" to profile.getString("education").orEmpty(),
-            "applicantPortfolio" to profile.getString("portfolio").orEmpty(), "status" to "pending", "createdAt" to FieldValue.serverTimestamp(),
+            "applicantPortfolio" to profile.getString("portfolio").orEmpty(), "status" to "pending", "createdAt" to FieldValue.serverTimestamp(), "cvAttached" to (command.cv != null),
         )
+        val previousCv = ref.collection("privateFiles").document("cv").get(Source.SERVER).await()
+        var remoteCv: SupabaseCvStorage.StoredCv? = null
+        if (command.cv != null && usePilotStorage) {
+            remoteCv = cvStorage.upload(command.applicantId, command.cv)
+            try {
+                cvStorage.share(remoteCv.path, command.applicantId, opportunity.getString("ownerId").orEmpty(), command.opportunityId)
+            } catch (error: Exception) {
+                runCatching { cvStorage.delete(remoteCv.path) }
+                throw error
+            }
+        }
         val batch = firestore.batch()
         if (reapplying) batch.update(ref, base + mapOf("withdrawnAt" to FieldValue.delete(), "selectedAt" to FieldValue.delete(), "completedAt" to FieldValue.delete(), "reviewedAt" to FieldValue.delete(), "decisionAt" to FieldValue.delete()))
         else batch.set(ref, base)
         val cvRef = ref.collection("privateFiles").document("cv")
-        command.cv?.let { batch.set(cvRef, mapOf("data" to Blob.fromBytes(it), "contentType" to "application/pdf", "updatedAt" to FieldValue.serverTimestamp())) }
+        command.cv?.let { upload ->
+            val stored = remoteCv
+            if (stored == null) {
+                batch.set(cvRef, mapOf("data" to Blob.fromBytes(upload.bytes), "contentType" to "application/pdf", "updatedAt" to FieldValue.serverTimestamp()))
+            } else {
+                batch.set(cvRef, mapOf("provider" to "supabase", "storagePath" to stored.path, "fileName" to stored.fileName, "size" to stored.size, "contentType" to stored.contentType, "status" to "available", "updatedAt" to FieldValue.serverTimestamp()))
+            }
+        }
         if (reapplying && command.cv == null) batch.delete(cvRef)
-        batch.commit().await()
+        try {
+            batch.commit().await()
+        } catch (error: Exception) {
+            remoteCv?.let { runCatching { cvStorage.revokeShare(it.path) }; runCatching { cvStorage.delete(it.path) } }
+            throw error
+        }
+        if (reapplying && previousCv.getString("provider") == "supabase") runCatching { cvStorage.revokeShare(previousCv.getString("storagePath").orEmpty()) }
     }
 
     override suspend fun edit(command: EditOpportunityCommand) {
@@ -244,6 +287,13 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
     override suspend fun candidateCv(opportunityId: String, applicantId: String): ByteArray? {
         val snapshot = firestore.collection("opportunities").document(opportunityId).collection("applications").document(applicantId)
             .collection("privateFiles").document("cv").get(Source.SERVER).await()
+        if (snapshot.getString("provider") == "supabase") {
+            val path = snapshot.getString("storagePath").orEmpty()
+            require(path.isNotBlank()) { "El CV no está disponible" }
+            val data = cvStorage.download(path)
+            require(data.size in 5..5_000_000 && data.copyOfRange(0, 5).contentEquals("%PDF-".toByteArray()))
+            return data
+        }
         val data = snapshot.getBlob("data")?.toBytes() ?: return null
         require(data.size in 5..700_000 && data.copyOfRange(0, 5).contentEquals("%PDF-".toByteArray()))
         return data
@@ -265,6 +315,12 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
     override suspend fun withdraw(applicantId: String, opportunityId: String) {
         val job = firestore.collection("opportunities").document(opportunityId)
         val application = job.collection("applications").document(applicantId)
+        val cv = application.collection("privateFiles").document("cv").get(Source.SERVER).await()
+        if (cv.getString("provider") == "supabase") {
+            val path = cv.getString("storagePath").orEmpty()
+            require(path.isNotBlank()) { "No se pudo retirar la postulación; vuelve a intentarlo" }
+            cvStorage.revokeShare(path)
+        }
         firestore.runTransaction { tx ->
             val parent = tx.get(job); val current = tx.get(application)
             check(current.getString("applicantId") == applicantId)

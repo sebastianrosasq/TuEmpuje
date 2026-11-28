@@ -25,7 +25,6 @@ El modo de prueba usa el proyecto ficticio `demo-tuempuje`, Authentication y Fir
 | Datos locales | Mantener favoritos y datos locales definidos | Room sobre SQLite |
 | Operaciones protegidas | Validar acciones que requieran lógica de servidor | Cloud Functions o servicio equivalente |
 | Asistencia | Proponer borradores editables para publicaciones | Gemini, en una etapa posterior |
-| Pagos | Gestionar transacciones mediante un proveedor | Por definir, después del flujo principal |
 
 ## Vista general
 
@@ -38,7 +37,6 @@ flowchart LR
     A --> Server[Lógica protegida]
     Server --> Shared
     A --> AI[Firebase AI Logic / Gemini]
-    Server -. etapa posterior .-> Pay[Proveedor de pagos]
 ```
 
 El diagrama representa una propuesta de organización
@@ -102,7 +100,7 @@ Las bibliotecas de servidor de Firestore pueden omitir las reglas de seguridad d
 
 Las selecciones simultáneas deben resolverse de forma atómica para evitar que se ocupen más vacantes de las disponibles
 
-## Inteligencia artificial y pagos
+## Inteligencia artificial y compensación declarada
 
 Gemini se plantea como asistencia para redactar oportunidades a partir de una descripción proporcionada por el cliente
 
@@ -110,7 +108,7 @@ La respuesta será un borrador editable y los campos sin información permanecer
 
 La evaluación de un modelo propio de categorías se documenta en el [plan de inteligencia artificial](06-plan-inteligencia-artificial.md)
 
-Los pagos se integrarán después del recorrido principal y tendrán estados independientes de los trabajos y postulaciones
+La compensación declarada es solo una condición informativa: TuEmpuje no procesa, custodia ni confirma transacciones económicas.
 
 ## Decisiones iniciales
 
@@ -121,7 +119,7 @@ Los pagos se integrarán después del recorrido principal y tendrán estados ind
 | Concentrar el recorrido en Android | Permitir que clientes y postulantes utilicen la misma aplicación | Confirmar configuración y condiciones de Firebase |
 | Destinar la web a presentación | Explicar el proyecto y facilitar el acceso a la aplicación | Definir la página y el enlace de descarga cuando corresponda |
 | Reservar las operaciones sensibles al sistema confiable | Proteger permisos, vacantes y datos privados | Definir las reglas y funciones específicas |
-| Posponer pagos | Completar y probar primero la publicación y postulación | Evaluar proveedor, costos y condiciones de operación |
+| Excluir transacciones económicas | Concentrar el alcance en publicación, postulación y coordinación responsable | Mantener visible que la compensación es declarada por quien publica |
 
 ## Referencias
 

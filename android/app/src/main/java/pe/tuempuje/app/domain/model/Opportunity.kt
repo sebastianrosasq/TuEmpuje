@@ -22,6 +22,16 @@ data class Opportunity(
     val publicBusinessSector: String = "",
     val publicBusinessDescription: String = "",
     val applicationDeadlineSeconds: Long? = null,
+    /** Procedencia visible y trazable; nunca se usa para conceder permisos. */
+    val sourceType: String = "direct",
+    val sourceLabel: String = "",
+    val sourceUrl: String = "",
+    val updatedAtSeconds: Long = 0,
+    val sourceId: String = "",
+    val sourceFetchedAtSeconds: Long = 0,
+    val sourceValidThroughSeconds: Long? = null,
+    /** `internal` sends a TuEmpuje application; `external` opens the authorized source. */
+    val applyMode: String = "internal",
 )
 
 data class Candidate(

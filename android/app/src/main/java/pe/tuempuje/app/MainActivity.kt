@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
 
     private fun acceptNotification(intent: Intent?) {
         val destination = intent?.getStringExtra("notification_destination")
-        if (destination in setOf("actividad", "mensajes")) {
+        if (destination in setOf("actividad", "mensajes", "explorar")) {
             notificationDestination = destination
             notificationRevision++
             intent?.removeExtra("notification_destination")

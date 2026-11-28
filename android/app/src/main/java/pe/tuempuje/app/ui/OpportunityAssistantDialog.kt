@@ -75,7 +75,7 @@ internal fun OpportunityAssistantDialog(
     val experienceField = remember { BringIntoViewRequester() }
     val modeField = remember { BringIntoViewRequester() }
     val locationField = remember { BringIntoViewRequester() }
-    val paymentField = remember { BringIntoViewRequester() }
+    val compensationField = remember { BringIntoViewRequester() }
     val consentField = remember { BringIntoViewRequester() }
     val adultField = remember { BringIntoViewRequester() }
     LaunchedEffect(step) { scrollState.scrollTo(0) }
@@ -85,7 +85,7 @@ internal fun OpportunityAssistantDialog(
     val previewValid = assistantReviewValid(title, tasks, requirements)
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        icon = { Empu(if (busy) EmpuMood.LOADING else if (step == 2) EmpuMood.SUCCESS else EmpuMood.THINKING, Modifier.size(96.dp)) },
+        icon = { Empu(if (busy) EmpuMood.LOADING else if (step == 2) EmpuMood.SUCCESS else EmpuMood.WRITING, Modifier.size(96.dp)) },
         title = { Text(when (step) { 0 -> "Creemos tu oportunidad"; 1 -> "Solo faltan las condiciones"; else -> "Así se verá tu publicación" }) },
         text = {
             Column(Modifier.verticalScroll(scrollState), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -119,11 +119,11 @@ internal fun OpportunityAssistantDialog(
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("Presencial", "Híbrido", "Remoto").forEach { option -> FilterChip(selected = mode == option, onClick = { mode = option }, label = { Text(option) }) } }
                         if (showValidation && mode.isBlank()) Text("Elige la modalidad", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         if (mode != "Remoto") OutlinedTextField(value = location, onValueChange = { location = it.take(120) }, label = { Text("Distrito o lugar") }, supportingText = { Text(if (profileDistrict.isNotBlank() && location == profileDistrict) "Del perfil, puedes cambiarlo" else "Indica dónde se realizará") }, isError = showValidation && workLocation.length !in 2..120, modifier = Modifier.fillMaxWidth().bringIntoViewRequester(locationField), singleLine = true)
-                        OutlinedTextField(value = amount, onValueChange = { amount = it.filter { char -> char.isDigit() || char == '.' || char == ',' }.take(9) }, label = { Text("Pago ofrecido") }, prefix = { Text("S/ ") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), isError = showValidation && paymentText(amount, payUnit) == null, supportingText = if (showValidation && paymentText(amount, payUnit) == null) { { Text("Ingresa un monto desde S/ 1") } } else null, modifier = Modifier.fillMaxWidth().bringIntoViewRequester(paymentField), singleLine = true)
+                        OutlinedTextField(value = amount, onValueChange = { amount = it.filter { char -> char.isDigit() || char == '.' || char == ',' }.take(9) }, label = { Text("Compensación ofrecida") }, prefix = { Text("S/ ") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), isError = showValidation && compensationText(amount, payUnit) == null, supportingText = if (showValidation && compensationText(amount, payUnit) == null) { { Text("Ingresa un monto desde S/ 1") } } else null, modifier = Modifier.fillMaxWidth().bringIntoViewRequester(compensationField), singleLine = true)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("Por hora", "Por día", "Por tarea", "Por mes").forEach { option -> FilterChip(selected = payUnit == option, onClick = { payUnit = option }, label = { Text(option) }) } }
                         Text("¿Cuándo?", fontWeight = FontWeight.SemiBold)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("Por coordinar", "Hoy", "Mañana").forEach { option -> FilterChip(selected = dateChoice == option, onClick = { dateChoice = option }, label = { Text(option) }) } }
-                        Text("Para crear la propuesta se envían a Google tu descripción, los detalles de las tareas, la categoría y la experiencia requerida. Evita datos personales. En el nivel gratuito, Google puede usar este contenido para mejorar sus productos", style = MaterialTheme.typography.bodySmall)
+                        Text("Para crear la propuesta se envían al servicio de asistencia configurado tu descripción, tareas, categoría y experiencia requerida. Evita datos personales y revisa el borrador antes de publicarlo", style = MaterialTheme.typography.bodySmall)
                         Row(Modifier.fillMaxWidth().bringIntoViewRequester(consentField).toggleable(value = consent, role = Role.Checkbox, enabled = !busy, onValueChange = { consent = it }), verticalAlignment = Alignment.CenterVertically) { Checkbox(checked = consent, onCheckedChange = null); Text("Acepto enviar estos datos", style = MaterialTheme.typography.bodySmall) }
                         if (showValidation && !consent) Text("Acepta el envío para crear la propuesta", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         Row(Modifier.fillMaxWidth().bringIntoViewRequester(adultField).toggleable(value = adult, role = Role.Checkbox, enabled = !busy, onValueChange = { adult = it }), verticalAlignment = Alignment.CenterVertically) { Checkbox(checked = adult, onCheckedChange = null); Text("Confirmo que tengo 18 años o más", style = MaterialTheme.typography.bodySmall) }
@@ -141,7 +141,7 @@ internal fun OpportunityAssistantDialog(
                                 Text(title.ifBlank { "Título pendiente" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 if (includeBusiness && businessName.isNotBlank()) Text(businessName, style = MaterialTheme.typography.labelLarge)
                                 Text("$mode · $workLocation")
-                                Text(paymentText(amount, payUnit).orEmpty(), fontWeight = FontWeight.SemiBold)
+                                Text(compensationText(amount, payUnit).orEmpty(), fontWeight = FontWeight.SemiBold)
                                 Text("$dateChoice · 1 vacante")
                                 Text(if (noExperience == true) "No requiere experiencia previa" else "Requiere experiencia previa")
                                 Spacer(Modifier.height(8.dp))
@@ -177,7 +177,7 @@ internal fun OpportunityAssistantDialog(
                         when {
                             mode.isBlank() -> modeField
                             mode != "Remoto" && location.trim().length !in 2..120 -> locationField
-                            paymentText(amount, payUnit) == null -> paymentField
+                            compensationText(amount, payUnit) == null -> compensationField
                             !consent -> consentField
                             else -> adultField
                         }.bringIntoView()

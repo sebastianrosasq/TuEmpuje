@@ -125,7 +125,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerId', 'title', 'description', 'location', 'pay', 'duration',
           'vacancies', 'status', 'createdAt', 'ownerName', 'category', 'requirements', 'selectedCount', 'noExperienceRequired', 'workMode',
-          'publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription', 'applicationDeadline'
+          'publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription', 'applicationDeadline',
+          'sourceType', 'sourceLabel', 'applyMode', 'updatedAt'
         ])
         && data.ownerId == request.auth.uid
         && data.ownerName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
@@ -144,7 +145,13 @@ service cloud.firestore {
         && data.vacancies is int && data.vacancies >= 1 && data.vacancies <= 99
         && data.status == 'published'
         && data.selectedCount == 0
-        && data.createdAt == request.time;
+        // Las publicaciones creadas desde Android siempre son internas. La
+        // procedencia externa solo puede incorporarla el importador autorizado.
+        && data.sourceType == 'direct'
+        && data.sourceLabel == 'TuEmpuje'
+        && data.applyMode == 'internal'
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
     }
 
     match /opportunities/{opportunityId} {
@@ -234,12 +241,22 @@ service cloud.firestore {
           allow create, update: if fileId == 'cv' && signedIn() && active(request.auth.uid)
             && request.auth.uid == applicantId
             && getAfter(applicationPath()).data.status == 'pending'
-            && request.resource.data.keys().hasOnly(['data', 'contentType', 'updatedAt'])
-            && request.resource.data.keys().hasAll(['data', 'contentType', 'updatedAt'])
-            && request.resource.data.data is bytes && request.resource.data.data.size() >= 5
-            && request.resource.data.data.size() <= 700000
-            && request.resource.data.contentType == 'application/pdf'
-            && request.resource.data.updatedAt == request.time;
+            && (
+              (request.resource.data.keys().hasOnly(['data', 'contentType', 'updatedAt'])
+                && request.resource.data.keys().hasAll(['data', 'contentType', 'updatedAt'])
+                && request.resource.data.data is bytes && request.resource.data.data.size() >= 5
+                && request.resource.data.data.size() <= 700000
+                && request.resource.data.contentType == 'application/pdf'
+                && request.resource.data.updatedAt == request.time)
+              || (request.resource.data.keys().hasOnly(['provider', 'storagePath', 'fileName', 'size', 'contentType', 'status', 'updatedAt'])
+                && request.resource.data.provider == 'supabase'
+                && request.resource.data.storagePath.matches(request.auth.uid + '/[a-f0-9-]{36}\\.pdf')
+                && textWithin(request.resource.data.fileName, 1, 120)
+                && request.resource.data.size is int && request.resource.data.size >= 5 && request.resource.data.size <= 5000000
+                && request.resource.data.contentType == 'application/pdf'
+                && request.resource.data.status == 'available'
+                && request.resource.data.updatedAt == request.time)
+            );
           allow delete: if fileId == 'cv' && signedIn() && active(request.auth.uid)
             && request.auth.uid == applicantId;
         }
@@ -263,7 +280,7 @@ service cloud.firestore {
           && opportunity().data.selectedCount < opportunity().data.vacancies
           && opportunity().data.ownerId != request.auth.uid
           && request.resource.data.keys().hasAll(['applicantId', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'status', 'createdAt'])
-          && request.resource.data.keys().hasOnly(['applicantId', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'status', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['applicantId', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'status', 'createdAt', 'cvAttached'])
           && request.resource.data.applicantId == request.auth.uid
           && request.resource.data.applicantName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
           && textWithin(request.resource.data.applicantName, 2, 80)
@@ -274,7 +291,8 @@ service cloud.firestore {
           && request.resource.data.applicantEducation == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('education', '')
           && request.resource.data.applicantPortfolio == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('portfolio', '')
           && request.resource.data.status == 'pending'
-          && request.resource.data.createdAt == request.time;
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.cvAttached is bool;
         allow update: if signedIn() && active(request.auth.uid)
           && opportunity().data.ownerId == request.auth.uid
           && active(applicantId)
@@ -322,7 +340,7 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('phone', '').matches('9[0-9]{8}')
           && textWithin(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('skills', ''), 2, 500)
           && textWithin(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('availability', ''), 2, 200)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt', 'withdrawnAt', 'selectedAt', 'completedAt', 'reviewedAt', 'decisionAt', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt', 'withdrawnAt', 'selectedAt', 'completedAt', 'reviewedAt', 'decisionAt', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'cvAttached'])
           && request.resource.data.status == 'pending' && request.resource.data.createdAt == request.time
           && !('withdrawnAt' in request.resource.data) && !('selectedAt' in request.resource.data) && !('completedAt' in request.resource.data) && !('reviewedAt' in request.resource.data) && !('decisionAt' in request.resource.data)
           && request.resource.data.applicantName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
@@ -331,7 +349,8 @@ service cloud.firestore {
           && request.resource.data.applicantExperience == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('experience', '')
           && request.resource.data.applicantDistrict == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('district', '')
           && request.resource.data.applicantEducation == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('education', '')
-          && request.resource.data.applicantPortfolio == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('portfolio', '');
+          && request.resource.data.applicantPortfolio == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('portfolio', '')
+          && request.resource.data.cvAttached is bool;
         allow delete: if false;
 
         match /blocks/{blockerId} {

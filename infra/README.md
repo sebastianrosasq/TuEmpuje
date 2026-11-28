@@ -223,8 +223,10 @@ npm run test:deletion
 
 Antes de activar la ruta en Android se debe desplegar `opportunitiesRest` en un entorno de pruebas y agregar su URL, terminada en `/`, a `android/firebase.local.properties` como `opportunitiesApiBaseUrl`. Mientras ese valor esté vacío, la aplicación conserva el acceso actual a Firebase durante la migración.
 
-## Google Maps SDK
+## Ubicación sin facturación
 
-El detalle de una oportunidad presencial contiene un mapa de zona aproximada. La clave se configura exclusivamente en `android/firebase.local.properties` mediante `mapsApiKey`; nunca se incorpora al repositorio. La clave debe restringirse al paquete `pe.tuempuje.app` y al certificado de firma correspondiente.
+El detalle de una oportunidad presencial contiene una tarjeta local con distrito, pin y referencia aproximada de Arequipa. No solicita GPS, no revela una dirección exacta ni incorpora Google Maps SDK. El botón `Buscar ubicación en el mapa` abre la aplicación de mapas instalada con una intención `geo:` y explica si el dispositivo no dispone de una aplicación compatible.
 
-La visualización se activa únicamente cuando la clave y la facturación de Maps hayan sido configuradas y aprobadas para el entorno correspondiente.
+## CV privado del piloto
+
+La ruta general de adjuntos sigue en Firestore y conserva el límite de 700 kB. Para el piloto, `supabase/` contiene el bucket privado, políticas RLS y el script de claims Firebase que habilita PDF de hasta 5 MB solo para cuentas demo. La aplicación no contiene `service_role`, URL pública ni credenciales administrativas. Consulte [`supabase/README.md`](supabase/README.md) antes de habilitarlo.

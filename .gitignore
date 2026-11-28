@@ -5,6 +5,8 @@
 local.properties
 firebase.local.properties
 firebase.production.local.properties
+supabase.local.properties
+supabase.production.local.properties
 .idea/
 *.iml
 
@@ -28,6 +30,14 @@ coverage/
 .DS_Store
 Thumbs.db
 *.log
+*.apk
+*.aab
+/entregables/
+/output/
+/tmp/
+
+# Proyectos de referencia que no forman parte de TuEmpuje
+/Grua/
 
 # Asociación local del certificado Android
 infra/hosting/public/.well-known/

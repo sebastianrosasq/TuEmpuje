@@ -328,9 +328,9 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
             if (!isEmployer && !state.profileLoadFailed) {
                 Text("Perfil profesional", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("Prepara tu presentación para nuevas oportunidades", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
                     Column {
-                        ProfileMenuRow("Mi bitácora", "Registra proyectos y experiencias", Icons.Rounded.BookmarkBorder) { showJournal = true }
+                        ProfileMenuRow("Mi impulso", "Convierte proyectos y experiencias en evidencia", Icons.Rounded.BookmarkBorder) { showJournal = true }
                         ProfileMenuRow("Crear CV con Empu", "Elige un diseño y prepara tu currículum", Icons.Rounded.AutoAwesome) { showCvAssistant = true }
                         ProfileMenuRow(if (pdfBusy) "Guardando CV…" else "Guardar CV de mi perfil", "Crea un PDF con tus datos", Icons.Rounded.Description, enabled = !state.loading && !pdfBusy) {
                             pdfMessage = null
@@ -344,7 +344,7 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
         }
         if (!authGate) {
             Text("Tu espacio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
                 Column {
                     if (state.uid != null) ProfileMenuRow("Mis reportes", "Consulta el estado de los avisos que enviaste", Icons.Rounded.Flag) { showReports = true }
                     if (!isEmployer) ProfileMenuRow("Oportunidades guardadas", "Vuelve a las ofertas que te interesan", Icons.Rounded.BookmarkBorder, onClick = onSaved)
@@ -613,8 +613,8 @@ private fun ProfileForm(state: AccountUiState, account: AccountViewModel, isEmpl
         if (!state.loading && state.error == null && !state.needsProfile) editing = false
     }
 
-    Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.extraLarge, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (editing) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     if (state.needsProfile) "Completa tu perfil" else "Tu cuenta",
@@ -624,6 +624,7 @@ private fun ProfileForm(state: AccountUiState, account: AccountViewModel, isEmpl
                 )
                 if (preferences?.showMascot != false) SharedEmpu(88.dp) { Empu(EmpuMood.HAPPY, it) }
             }
+        }
             if (editing) {
                 OutlinedTextField(
                     value = name,
@@ -665,7 +666,6 @@ private fun ProfileForm(state: AccountUiState, account: AccountViewModel, isEmpl
                 OutlinedButton(enabled = !state.loading, onClick = { editing = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Icon(Icons.Rounded.Edit, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Editar perfil") }
             }
             TextButton(enabled = !state.loading, onClick = onSignOut) { Text("Cerrar sesión") }
-        }
     }
 }
 
@@ -711,11 +711,11 @@ private fun ProfileCompletionCard(state: AccountUiState, isCompany: Boolean, onA
             confirmButton = { TextButton(onClick = { showDetails = false }) { Text("Entendido") } },
         )
     }
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = .72f), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .32f)), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Tu perfil", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("$percent % completo", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                Text("$percent %", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             }
             LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
             Text("$complete de " + items.size + " datos básicos completos", style = MaterialTheme.typography.bodySmall)
@@ -724,7 +724,7 @@ private fun ProfileCompletionCard(state: AccountUiState, isCompany: Boolean, onA
             Text(if (isCompany) "Es una guía de información, no una verificación" else "No garantiza una selección ni requiere experiencia previa", style = MaterialTheme.typography.bodySmall)
             if (next != null) {
                 Text("Siguiente: " + next.label, style = MaterialTheme.typography.labelLarge)
-                TextButton(onClick = { if (next.section == ProfileSection.ACCOUNT) onAccount() else onWork() }) { Text("Completar dato") }
+                Button(onClick = { if (next.section == ProfileSection.ACCOUNT) onAccount() else onWork() }) { Text("Completar perfil") }
             }
             TextButton(onClick = { showDetails = true }) { Text("Ver qué cuenta") }
         }

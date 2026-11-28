@@ -8,7 +8,7 @@ El [plan de 16 sprints](09-sprints.md) reúne los objetivos, entregables, depend
 
 El calendario se ajustará según el tiempo y el avance, sin eliminar controles de seguridad para habilitar usuarios reales
 
-La web se plantea como una página de presentación posterior y la integración de pagos se reserva para después del recorrido académico principal
+La web se plantea como una página de presentación posterior. Las transacciones económicas no forman parte del alcance de TuEmpuje.
 
 ## 2. Prioridades si falta tiempo
 
@@ -16,7 +16,7 @@ La web se plantea como una página de presentación posterior y la integración 
 
 **Siguiente:** identidad real con permisos, acuerdo, finalización y reportes; las herramientas de administración se definirán después.
 
-**Después del recorrido principal:** el asistente con Gemini, el entrenamiento y evaluación de un modelo propio, reseñas, pagos, validación profesional y funciones de colas. La mensajería por postulación y los avisos periódicos ya cuentan con una primera implementación, sin entrega push inmediata.
+**Después del recorrido principal:** el asistente con Gemini, el entrenamiento y evaluación de un modelo propio, reseñas, validación profesional y funciones de colas. La mensajería por postulación y los avisos periódicos ya cuentan con una primera implementación, sin entrega push inmediata.
 
 **Para demostrar los temas del curso:** usar Kotlin, Compose, manejo de estado, navegación, Material 3, Git, MVVM/UDF, Firebase, Room para guardados y WorkManager para las revisiones periódicas. Retrofit requiere una API REST real definida; las demás integraciones dependen de su necesidad y disponibilidad. Consultar [Temas del curso y aplicación en TuEmpuje](05-temas-del-curso.md).
 
@@ -39,8 +39,8 @@ Si la autenticación real no se termina para la presentación, se puede mostrar 
 | B-11 | Reportes, moderación y permisos de administrador. | B-04, B-06. | Pendiente |
 | B-12 | Revisiones, historial y mensajes. | B-09, B-10. | Pendiente |
 | B-13 | Pruebas integradas y preparación de entrega. | B-06 a B-09 como mínimo. | Pendiente |
-| B-14 | Identificar proveedor y evaluar pasarela. | Flujo principal estable y modalidad definida. | Posterior |
-| B-15 | Procesar pagos de prueba y evaluar salida real. | B-14 y cuentas aprobadas por proveedor. | Posterior |
+| B-14 | Definir el alcance operativo de la compensación declarada y su información clara. | Flujo principal estable y política de publicación definida. | Posterior |
+| B-15 | Validar que la aplicación no se presente como intermediaria económica. | B-14 y revisión de mensajes legales. | Pendiente de cierre de piloto |
 | B-16 | Integrar Gemini para sugerir un borrador editable. | B-06, configuración de IA y controles de acceso. | Después del flujo principal, sujeto al plazo |
 | B-17 | Preparar datos ficticios y evaluar un clasificador propio. | Categorías definidas, ejemplos revisados y tiempo disponible. | Investigación posterior o paralela, sin bloquear el producto |
 
@@ -55,7 +55,7 @@ La presentación puede mostrar, de acuerdo con lo que se haya construido realmen
 5. Explicación del dato compartido entre cuentas o aclaración de que todavía es ficticio.
 6. Requisitos, arquitectura, prioridades y calendario restante.
 
-**Regla:** no afirmar que las cuentas comparten datos si aún no existe una fuente común; no mostrar transacciones ficticias como pagos reales; no presentar una pantalla como funcional si es una maqueta.
+**Regla:** no afirmar que las cuentas comparten datos si aún no existe una fuente común; no representar la compensación declarada como una transacción; no presentar una pantalla como funcional si es una maqueta.
 
 ## 5. Pruebas de aceptación
 
@@ -67,9 +67,8 @@ La presentación puede mostrar, de acuerdo con lo que se haya construido realmen
 | PA-04 | Postulación y duplicado. | Candidato postula dos veces → solo una postulación activa y confirmación correcta. | Pendiente |
 | PA-05 | Privacidad entre clientes. | Otro cliente intenta consultar postulaciones ajenas → acceso denegado en backend. | Verificado en reglas locales; pendiente en la nube |
 | PA-06 | Límite de vacantes. | Dos selecciones simultáneas para una vacante → como máximo una contratación confirmada. | Pendiente |
-| PA-07 | Resultado y estado. | Participantes completan trabajo → estado correcto; pago sigue independiente. | Pendiente |
+| PA-07 | Resultado y estado. | Participantes completan trabajo → estado correcto; la compensación declarada no se presenta como transacción. | Pendiente |
 | PA-08 | Moderación. | Usuario normal intenta acción de administrador → denegada; administrador autorizado registra motivo. | Pendiente |
-| PA-09 | Pasarela, etapa posterior. | En sandbox: aprobado, pendiente, rechazado, devolución, webhook repetido e inválido → estados coherentes, sin doble procesamiento. | Posterior |
 | PA-10 | Conexión interrumpida. | Desconectar red al enviar → mensaje claro; no afirmar éxito sin confirmación. | Pendiente |
 | PA-11 | Eliminación de cuenta. | Iniciar solicitud por app y web → procedimiento y retención aplicable visibles. | Pendiente |
 | PA-12 | Borrador de Gemini incompleto. | Describir un trabajo sin indicar sueldo ni lugar → mostrar esos campos como pendientes y no publicar automáticamente. | Pendiente |
@@ -106,7 +105,6 @@ El recorrido de publicación a selección se comprobó cambiando de cuenta en un
 - Términos, privacidad, eliminación y responsable de soporte definidos.
 - Decisión revisada sobre modalidades de contratación y colocación laboral.
 - Datos de producción separados de pruebas; backups, recuperación y monitoreo probados.
-- Si se habilitan pagos: aprobación del proveedor, pruebas de punta a punta, conciliación, reembolsos y condiciones conocidas.
 - Validación con clientes y trabajadores de prueba y canal de atención operativo.
 
 ### Para publicación amplia
@@ -124,6 +122,4 @@ Objetivos exploratorios, no estimación representativa: hablar con profesionales
 - [Guía Scrum](https://scrumguides.org/scrum-guide.html)
 - [Arquitectura Android](https://developer.android.com/topic/architecture/recommendations)
 - [OWASP MASVS](https://mas.owasp.org/MASVS/) y [ASVS](https://asvs.owasp.org/)
-- [Mercado Pago: cuentas de prueba](https://www.mercadopago.com.pe/developers/es/docs/checkout-api-orders/resources/test-accounts?scope=prod)
-- [Mercado Pago: webhooks](https://www.mercadopago.com.pe/developers/es/docs/links-and-debts/additional-content/your-integrations/notifications/webhooks)
 - [Google Play: requisitos de prueba](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en-GB)

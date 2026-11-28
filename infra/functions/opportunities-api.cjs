@@ -54,7 +54,15 @@ function createOpportunitiesService(db) {
       if (user.accountType === 'company' && !text(extra.publicBusinessName, 2, 100)) throw new Error('Completa el perfil de empresa antes de publicar');
       const ref = db.collection('opportunities').doc();
       const { applicationDeadlineMillis, includeBusiness, ...fields } = value;
-      await ref.set({ ...fields, ...extra, ownerId: uid, ownerName: user.displayName, selectedCount: 0, status: 'published', createdAt: FieldValue.serverTimestamp(), ...(applicationDeadlineMillis ? { applicationDeadline: Timestamp.fromMillis(applicationDeadlineMillis) } : {}) });
+      await ref.set({
+        ...fields, ...extra, ownerId: uid, ownerName: user.displayName, selectedCount: 0, status: 'published',
+        // La ruta REST conserva exactamente la misma semántica que la escritura
+        // directa de Android. Una publicación propia nunca se vuelve externa por
+        // pasar por el servidor.
+        sourceType: 'direct', sourceLabel: 'TuEmpuje', applyMode: 'internal',
+        createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+        ...(applicationDeadlineMillis ? { applicationDeadline: Timestamp.fromMillis(applicationDeadlineMillis) } : {}),
+      });
       return serialize(await ref.get());
     },
     async update(uid, id, input) {
@@ -88,7 +96,7 @@ function createOpportunitiesService(db) {
         if (current.exists && !['withdrawn', 'cancelled'].includes(current.get('status'))) throw new Error('Ya postulaste a esta oportunidad');
         const fresh = await tx.get(opportunity.ref);
         if (fresh.get('selectedCount') >= fresh.get('vacancies')) throw new Error('Las vacantes ya están cubiertas');
-        tx.set(application, { applicantId: uid, applicantName: user.displayName, applicantSkills: user.skills, applicantExperience: user.experience || '', applicantAvailability: user.availability, applicantDistrict: user.district || '', applicantEducation: user.education || '', applicantPortfolio: user.portfolio || '', status: 'pending', createdAt: FieldValue.serverTimestamp() });
+        tx.set(application, { applicantId: uid, applicantName: user.displayName, applicantSkills: user.skills, applicantExperience: user.experience || '', applicantAvailability: user.availability, applicantDistrict: user.district || '', applicantEducation: user.education || '', applicantPortfolio: user.portfolio || '', status: 'pending', cvAttached: false, createdAt: FieldValue.serverTimestamp() });
       });
     },
   };

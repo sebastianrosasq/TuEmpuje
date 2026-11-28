@@ -4,7 +4,7 @@ TuEmpuje se desarrollará mediante 16 iteraciones con un objetivo, una entrega y
 
 La aplicación Android concentrará la publicación y búsqueda de oportunidades, las postulaciones y la selección de candidatos
 
-La página web de presentación, la inteligencia artificial y los pagos se incorporarán después del recorrido principal
+La página web de presentación y las evoluciones de inteligencia artificial se incorporarán después del recorrido principal
 
 ## Alcance y calendario
 
@@ -51,9 +51,9 @@ La entrega académica cuenta con APK de depuración, instrucciones y registro de
 | 11 · Guardados locales | Incorporar Room para conservar oportunidades guardadas y definir la estrategia de actualización | Una oportunidad guardada sigue visible tras cerrar la app y los datos desactualizados no se presentan como una confirmación del servidor | Sprints 07 y 10 |
 | 12 · Calidad y accesibilidad | Revisar navegación, errores, contraste, legibilidad, permisos, conexión y rendimiento en dispositivos disponibles | El recorrido principal supera las pruebas acordadas o sus fallos quedan documentados, con revisión de tamaño de texto y accesibilidad | Sprints 03 a 10 |
 | 13 · Entrega académica | Preparar instalación, documentación de ejecución, demostración y registro de resultados | La app se abre siguiendo instrucciones reproducibles y la presentación distingue funciones reales, simuladas y pendientes | Sprints 01 a 10 según avance, con resultados del sprint 12 |
-| 14 · Cierre y confianza | Añadir el estado de finalización y preparar reportes, moderación y soporte para un piloto posterior | El estado del trabajo se distingue del pago y los permisos y casos de reporte implementados se verifican, sin declarar listo el piloto hasta completar sus controles | Sprint 10 y revisión de requisitos de operación |
+| 14 · Cierre y confianza | Añadir el estado de finalización y preparar reportes, moderación y soporte para un piloto posterior | La compensación declarada no se presenta como transacción y los permisos y casos de reporte implementados se verifican, sin declarar listo el piloto hasta completar sus controles | Sprint 10 y revisión de requisitos de operación |
 | 15 · Asistencia con Gemini | Integrar la propuesta de borrador editable para publicar una oportunidad, con controles de acceso y límites | La persona revisa antes de publicar, los campos desconocidos quedan pendientes y un fallo conserva la opción de completar el formulario manualmente | Sprints 06 y 12, credenciales y configuración aprobada |
-| 16 · Pagos en pruebas | Elegir un proveedor compatible y probar el ciclo de pago en un entorno de pruebas, después de definir condiciones y modelo de cobro | Se registran resultados de pago aprobado, pendiente y rechazado, así como eventos repetidos y devolución cuando el proveedor lo permita, sin afirmar que existe custodia o pago real | Sprints 10 y 14, elegibilidad, cuenta de pruebas y documentación del proveedor |
+| 16 · Calidad del piloto | Consolidar fuentes, métricas privadas, seguridad y documentación operativa sin procesar dinero dentro de la app | La compensación de las oportunidades se presenta como condición declarada; los flujos de datos, seguridad y soporte quedan documentados y probados | Sprints 10, 14 y 15 |
 
 ## Primer avance
 
@@ -71,7 +71,7 @@ El detalle de una oportunidad, el formulario y la revisión de candidatos serán
 
 Los botones deberán comunicar su resultado y mostrar los estados pertinentes de carga, error y confirmación, sin simular que una escritura se completó si el servidor no la confirmó
 
-Las condiciones de pago, requisitos y tareas tendrán prioridad visual antes de postular, mientras que la selección y otras operaciones sensibles deberán validar identidad, permisos y estado de las vacantes en el sistema de datos o la lógica protegida
+Las condiciones de compensación declarada, requisitos y tareas tendrán prioridad visual antes de postular, mientras que la selección y otras operaciones sensibles deberán validar identidad, permisos y estado de las vacantes en el sistema de datos o la lógica protegida
 
 ## Dirección visual
 
@@ -89,7 +89,7 @@ La página de presentación se desarrollará cuando el recorrido principal lo pe
 
 Un modelo propio de inteligencia artificial se investigará por separado cuando haya datos adecuados y criterios de evaluación, sin sustituir automáticamente a Gemini
 
-La activación de pagos reales y un lanzamiento público requieren verificaciones adicionales de seguridad, privacidad, soporte, elegibilidad y condiciones de operación
+Un lanzamiento público requiere verificaciones adicionales de seguridad, privacidad, soporte, fuentes de oportunidades y condiciones de operación
 
 ## Referencias
 

@@ -46,9 +46,13 @@ import pe.tuempuje.app.ui.components.EmpuMood
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.material3.OutlinedButton
 
 @Composable
@@ -74,8 +78,23 @@ fun SettingsScreen(preferences: AppPreferences, onTerms: () -> Unit = {}, onBack
         Text("Elige cómo quieres usar TuEmpuje en este dispositivo", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(vertical = 10.dp)) {
-                Text("Estilo visual", modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp), style = MaterialTheme.typography.titleLarge)
-                listOf(VisualStyle.FLUJO, VisualStyle.PRISMA, VisualStyle.PULSO, VisualStyle.HORIZONTE).forEach { style ->
+                Text("Interfaz", modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp), style = MaterialTheme.typography.titleLarge)
+                Text("Cambia la estructura, las tarjetas, los botones y la forma de recorrer la app", modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                InterfaceStyle.entries.forEach { style ->
+                    Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).selectable(selected = preferences.interfaceStyle == style, role = Role.RadioButton, onClick = { preferences.updateInterfaceStyle(style) }).padding(horizontal = 18.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        InterfacePreview(style, Modifier.size(52.dp))
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(style.label, style = MaterialTheme.typography.titleMedium)
+                            Text(style.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        RadioButton(selected = preferences.interfaceStyle == style, onClick = null)
+                    }
+                }
+                HorizontalDivider(Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
+                Text("Paleta de color", modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp), style = MaterialTheme.typography.titleLarge)
+                Text("La paleta se aplica dentro de la interfaz elegida", modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                listOf(VisualStyle.FLUJO, VisualStyle.PRISMA, VisualStyle.HORIZONTE).forEach { style ->
                     val sample = when (style) {
                         VisualStyle.ORIGINAL -> Color(0xFF187F76)
                         VisualStyle.PRISMA -> Color(0xFFA893FF)
@@ -95,7 +114,7 @@ fun SettingsScreen(preferences: AppPreferences, onTerms: () -> Unit = {}, onBack
                         RadioButton(selected = preferences.visualStyle == style, onClick = null)
                     }
                 }
-                Text("Cada estilo se adapta al modo claro u oscuro. Puedes activar o desactivar el fondo animado en Experiencia", modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Las tres paletas se adaptan al modo claro u oscuro. El fondo animado usa la paleta activa", modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
@@ -143,13 +162,14 @@ fun SettingsScreen(preferences: AppPreferences, onTerms: () -> Unit = {}, onBack
                 if (preferences.backgroundNotifications) {
                     PreferenceSwitch("Mensajes", "Novedades en tus conversaciones", preferences.notifyMessages, preferences::updateNotifyMessages)
                     PreferenceSwitch("Postulaciones", "Cambios y nuevas postulaciones", preferences.notifyStatuses, preferences::updateNotifyStatuses)
+                    PreferenceSwitch("Búsquedas guardadas", "Nuevas oportunidades que coincidan con tus filtros guardados", preferences.notifySavedSearches, preferences::updateNotifySavedSearches)
                     Text("Frecuencia de revisión", style = MaterialTheme.typography.titleSmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(30 to "Cada 30 min", 60 to "Cada hora").forEach { (minutes, label) ->
                             FilterChip(selected = preferences.notificationMinutes == minutes, onClick = { preferences.updateNotificationMinutes(minutes) }, label = { Text(label) })
                         }
                     }
-                    if (!preferences.notifyMessages && !preferences.notifyStatuses) Text("Elige al menos un tipo de aviso", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!preferences.notifyMessages && !preferences.notifyStatuses && !preferences.notifySavedSearches) Text("Elige al menos un tipo de aviso", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text("Las revisiones requieren conexión y pueden demorarse por el ahorro de batería. La primera revisión establece una referencia", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (permissionDenied || (preferences.backgroundNotifications && !androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled())) {
@@ -165,11 +185,44 @@ fun SettingsScreen(preferences: AppPreferences, onTerms: () -> Unit = {}, onBack
                 if (preferences.animatedBackground && preferences.reduceMotion) Text("El fondo queda estático porque está activada la opción Reducir movimiento", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 HorizontalDivider()
                 PreferenceSwitch("Mostrar a Empu", "Mostrar la mascota en la interfaz", preferences.showMascot, preferences::updateShowMascot)
+                if (preferences.showMascot) {
+                    PreferenceSwitch("Acciones ambientales", "Empu camina, observa y reacciona cuando una pantalla queda vacía", preferences.empuAmbientActions, preferences::updateEmpuAmbientActions)
+                    PreferenceSwitch("Sugerencias de Empu", "Muestra una ayuda breve y contextual sin interrumpir tu tarea", preferences.empuSuggestions, preferences::updateEmpuSuggestions)
+                }
                 HorizontalDivider()
                 PreferenceSwitch("Reducir movimiento", "Simplificar el movimiento decorativo y las transiciones", preferences.reduceMotion, preferences::updateReduceMotion)
             }
         }
         Text("Estos ajustes se guardan en el dispositivo, tus guardados se separan por cuenta", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun InterfacePreview(style: InterfaceStyle, modifier: Modifier = Modifier) {
+    val primary = MaterialTheme.colorScheme.primary
+    val surface = MaterialTheme.colorScheme.surfaceContainerHigh
+    Canvas(modifier) {
+        drawRoundRect(surface, cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()))
+        when (style) {
+            InterfaceStyle.EDITORIAL -> {
+                drawRect(primary, Offset(7.dp.toPx(), 8.dp.toPx()), Size(5.dp.toPx(), 35.dp.toPx()))
+                drawRect(primary, Offset(17.dp.toPx(), 10.dp.toPx()), Size(26.dp.toPx(), 6.dp.toPx()))
+                repeat(3) { i -> drawLine(primary.copy(alpha = .55f), Offset(17.dp.toPx(), (25 + i * 7).dp.toPx()), Offset((42 - i * 3).dp.toPx(), (25 + i * 7).dp.toPx()), 2.dp.toPx()) }
+            }
+            InterfaceStyle.IMPULSO -> {
+                drawRoundRect(primary.copy(alpha = .25f), Offset(6.dp.toPx(), 7.dp.toPx()), Size(40.dp.toPx(), 20.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()))
+                drawRoundRect(primary.copy(alpha = .55f), Offset(6.dp.toPx(), 32.dp.toPx()), Size(18.dp.toPx(), 13.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()))
+                drawRoundRect(primary.copy(alpha = .35f), Offset(28.dp.toPx(), 32.dp.toPx()), Size(18.dp.toPx(), 13.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()))
+            }
+            InterfaceStyle.PASAPORTE -> {
+                drawLine(primary.copy(alpha = .7f), Offset(11.dp.toPx(), 8.dp.toPx()), Offset(11.dp.toPx(), 44.dp.toPx()), 2.dp.toPx())
+                repeat(3) { i ->
+                    val y = (9 + i * 14).dp.toPx()
+                    drawCircle(primary, 3.dp.toPx(), Offset(11.dp.toPx(), y))
+                    drawRoundRect(primary.copy(alpha = .18f), Offset(18.dp.toPx(), y - 5.dp.toPx()), Size(28.dp.toPx(), 10.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()), style = Stroke(1.dp.toPx()))
+                }
+            }
+        }
     }
 }
 

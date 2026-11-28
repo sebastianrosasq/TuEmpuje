@@ -33,7 +33,7 @@ Publicar una oportunidad  →  Encontrar y postular  →  Revisar y seleccionar
        Profesional                 Postulante              Profesional
 ```
 
-Cada publicación debe indicar las tareas, los conocimientos requeridos, el lugar, la duración y el pago ofrecido
+Cada publicación debe indicar las tareas, los conocimientos requeridos, el lugar, la duración y la compensación declarada
 
 La aplicación reúne en Android la publicación, consulta, postulación y selección de candidatos
 
@@ -49,7 +49,7 @@ Una página web de presentación podrá explicar el proyecto y dirigir a las per
 | Persistencia local | Conservar oportunidades guardadas en el dispositivo | Room y SQLite |
 | Asistencia | Ayudar a redactar borradores de oportunidades | Gemini |
 
-La integración de pagos se evaluará después de completar el recorrido principal
+TuEmpuje muestra la compensación y las condiciones declaradas en cada oportunidad; no procesa cobros, comisiones ni desembolsos dentro de la aplicación
 
 Las tecnologías pueden ajustarse según los requisitos del curso y las necesidades de implementación
 
@@ -93,9 +93,9 @@ Las nuevas publicaciones indican si requieren experiencia previa, la búsqueda p
 
 El empleador marca un trabajo como finalizado y la persona seleccionada confirma su experiencia, los trabajos confirmados aparecen en Actividad y pueden recibir una referencia que su titular decide compartir o reportar
 
-Las confirmaciones y referencias registran lo declarado por las partes, no verifican identidad ni acreditan pagos, las publicaciones anteriores que no indican experiencia requerida permanecen sin clasificar
+Las confirmaciones y referencias registran lo declarado por las partes, no verifican identidad ni acreditan una compensación, las publicaciones anteriores que no indican experiencia requerida permanecen sin clasificar
 
-El perfil permite guardar un CV en PDF con los datos registrados, al postular se puede elegir si se adjunta un PDF de hasta 700 kB para que lo consulte quien publicó la oportunidad
+El perfil permite guardar un CV en PDF con los datos registrados. Al postular, el adjunto habitual conserva el límite privado de 700 kB en Firestore; las cuentas demo autorizadas del piloto pueden adjuntar PDF de hasta 5 MB en un bucket privado, sin URLs públicas ni migración de cuentas
 
 El asistente de Empu utiliza Gemini en el entorno de desarrollo para proponer oportunidades y sugerencias de CV, al publicar permite elegir las condiciones, reutilizar los datos del negocio y revisar una vista previa editable antes de confirmar, la persona autoriza el envío de su descripción y el formulario manual sigue disponible
 
@@ -121,7 +121,7 @@ La bandeja reúne las conversaciones asociadas a postulaciones, los avisos de me
 
 Los avisos opcionales permiten elegir mensajes, postulaciones y una revisión aproximada cada 30 minutos o cada hora. WorkManager requiere conexión, Android puede retrasar las revisiones por batería y la primera establece una referencia sin avisar, no son mensajes push inmediatos
 
-El envío de CV admite archivos de hasta 700 kB, el panel de moderación disponible es local y todavía necesita configuración para su uso operativo, la web y los pagos siguen pendientes
+El envío de CV admite archivos de hasta 700 kB como respaldo general y hasta 5 MB solo para cuentas demo autorizadas del piloto privado. El panel de moderación disponible es local y todavía necesita configuración para su uso operativo, y la web sigue pendiente
 
 El sistema visual comparte avisos, botones y estados vacíos, con transiciones y una navegación que se adapta al texto ampliado, las pruebas y limitaciones están registradas en [Diseño y navegación](docs/10-diseno-y-navegacion.md)
 

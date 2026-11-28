@@ -50,6 +50,7 @@ import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.outlined.Explore as ExploreOutline
 import androidx.compose.material.icons.outlined.AddCircleOutline as AddOutline
 import androidx.compose.material.icons.outlined.BusinessCenter as BusinessOutline
@@ -92,13 +93,17 @@ import androidx.navigation.compose.rememberNavController
 import pe.tuempuje.app.R
 import pe.tuempuje.app.BuildConfig
 import pe.tuempuje.app.domain.model.Opportunity
+import pe.tuempuje.app.domain.model.explainOpportunityMatch
+import pe.tuempuje.app.domain.model.applicationStage
 import pe.tuempuje.app.presentation.OpportunityViewModel
 import pe.tuempuje.app.data.OpportunityFilters
 import pe.tuempuje.app.data.searchOpportunities
+import pe.tuempuje.app.data.matches
 import pe.tuempuje.app.presentation.OpportunityViewModelFactory
 import pe.tuempuje.app.data.FirebaseServices
 import pe.tuempuje.app.profile.ResumeDraftStore
-import pe.tuempuje.app.profile.readCvPdf
+import pe.tuempuje.app.profile.readApplicationCvPdf
+import pe.tuempuje.app.domain.model.CvUpload
 import androidx.core.content.FileProvider
 import pe.tuempuje.app.notifications.NotificationScheduler
 import pe.tuempuje.app.ui.auth.AccountScreen
@@ -106,12 +111,15 @@ import pe.tuempuje.app.ui.components.AppEmptyState
 import pe.tuempuje.app.ui.components.AppNotice
 import pe.tuempuje.app.ui.components.AppPrimaryButton
 import pe.tuempuje.app.ui.components.AppLoadingState
+import pe.tuempuje.app.ui.components.AppMetricPill
 import pe.tuempuje.app.ui.components.OpportunityLoadingState
+import pe.tuempuje.app.ui.components.AppSectionHeader
 import pe.tuempuje.app.ui.components.Empu
 import pe.tuempuje.app.ui.components.EmpuAccessory
 import pe.tuempuje.app.ui.components.EmpuArrival
 import pe.tuempuje.app.ui.components.EmpuGreeting
 import pe.tuempuje.app.ui.components.EmpuWalkIn
+import pe.tuempuje.app.ui.components.EmpuHeroMoment
 import pe.tuempuje.app.ui.components.SharedEmpu
 import pe.tuempuje.app.ui.components.LocalEmpuSharedScope
 import pe.tuempuje.app.ui.components.LocalEmpuVisibilityScope
@@ -159,8 +167,8 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
     var showIntro by rememberSaveable { mutableStateOf(true) }
     val preferences = LocalAppPreferences.current
     val appContext = LocalContext.current.applicationContext
-    LaunchedEffect(model.userId, preferences?.backgroundNotifications, preferences?.notifyMessages, preferences?.notifyStatuses, preferences?.notificationMinutes) {
-        NotificationScheduler.update(appContext, model.userId, preferences?.backgroundNotifications == true, preferences?.notifyMessages != false, preferences?.notifyStatuses != false, preferences?.notificationMinutes ?: 60)
+    LaunchedEffect(model.userId, preferences?.backgroundNotifications, preferences?.notifyMessages, preferences?.notifyStatuses, preferences?.notifySavedSearches, preferences?.notificationMinutes) {
+        NotificationScheduler.update(appContext, model.userId, preferences?.backgroundNotifications == true, preferences?.notifyMessages != false, preferences?.notifyStatuses != false, preferences?.notifySavedSearches == true, preferences?.notificationMinutes ?: 60)
     }
     var choosePurpose by rememberSaveable { mutableStateOf(preferences?.purpose == null) }
     var purposeSaving by remember { mutableStateOf(false) }
@@ -252,11 +260,19 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
                 Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 10.dp), contentAlignment = Alignment.Center) {
                     Surface(
                         modifier = Modifier.widthIn(max = 600.dp),
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        tonalElevation = 3.dp,
-                        shadowElevation = 8.dp,
+                        shape = when (preferences?.interfaceStyle ?: InterfaceStyle.IMPULSO) {
+                            InterfaceStyle.EDITORIAL -> RoundedCornerShape(12.dp)
+                            InterfaceStyle.IMPULSO -> MaterialTheme.shapes.extraLarge
+                            InterfaceStyle.PASAPORTE -> RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 10.dp, bottomEnd = 10.dp)
+                        },
+                        color = when (preferences?.interfaceStyle ?: InterfaceStyle.IMPULSO) {
+                            InterfaceStyle.EDITORIAL -> MaterialTheme.colorScheme.surfaceContainerLowest
+                            InterfaceStyle.IMPULSO -> MaterialTheme.colorScheme.surfaceContainerLow
+                            InterfaceStyle.PASAPORTE -> MaterialTheme.colorScheme.surface
+                        },
+                        border = androidx.compose.foundation.BorderStroke(if (preferences?.interfaceStyle == InterfaceStyle.EDITORIAL) 2.dp else 1.dp, if (preferences?.interfaceStyle == InterfaceStyle.PASAPORTE) MaterialTheme.colorScheme.primary.copy(alpha = .45f) else MaterialTheme.colorScheme.outlineVariant),
+                        tonalElevation = if (preferences?.interfaceStyle == InterfaceStyle.EDITORIAL) 0.dp else 3.dp,
+                        shadowElevation = if (preferences?.interfaceStyle == InterfaceStyle.PASAPORTE) 4.dp else 8.dp,
                     ) {
                         Column(Modifier.stylePanel(preferences?.visualStyle ?: VisualStyle.ORIGINAL, MaterialTheme.colorScheme.primary)) {
                             navigationGroups.forEach { group ->
@@ -266,10 +282,18 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
                                             selected = currentRoute == item.route,
                                             onClick = { openDestination(item.route) },
                                             icon = { Icon(if (currentRoute == item.route) item.selectedIcon else item.icon, contentDescription = null) },
-                                            label = { Text(item.label, style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = TextAlign.Center) },
+                                            label = { Text(if (preferences?.interfaceStyle == InterfaceStyle.EDITORIAL) item.label.uppercase() else item.label, style = MaterialTheme.typography.labelSmall, fontWeight = if (currentRoute == item.route) FontWeight.Bold else FontWeight.Medium, maxLines = 2, textAlign = TextAlign.Center) },
                                             colors = NavigationBarItemDefaults.colors(
-                                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                indicatorColor = when (preferences?.interfaceStyle ?: InterfaceStyle.IMPULSO) {
+                                                    InterfaceStyle.EDITORIAL -> MaterialTheme.colorScheme.primary
+                                                    InterfaceStyle.IMPULSO -> MaterialTheme.colorScheme.primaryContainer
+                                                    InterfaceStyle.PASAPORTE -> MaterialTheme.colorScheme.tertiaryContainer
+                                                },
+                                                selectedIconColor = when (preferences?.interfaceStyle ?: InterfaceStyle.IMPULSO) {
+                                                    InterfaceStyle.EDITORIAL -> MaterialTheme.colorScheme.onPrimary
+                                                    InterfaceStyle.IMPULSO -> MaterialTheme.colorScheme.onPrimaryContainer
+                                                    InterfaceStyle.PASAPORTE -> MaterialTheme.colorScheme.onTertiaryContainer
+                                                },
                                                 selectedTextColor = MaterialTheme.colorScheme.onSurface,
                                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -293,29 +317,29 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
                 modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
                 enterTransition = {
                     if (targetState.destination.route?.startsWith("detalle/") == true) {
-                        fadeIn(tween(if (reduceMotion) 0 else 200)) + slideInHorizontally(tween(if (reduceMotion) 0 else 220)) { it / 14 }
+                        fadeIn(tween(if (reduceMotion) 0 else 180)) + slideInHorizontally(tween(if (reduceMotion) 0 else 200)) { it / 14 }
                     } else if (initialState.destination.route in destinations.map { it.route } && targetState.destination.route in destinations.map { it.route }) {
-                        fadeIn(tween(if (reduceMotion) 0 else 280))
+                        fadeIn(tween(if (reduceMotion) 0 else 160))
                     } else fadeIn(tween(if (reduceMotion) 0 else 180))
                 },
                 exitTransition = {
-                    if (initialState.destination.route in destinations.map { it.route } && targetState.destination.route in destinations.map { it.route }) fadeOut(tween(if (reduceMotion) 0 else 280))
+                    if (initialState.destination.route in destinations.map { it.route } && targetState.destination.route in destinations.map { it.route }) fadeOut(tween(if (reduceMotion) 0 else 120))
                     else fadeOut(tween(if (reduceMotion) 0 else 120))
                 },
                 popEnterTransition = {
                     if (reduceMotion) EnterTransition.None
-                    else if (initialState.destination.route in destinations.map { it.route } && targetState.destination.route in destinations.map { it.route }) fadeIn(tween(280))
-                    else slideInHorizontally(tween(220)) { -it / 4 }
+                    else if (initialState.destination.route in destinations.map { it.route } && targetState.destination.route in destinations.map { it.route }) fadeIn(tween(160))
+                    else slideInHorizontally(tween(200)) { -it / 4 }
                 },
                 popExitTransition = {
                     if (reduceMotion) ExitTransition.None
-                    else if (initialState.destination.route in destinations.map { it.route } && targetState.destination.route in destinations.map { it.route }) fadeOut(tween(280))
-                    else slideOutHorizontally(tween(220)) { it }
+                    else if (initialState.destination.route in destinations.map { it.route } && targetState.destination.route in destinations.map { it.route }) fadeOut(tween(120))
+                    else slideOutHorizontally(tween(180)) { it }
                 },
             ) {
                 composable("explorar") {
                     CompositionLocalProvider(LocalEmpuVisibilityScope provides this@composable) {
-                    DestinationSurface { ExploreScreen(model, onSaved = { nav.navigate("guardados") }, onSettings = { nav.navigate("ajustes") }, onAccount = { openDestination("perfil") }, onPublish = { openDestination("publicar") }, suggestedQuery = journalSearch, onQueryConsumed = { journalSearch = null }) { nav.navigate("detalle/$it") { launchSingleTop = true } } }
+                    DestinationSurface { ExploreScreen(model, onSaved = { nav.navigate("guardados") }, onSettings = { nav.navigate("ajustes") }, onAccount = { openDestination("perfil") }, onPublish = { openDestination("publicar") }, onActivity = { openDestination("actividad") }, suggestedQuery = journalSearch, onQueryConsumed = { journalSearch = null }) { nav.navigate("detalle/$it") { launchSingleTop = true } } }
                     }
                 }
                 composable("publicar") {
@@ -387,7 +411,8 @@ private fun DestinationSurface(content: @Composable () -> Unit) {
     }
 }
 @Composable
-private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSettings: () -> Unit, onAccount: () -> Unit, onPublish: () -> Unit, suggestedQuery: String? = null, onQueryConsumed: () -> Unit = {}, open: (String) -> Unit) {
+private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSettings: () -> Unit, onAccount: () -> Unit, onPublish: () -> Unit, onActivity: () -> Unit, suggestedQuery: String? = null, onQueryConsumed: () -> Unit = {}, open: (String) -> Unit) {
+    val preferences = LocalAppPreferences.current
     val reduceMotion = LocalAppPreferences.current?.reduceMotion == true
     val keyboard = LocalSoftwareKeyboardController.current
     var query by rememberSaveable { mutableStateOf("") }
@@ -399,6 +424,8 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSe
     var recentDays by rememberSaveable { mutableIntStateOf(0) }
     var prioritizeInterests by rememberSaveable { mutableStateOf(true) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
+    var saveSearchDialog by rememberSaveable { mutableStateOf(false) }
+    var savedSearchName by rememberSaveable { mutableStateOf("") }
     fun clearFilters() {
         query = ""; selectedCategory = "Todas"; locationFilter = ""; modeFilter = ""
         availableOnly = false; noExperienceOnly = false; recentDays = 0; prioritizeInterests = true
@@ -410,22 +437,37 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSe
     val categories = remember(availableItems) { listOf("Todas") + availableItems.map { it.category }.distinct().sorted() }
     val interests = LocalAppPreferences.current?.interests.orEmpty()
     val activeFilters = listOf(selectedCategory != "Todas", locationFilter.isNotBlank(), modeFilter.isNotBlank(), availableOnly, noExperienceOnly, recentDays != 0).count { it }
-    var searchTime by remember { mutableStateOf(Instant.now().epochSecond) }
+    var searchTime by remember { mutableLongStateOf(Instant.now().epochSecond) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); searchTime = Instant.now().epochSecond } }
     val filters = OpportunityFilters(query, selectedCategory, locationFilter, modeFilter, availableOnly, noExperienceOnly, recentDays, prioritizeInterests)
     val opportunities = remember(availableItems, filters, interests, searchTime) { searchOpportunities(availableItems, filters, interests, searchTime) }
+    val canSaveCurrentSearch = model.userId != null && (listOf(query, locationFilter, modeFilter).any { it.isNotBlank() } || selectedCategory != "Todas" || availableOnly || noExperienceOnly || recentDays != 0)
+    if (saveSearchDialog) AlertDialog(
+        onDismissRequest = { saveSearchDialog = false },
+        title = { Text("Guardar esta búsqueda") },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("La guardaremos solo para esta cuenta en este dispositivo.")
+            OutlinedTextField(value = savedSearchName, onValueChange = { savedSearchName = it.take(42) }, label = { Text("Nombre de la búsqueda") }, singleLine = true)
+        } },
+        confirmButton = { TextButton(enabled = savedSearchName.trim().isNotBlank(), onClick = {
+            preferences?.saveSearch(savedSearchName, query, selectedCategory, locationFilter, modeFilter, availableOnly, noExperienceOnly, recentDays)
+            savedSearchName = ""; saveSearchDialog = false
+        }) { Text("Guardar") } },
+        dismissButton = { TextButton(onClick = { saveSearchDialog = false }) { Text("Cancelar") } },
+    )
     LazyColumn(
         contentPadding = PaddingValues(start = AppSpacing.screen, end = AppSpacing.screen, top = 20.dp, bottom = 26.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item { BrandHeader(onSaved, onSettings) }
         item { Hero() }
+        item { AppSectionHeader("Busca por lo que sabes hacer", description = "Usa una palabra, una categoría o un distrito. Luego afina los resultados sin perder tu búsqueda.", eyebrow = "EXPLORAR") }
         item {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it.take(120) },
                 label = { Text("Buscar oportunidades") },
-                placeholder = { Text("Puesto, habilidad o empresa") },
+                placeholder = { Text("Ej. edición, atención o Cayma") },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 trailingIcon = if (query.isNotBlank()) { { IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, contentDescription = "Borrar búsqueda") } } } else null,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -447,13 +489,18 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSe
             }
         }
         item {
-            OutlinedButton(onClick = { showFilters = !showFilters }) {
+            OutlinedButton(onClick = { showFilters = !showFilters }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(if (showFilters) "Ocultar filtros" else if (activeFilters > 0) "Filtros ($activeFilters)" else "Filtrar")
             }
             AnimatedVisibility(visible = showFilters) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(value = locationFilter, onValueChange = { locationFilter = it.take(100) }, label = { Text("Distrito o ubicación") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Text("Modalidad", style = MaterialTheme.typography.labelLarge)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -476,6 +523,49 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSe
                         item { FilterChip(selected = !prioritizeInterests, onClick = { prioritizeInterests = false }, label = { Text("Más recientes") }) }
                     }
                     TextButton(onClick = ::clearFilters) { Text("Limpiar búsqueda y filtros") }
+                } }
+            }
+        }
+        if (model.userId != null && !model.loading) item {
+            if (model.profileAccountType == "company") {
+                EmployerCommandCenter(model.opportunities.filter { it.own }, onPublish)
+            } else {
+                val next = opportunities.firstOrNull { it.id !in model.applications && !it.own }
+                WorkerNextStep(model, next, onAccount, onActivity, open)
+            }
+        }
+        if (model.userId != null) item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (canSaveCurrentSearch) OutlinedButton(onClick = { savedSearchName = query.ifBlank { selectedCategory.takeIf { it != "Todas" } ?: "Mi búsqueda" }; saveSearchDialog = true }, modifier = Modifier.weight(1f)) { Text("Guardar búsqueda") }
+                if (preferences?.savedSearches?.isNotEmpty() == true) Text("Mis búsquedas", style = MaterialTheme.typography.labelLarge, modifier = if (canSaveCurrentSearch) Modifier.weight(1f) else Modifier)
+            }
+            if (preferences?.savedSearches?.isNotEmpty() == true) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(preferences.savedSearches, key = { it.id }) { saved ->
+                    var savedMenuExpanded by rememberSaveable(saved.id) { mutableStateOf(false) }
+                    val newItems = availableItems.count { item ->
+                        saved.matches(item, searchTime) && item.createdAtSeconds > saved.lastViewedAtSeconds
+                    }
+                    AssistChip(onClick = {
+                        query = saved.query; selectedCategory = saved.category; locationFilter = saved.location; modeFilter = saved.mode
+                        availableOnly = saved.onlyAvailable; noExperienceOnly = saved.noExperience; recentDays = saved.recentDays
+                        preferences.markSavedSearchViewed(saved.id, searchTime)
+                    }, label = { Text(if (newItems > 0) "${saved.name} · $newItems nuevas" else saved.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }, trailingIcon = {
+                        Box {
+                            IconButton(onClick = { savedMenuExpanded = true }, modifier = Modifier.size(40.dp)) {
+                                Icon(Icons.Rounded.MoreVert, contentDescription = "Opciones de búsqueda ${saved.name}", modifier = Modifier.size(18.dp))
+                            }
+                            DropdownMenu(expanded = savedMenuExpanded, onDismissRequest = { savedMenuExpanded = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(if (saved.alertEnabled) "Pausar alerta" else "Reanudar alerta") },
+                                    onClick = { preferences.updateSavedSearchAlert(saved.id, !saved.alertEnabled); savedMenuExpanded = false },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Eliminar búsqueda") },
+                                    onClick = { preferences.removeSavedSearch(saved.id); savedMenuExpanded = false },
+                                )
+                            }
+                        }
+                    })
                 }
             }
         }
@@ -501,6 +591,58 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSe
             OpportunityCard(opportunity, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), availabilityConfirmed = !model.feedFromCache) { open(opportunity.id) }
         }
         item { QuickActions(onSaved, onPublish, true) }
+    }
+}
+
+@Composable
+private fun WorkerNextStep(model: OpportunityViewModel, candidate: Opportunity?, onAccount: () -> Unit, onActivity: () -> Unit, open: (String) -> Unit) {
+    val active = model.applications.entries.firstOrNull { (_, status) -> status in setOf("pending", "reviewing", "selected") }
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Icon(Icons.Rounded.Explore, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(10.dp).size(22.dp))
+                }
+                Column {
+                    Text("TU PRÓXIMO IMPULSO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text("Una acción concreta para avanzar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            when {
+                !model.profileReady -> {
+                    Text("Completa tu perfil antes de postular", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Tus habilidades y disponibilidad permiten que las oportunidades se expliquen mejor para ti.", style = MaterialTheme.typography.bodySmall)
+                    FilledTonalButton(onClick = onAccount, modifier = Modifier.fillMaxWidth()) { Text("Completar perfil") }
+                }
+                active != null -> {
+                    val job = model.find(active.key)
+                    Text("${applicationStage(active.value).label}: ${job?.title ?: "tu oportunidad"}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Revisa actividad y mensajes para responder a tiempo.", style = MaterialTheme.typography.bodySmall)
+                    FilledTonalButton(onClick = onActivity, modifier = Modifier.fillMaxWidth()) { Text("Ver seguimiento") }
+                }
+                candidate != null -> {
+                    val match = explainOpportunityMatch(candidate, model.profileInterests, model.applicationProfile)
+                    Text(candidate.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(if (match.reasons.isNotEmpty()) match.reasons.first() else "Revisa sus condiciones y decide si quieres postular.", style = MaterialTheme.typography.bodySmall)
+                    FilledTonalButton(onClick = { open(candidate.id) }, modifier = Modifier.fillMaxWidth()) { Text("Ver oportunidad") }
+                }
+                else -> Text("Actualiza tus intereses o prueba otra búsqueda para encontrar una oportunidad.", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmployerCommandCenter(posts: List<Opportunity>, onPublish: () -> Unit) {
+    val active = posts.count { it.status == "published" }
+    val applicants = posts.sumOf { it.selectedCount }
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("CENTRO DE PUBLICACIONES", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Text(if (active > 0) "$active convocatoria${if (active == 1) " activa" else "s activas"}" else "Publica tu primera oportunidad", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(if (applicants > 0) "$applicants persona${if (applicants == 1) " seleccionada" else "s seleccionadas"} en tus convocatorias." else "Desde Actividad podrás revisar cada postulación y conversar con las personas.", style = MaterialTheme.typography.bodySmall)
+            FilledTonalButton(onClick = onPublish, modifier = Modifier.fillMaxWidth()) { Text("Crear publicación") }
+        }
     }
 }
 
@@ -547,24 +689,80 @@ private fun BrandHeader(onSaved: () -> Unit, onSettings: () -> Unit) {
 
 @Composable
 private fun Hero() {
-    val accessory = if (LocalAppPreferences.current?.purpose == "employer") EmpuAccessory.BUSINESS else EmpuAccessory.WORK
+    val preferences = LocalAppPreferences.current
+    val interfaceStyle = preferences?.interfaceStyle ?: InterfaceStyle.IMPULSO
+    val accessory = if (preferences?.purpose == "employer") EmpuAccessory.BUSINESS else EmpuAccessory.WORK
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.primaryContainer,
+        shape = when (interfaceStyle) {
+            InterfaceStyle.EDITORIAL -> RoundedCornerShape(12.dp)
+            InterfaceStyle.IMPULSO -> MaterialTheme.shapes.extraLarge
+            InterfaceStyle.PASAPORTE -> RoundedCornerShape(18.dp)
+        },
+        color = when (interfaceStyle) {
+            InterfaceStyle.EDITORIAL -> MaterialTheme.colorScheme.surfaceContainerLowest
+            InterfaceStyle.IMPULSO -> MaterialTheme.colorScheme.primaryContainer
+            InterfaceStyle.PASAPORTE -> MaterialTheme.colorScheme.surface
+        },
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)),
     ) {
         val colors = MaterialTheme.colorScheme
-        val heroBackground = if (colors.background.luminance() > .5f) Modifier.background(colors.primaryContainer) else Modifier.background(Brush.linearGradient(listOf(colors.primaryContainer, colors.secondaryContainer)))
-        Row(heroBackground.stylePanel(LocalAppPreferences.current?.visualStyle ?: VisualStyle.ORIGINAL, colors.primary).padding(start = 20.dp, end = 6.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("HOLA, SOY EMPU", style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp, color = colors.onPrimaryContainer)
-                Text("Tu próximo paso empieza aquí", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.onPrimaryContainer)
-                Text("Encuentra oportunidades para ti", style = MaterialTheme.typography.bodyMedium, color = colors.onPrimaryContainer)
+        when (interfaceStyle) {
+            InterfaceStyle.EDITORIAL -> Row(
+                Modifier.stylePanel(preferences?.visualStyle ?: VisualStyle.FLUJO, colors.primary)
+                    .padding(start = 20.dp, end = 6.dp, top = 18.dp, bottom = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("TU PRIMER", style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
+                    Text("TRABAJO,", style = MaterialTheme.typography.headlineMedium, color = colors.onSurface)
+                    Surface(color = colors.primary, shape = RoundedCornerShape(2.dp)) {
+                        Text("MÁS CERCA.", modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp), style = MaterialTheme.typography.headlineSmall, color = colors.onPrimary)
+                    }
+                    Spacer(Modifier.height(5.dp))
+                    Text("OPORTUNIDADES REALES PARA EMPEZAR", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant)
+                }
+                if (LocalConfiguration.current.fontScale < 1.3f && preferences?.showMascot != false) EmpuHeroMoment(
+                    if (preferences?.purpose == "employer") "Hagamos que tu aviso destaque" else "Empecemos con lo que ya sabes",
+                    Modifier.width(124.dp).height(142.dp), accessory,
+                )
             }
-            if (LocalConfiguration.current.fontScale < 1.3f && LocalAppPreferences.current?.showMascot != false) {
-                Spacer(Modifier.width(10.dp))
-                SharedEmpu(112.dp) { EmpuGreeting(it, accessory = accessory) }
+            InterfaceStyle.IMPULSO -> Row(
+                Modifier.background(Brush.linearGradient(listOf(colors.primaryContainer, colors.primaryContainer, colors.secondaryContainer.copy(alpha = .78f))))
+                    .stylePanel(preferences?.visualStyle ?: VisualStyle.FLUJO, colors.primary)
+                    .padding(start = 20.dp, end = 7.dp, top = 17.dp, bottom = 17.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Oportunidades hoy para", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = colors.onPrimaryContainer)
+                    Text("impulsar tu carrera", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = colors.primary)
+                    Text("Encuentra una experiencia y conviértela en evidencia profesional.", style = MaterialTheme.typography.bodyMedium, color = colors.onPrimaryContainer)
+                }
+                if (LocalConfiguration.current.fontScale < 1.3f && preferences?.showMascot != false) EmpuHeroMoment(
+                    if (preferences?.purpose == "employer") "Puedo ayudarte a publicar mejor" else "Busquemos por lo que ya sabes hacer",
+                    Modifier.width(134.dp).height(144.dp), accessory,
+                )
+            }
+            InterfaceStyle.PASAPORTE -> Column(
+                Modifier.stylePanel(preferences?.visualStyle ?: VisualStyle.FLUJO, colors.primary).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Surface(shape = RoundedCornerShape(4.dp), border = androidx.compose.foundation.BorderStroke(1.5.dp, colors.tertiary), color = Color.Transparent) {
+                            Text("PASAPORTE LABORAL", modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.tertiary)
+                        }
+                        Spacer(Modifier.height(9.dp))
+                        Text("Tu entrada al mundo laboral", style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
+                    }
+                    if (LocalConfiguration.current.fontScale < 1.3f && preferences?.showMascot != false) EmpuHeroMoment(
+                        "Tu primera experiencia también cuenta",
+                        Modifier.width(118.dp).height(132.dp), accessory,
+                    )
+                }
+                HorizontalDivider(color = colors.outlineVariant)
+                Text("PRIMER EMPLEO  ·  TRABAJOS CORTOS  ·  EXPERIENCIA REAL", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant)
             }
         }
     }
@@ -608,56 +806,101 @@ private fun SavedScreen(model: OpportunityViewModel, onBack: () -> Unit, onExplo
 @Composable
 private fun OpportunityCard(opportunity: Opportunity, modifier: Modifier = Modifier, status: String? = null, availabilityConfirmed: Boolean = true, onClick: (() -> Unit)?) {
     val preferences = LocalAppPreferences.current
+    val interfaceStyle = preferences?.interfaceStyle ?: InterfaceStyle.IMPULSO
     val saved = opportunity.id in preferences?.savedIds.orEmpty()
+    val colors = MaterialTheme.colorScheme
+    val remaining = (opportunity.vacancies - opportunity.selectedCount).coerceAtLeast(0)
+    val deadlinePassed = opportunity.applicationDeadlineSeconds?.let { it <= Instant.now().epochSecond } == true
+    val availability = when {
+        opportunity.status == "closed" -> "Convocatoria cerrada"
+        opportunity.status != "published" -> "Publicación retirada"
+        !availabilityConfirmed -> "Vacantes por confirmar"
+        deadlinePassed -> "Plazo finalizado"
+        remaining == 0 -> "Sin vacantes"
+        remaining == 1 -> "1 vacante"
+        else -> "$remaining vacantes"
+    }
     Surface(
         modifier = modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = when (interfaceStyle) {
+            InterfaceStyle.EDITORIAL -> RoundedCornerShape(10.dp)
+            InterfaceStyle.IMPULSO -> MaterialTheme.shapes.large
+            InterfaceStyle.PASAPORTE -> RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+        },
+        color = when (interfaceStyle) {
+            InterfaceStyle.EDITORIAL -> colors.surfaceContainerLowest
+            InterfaceStyle.IMPULSO -> colors.surfaceContainerLow
+            InterfaceStyle.PASAPORTE -> colors.surface
+        },
+        border = androidx.compose.foundation.BorderStroke(if (interfaceStyle == InterfaceStyle.EDITORIAL) 2.dp else 1.dp, if (interfaceStyle == InterfaceStyle.PASAPORTE) colors.primary.copy(alpha = .46f) else colors.outlineVariant),
+        tonalElevation = if (interfaceStyle == InterfaceStyle.IMPULSO) 1.dp else 0.dp,
     ) {
-        Column(Modifier.stylePanel(preferences?.visualStyle ?: VisualStyle.ORIGINAL, MaterialTheme.colorScheme.primary).padding(AppSpacing.large), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
+        Column(Modifier.stylePanel(preferences?.visualStyle ?: VisualStyle.FLUJO, colors.primary).padding(if (interfaceStyle == InterfaceStyle.EDITORIAL) 15.dp else AppSpacing.large), verticalArrangement = Arrangement.spacedBy(if (interfaceStyle == InterfaceStyle.EDITORIAL) 9.dp else 12.dp)) {
+            when (interfaceStyle) {
+                InterfaceStyle.EDITORIAL -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("VACANTE", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = colors.primary)
+                    HorizontalDivider(Modifier.weight(1f), thickness = 2.dp, color = colors.primary)
+                    Text(opportunity.category.uppercase(Locale.forLanguageTag("es-PE")), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant)
+                }
+                InterfaceStyle.PASAPORTE -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("REGISTRO DE OPORTUNIDAD", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.primary, modifier = Modifier.weight(1f))
+                    Surface(shape = RoundedCornerShape(3.dp), color = colors.tertiaryContainer, border = androidx.compose.foundation.BorderStroke(1.dp, colors.tertiary)) {
+                        Text(if (remaining > 0) "DISPONIBLE" else "COMPLETA", modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onTertiaryContainer)
+                    }
+                }
+                InterfaceStyle.IMPULSO -> Unit
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 PublisherMark(opportunity)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(opportunity.category.uppercase(Locale.forLanguageTag("es-PE")), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(opportunity.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(opportunity.publicBusinessName.ifBlank { opportunity.organization }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (opportunity.publicBusinessName.isNotBlank()) Text("Publicado por ${opportunity.organization}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(opportunity.publicBusinessName.ifBlank { opportunity.organization }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(opportunity.category.uppercase(Locale.forLanguageTag("es-PE")), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (preferences != null) {
                     IconButton(onClick = { preferences.toggleSaved(opportunity) }) {
                         Icon(
                             if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                             contentDescription = if (saved) "Quitar de guardados" else "Guardar oportunidad",
-                            tint = if (saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (saved) colors.primary else colors.onSurfaceVariant,
                         )
                     }
                 }
             }
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Rounded.Place, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp).size(17.dp))
-                Text(listOfNotNull(opportunity.location, opportunity.workMode).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(opportunity.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                if (opportunity.location.isNotBlank()) AppMetricPill(opportunity.location)
+                opportunity.workMode?.takeIf { it.isNotBlank() }?.let { AppMetricPill(it) }
+                if (opportunity.noExperienceRequired == true) AppMetricPill("Primera experiencia", emphasized = true)
             }
-            if (opportunity.noExperienceRequired == true) Text("Sin experiencia requerida", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             if (status != null) {
                 val selected = status == "Seleccionada"
-                Surface(shape = MaterialTheme.shapes.small, color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer) {
-                    Text(status, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelMedium, color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer)
+                AppMetricPill(status, emphasized = selected)
+            }
+            Surface(shape = when (interfaceStyle) {
+                InterfaceStyle.EDITORIAL -> RoundedCornerShape(6.dp)
+                InterfaceStyle.IMPULSO -> MaterialTheme.shapes.medium
+                InterfaceStyle.PASAPORTE -> RoundedCornerShape(10.dp)
+            }, color = colors.primaryContainer.copy(alpha = if (colors.background.luminance() > .5f) .66f else .46f), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(opportunity.pay, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.onPrimaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(opportunity.duration, style = MaterialTheme.typography.bodySmall, color = colors.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Text(availability, style = MaterialTheme.typography.labelMedium, color = colors.onPrimaryContainer, textAlign = TextAlign.End)
                 }
             }
-            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = .55f), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(opportunity.pay, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    Text(opportunity.duration, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    val remaining = (opportunity.vacancies - opportunity.selectedCount).coerceAtLeast(0)
-                    val deadlinePassed = opportunity.applicationDeadlineSeconds?.let { it <= Instant.now().epochSecond } == true
-                    Text(when { opportunity.status == "closed" -> "Convocatoria cerrada"; opportunity.status != "published" -> "Publicación retirada"; !availabilityConfirmed -> "Vacantes por confirmar"; deadlinePassed -> "Plazo de postulación finalizado"; remaining == 0 -> "Sin vacantes disponibles"; remaining == 1 -> "1 vacante disponible"; else -> "$remaining vacantes disponibles" }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                    if (scheduledDatePassed(opportunity.duration) && opportunity.status == "published") Text("La fecha indicada ya pasó · confirma su vigencia", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            if (scheduledDatePassed(opportunity.duration) && opportunity.status == "published") Text("La fecha indicada ya pasó · confirma su vigencia", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             if (opportunity.createdAtSeconds > 0) {
                 val date = remember(opportunity.createdAtSeconds) { Instant.ofEpochSecond(opportunity.createdAtSeconds).atZone(ZoneId.systemDefault()).toLocalDate().format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("es-PE"))) }
-                Text("Publicado el $date", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val revised = opportunity.updatedAtSeconds.takeIf { it > opportunity.createdAtSeconds }?.let { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).toLocalDate().format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("es-PE"))) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (revised == null) "Publicado el $date" else "Actualizado el $revised", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    if (onClick != null) {
+                        Text("Ver oportunidad", style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                        Spacer(Modifier.width(4.dp))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                    }
+                }
             }
         }
     }
@@ -667,7 +910,7 @@ private fun OpportunityCard(opportunity: Opportunity, modifier: Modifier = Modif
 private fun PublisherMark(opportunity: Opportunity) {
     val isCompany = opportunity.publicBusinessName.isNotBlank()
     val label = opportunity.publicBusinessName.ifBlank { opportunity.organization }.trim()
-    val initials = label.split(Regex("\\s+")).filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "TE" }
+    val initials = publisherInitials(label)
     val index = (label.hashCode() and Int.MAX_VALUE) % 3
     val colors = listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.tertiaryContainer)
     val foreground = listOf(MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
@@ -683,6 +926,15 @@ private fun PublisherMark(opportunity: Opportunity) {
         }
     }
 }
+
+/** Handles blank labels and decorative characters without exposing a broken avatar. */
+internal fun publisherInitials(label: String): String = label
+    .trim()
+    .split(Regex("\\s+"))
+    .mapNotNull { word -> word.firstOrNull()?.takeIf { it.isLetterOrDigit() }?.uppercaseChar()?.toString() }
+    .take(2)
+    .joinToString("")
+    .ifBlank { "TE" }
 
 @Composable
 private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel, onBack: () -> Unit, onCandidates: (String) -> Unit, onEdit: (String) -> Unit, onProfile: () -> Unit, onPrepareCv: (String) -> Unit, onChat: (String, String) -> Unit, onApplied: () -> Unit) {
@@ -730,7 +982,7 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
     if (confirmExperience && opportunity != null) AlertDialog(
         onDismissRequest = { confirmExperience = false },
         title = { Text("Confirmar experiencia") },
-        text = { Text("Confirma que realizaste este trabajo, esta acción no confirma el pago ni constituye un certificado") },
+        text = { Text("Confirma que realizaste este trabajo. Esta acción no certifica la relación ni acredita una compensación") },
         confirmButton = { TextButton(enabled = !model.busy, onClick = { model.confirmCompletedWork(opportunity.id); confirmExperience = false }) { Text("Confirmar") } },
         dismissButton = { TextButton(onClick = { confirmExperience = false }) { Text("Cancelar") } },
     )
@@ -742,7 +994,7 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     model.error?.let { AppNotice(it, isError = true) }
                     Text("Selecciona un motivo y explica lo ocurrido")
-                    listOf("Información engañosa", "Pago o condiciones", "Seguridad", "Otro").forEach { reason ->
+                    listOf("Información engañosa", "Compensación o condiciones", "Seguridad", "Otro").forEach { reason ->
                         androidx.compose.material3.FilterChip(selected = reportReason == reason, onClick = { reportReason = reason }, label = { Text(reason) })
                     }
                     OutlinedTextField(value = reportDetails, onValueChange = { reportDetails = it.take(500) }, label = { Text("Detalles") }, supportingText = { Text("Entre 10 y 500 caracteres") })
@@ -774,7 +1026,7 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
         if (uri != null) applicationScope.launch {
             cvBusy = true; cvError = null; cvPreviewError = null
             try {
-                withContext(Dispatchers.IO) { readCvPdf(context.contentResolver, uri) }
+                withContext(Dispatchers.IO) { readApplicationCvPdf(context.contentResolver, uri) }
                 runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                 selectedCv = uri.toString()
             } catch (e: CancellationException) { throw e }
@@ -811,7 +1063,7 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                         }) { Text("Revisar PDF") }
                         TextButton(enabled = !cvBusy && !model.busy, onClick = { selectedCv = null; cvError = null; cvPreviewError = null }) { Text("Quitar CV") }
                     }
-                    Text("Puedes elegir otro PDF si supera los 700 kB. Solo se compartirá el archivo seleccionado con quien publicó la oferta", style = MaterialTheme.typography.bodySmall)
+                    Text("Puedes adjuntar un PDF de hasta 5 MB. El almacenamiento ampliado solo está disponible para cuentas habilitadas del piloto; de otro modo se admite hasta 700 kB.", style = MaterialTheme.typography.bodySmall)
                     Text("Los datos privados de tu cuenta no se comparten por separado", style = MaterialTheme.typography.bodySmall)
                     cvError?.let { AppNotice(it, isError = true) }
                     cvPreviewError?.let { AppNotice(it) }
@@ -823,8 +1075,11 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                 cvBusy = true; cvError = null
                 applicationScope.launch {
                     try {
-                        val bytes = selectedCv?.let { withContext(Dispatchers.IO) { readCvPdf(context.contentResolver, Uri.parse(it)) } }
-                        model.apply(opportunity.id, bytes) { confirmApplication = false; onApplied() }
+                        val cv = selectedCv?.let { selected ->
+                            val bytes = withContext(Dispatchers.IO) { readApplicationCvPdf(context.contentResolver, Uri.parse(selected)) }
+                            CvUpload(bytes, selectedCvName ?: "cv.pdf")
+                        }
+                        model.apply(opportunity.id, cv) { confirmApplication = false; onApplied() }
                     } catch (e: CancellationException) { throw e }
                     catch (e: Exception) { cvError = (e as? IllegalArgumentException)?.message ?: "No se pudo abrir el CV. Vuelve a elegirlo" }
                     finally { cvBusy = false }
@@ -843,10 +1098,33 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
         if (opportunity == null) {
             AppEmptyState("Oportunidad no disponible", "Vuelve al listado para elegir otra")
         } else {
-            Text(opportunity.category.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(opportunity.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text(opportunity.publicBusinessName.ifBlank { opportunity.organization }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val opensExternally = opportunity.applyMode == "external" && opportunity.sourceUrl.startsWith("https://")
+            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.stylePanel(LocalAppPreferences.current?.visualStyle ?: VisualStyle.ORIGINAL, MaterialTheme.colorScheme.primary).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PublisherMark(opportunity)
+                        Column(Modifier.weight(1f)) {
+                            Text(opportunity.publicBusinessName.ifBlank { opportunity.organization }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(opportunity.category.uppercase(Locale.forLanguageTag("es-PE")), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Text(opportunity.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        AppMetricPill(opportunity.location)
+                        opportunity.workMode?.let { AppMetricPill(it) }
+                        if (opportunity.noExperienceRequired == true) AppMetricPill("Primera experiencia", emphasized = true)
+                    }
+                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("CONDICIONES PRINCIPALES", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Text(opportunity.pay, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Text(opportunity.duration, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        }
+                    }
+                }
+            }
             if (opportunity.publicBusinessName.isNotBlank()) Text("Publicado por ${opportunity.organization}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (opportunity.sourceLabel.isNotBlank()) Text("Origen: ${opportunity.sourceLabel}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -869,9 +1147,10 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                         if (mapUnavailable) Text("No se encontró una aplicación de mapas", style = MaterialTheme.typography.bodySmall)
                         Text("Comprueba el lugar con quien publicó la oportunidad", style = MaterialTheme.typography.bodySmall)
                     }
-                    DetailRow("Pago ofrecido", opportunity.pay)
+                    DetailRow("Compensación declarada", opportunity.pay)
                     DetailRow("Fecha y duración", opportunity.duration)
                     opportunity.applicationDeadlineSeconds?.let { DetailRow("Último día para postular", "${displayWorkDate(deadlinePickerMillis(it))} · hora de Perú") }
+                    opportunity.sourceValidThroughSeconds?.let { DetailRow("Vigencia informada por la fuente", "${displayWorkDate(deadlinePickerMillis(it))} · hora de Perú") }
                     DetailRow("Vacantes", opportunity.vacancies.toString())
                 }
             }
@@ -880,12 +1159,38 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
             Text("Conocimientos y requisitos", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             opportunity.noExperienceRequired?.let { Text(if (it) "No requiere experiencia previa" else "Requiere experiencia previa", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
             Text(opportunity.requirements, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!opportunity.own && model.profileAccountType == "person") {
+                val match = explainOpportunityMatch(opportunity, model.profileInterests, model.applicationProfile)
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Cómo se relaciona con tu perfil", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text(if (match.reasons.isEmpty()) "Aún no hay suficientes datos para mostrar coincidencias. Puedes completar tus habilidades y disponibilidad." else match.reasons.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                        if (match.score > 0) Text("${match.score}% de coincidencias de texto", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Text("Es una orientación basada en la información que escribiste; no garantiza una selección.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
             if (!opportunity.own) AppNotice("Cuida tu información: no pagues por postular ni compartas contraseñas o códigos de verificación. Si algo te parece sospechoso, reporta la oportunidad")
-            if (opportunity.publicBusinessName.isNotBlank()) {
-                Text("Sobre el negocio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                if (opportunity.publicBusinessSector.isNotBlank()) DetailRow("Rubro", opportunity.publicBusinessSector)
-                if (opportunity.publicBusinessDescription.isNotBlank()) Text(opportunity.publicBusinessDescription, style = MaterialTheme.typography.bodyLarge)
-                if (opportunity.publicBusinessSector.isBlank() && opportunity.publicBusinessDescription.isBlank()) Text(opportunity.publicBusinessName, style = MaterialTheme.typography.bodyLarge)
+            Text("Quién publica", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PublisherMark(opportunity)
+                        Column(Modifier.weight(1f)) {
+                            Text(opportunity.publicBusinessName.ifBlank { opportunity.organization }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(if (opportunity.publicBusinessName.isBlank()) "Perfil personal" else "Perfil de negocio", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    if (opportunity.publicBusinessSector.isNotBlank()) DetailRow("Rubro", opportunity.publicBusinessSector)
+                    if (opportunity.publicBusinessDescription.isNotBlank()) Text(opportunity.publicBusinessDescription, style = MaterialTheme.typography.bodyMedium)
+                    Text("Datos declarados por quien publica. TuEmpuje no certifica identidad ni condiciones; confirma los detalles antes de compartir información.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (opensExternally) {
+                OutlinedButton(onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(opportunity.sourceUrl))) }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Abrir publicación original") }
+                Text("Esta oportunidad proviene de una fuente asociada. La postulación se completará fuera de TuEmpuje y no compartiremos tu perfil ni CV sin otra confirmación.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (opportunity.status == "closed") AppNotice("La convocatoria está cerrada para nuevas postulaciones")
             else if (opportunity.status != "published") AppNotice("Esta publicación fue retirada, su información se conserva en el historial")
@@ -897,7 +1202,7 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                 val deadlinePassed = opportunity.applicationDeadlineSeconds?.let { it <= Instant.now().epochSecond } == true
                 if (deadlinePassed) AppNotice("El plazo para postular a esta oportunidad terminó")
                 if (status == "cancelled") AppNotice("La selección fue cancelada por quien publicó la oportunidad")
-                if (opportunity.status == "published" && !applied && model.profileAccountType == "person") {
+                if (opportunity.status == "published" && !applied && model.profileAccountType == "person" && !opensExternally) {
                     Text("Podrás revisar tu perfil y adjuntar un CV antes de enviar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (!model.profileReady) {
                         AppNotice("Completa tus habilidades y disponibilidad antes de postular")
@@ -907,6 +1212,9 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                         cvError = null; cvPreviewError = null; model.clearError(); confirmApplication = true
                     }, enabled = !full && !deadlinePassed && !model.busy)
                     OutlinedButton(onClick = { onPrepareCv(opportunity.id) }, modifier = Modifier.fillMaxWidth()) { Text("Preparar mi CV para esta oportunidad") }
+                }
+                if (opportunity.status == "published" && !applied && model.profileAccountType == "person" && opensExternally) {
+                    AppNotice("La postulación se completa en la fuente original. TuEmpuje no enviará tu perfil ni tu CV sin una confirmación específica.")
                 }
                 if (opportunity.status == "published" && !applied && model.profileAccountType == "company") AppNotice("Las cuentas de empresa pueden consultar oportunidades y publicar, las postulaciones son para cuentas personales")
                 if (applied) {
@@ -979,7 +1287,7 @@ private fun CandidatesScreen(opportunity: Opportunity?, model: OpportunityViewMo
             onDismissRequest = { completing = null },
             icon = { Empu(EmpuMood.THINKING, Modifier.size(112.dp)) },
             title = { Text("Finalizar trabajo") },
-            text = { Text("Marcarás como finalizado el trabajo de ${candidate.name}, esto no confirma un pago") },
+            text = { Text("Marcarás como finalizado el trabajo de ${candidate.name}. Esto no acredita una compensación") },
             confirmButton = { TextButton(enabled = !model.busy, onClick = { opportunity?.let { model.completeCandidate(it.id, candidate.id) }; completing = null }) { Text("Finalizar") } },
             dismissButton = { TextButton(onClick = { completing = null }) { Text("Cancelar") } },
         )
@@ -993,7 +1301,7 @@ private fun CandidatesScreen(opportunity: Opportunity?, model: OpportunityViewMo
             onDismissRequest = { selected = null },
             icon = { Empu(EmpuMood.THINKING, Modifier.size(112.dp)) },
             title = { Text("Seleccionar postulante") },
-            text = { Text("Seleccionarás a ${candidate.name} para esta oportunidad, esto no confirma un pago") },
+            text = { Text("Seleccionarás a ${candidate.name} para esta oportunidad. Revisa las condiciones antes de coordinar") },
             confirmButton = { TextButton(enabled = !model.busy && opportunity != null, onClick = { opportunity?.let { model.selectCandidate(it.id, candidate.id) }; selected = null }) { Text("Seleccionar") } },
             dismissButton = { TextButton(onClick = { selected = null }) { Text("Cancelar") } },
         )
@@ -1149,7 +1457,7 @@ private fun PublicReferencesDialog(model: OpportunityViewModel, workerId: String
                     Text("${reference.authorName} · ${reference.title}", style = MaterialTheme.typography.labelMedium)
                     HorizontalDivider()
                 }
-                Text("Las referencias reflejan lo declarado por quienes colaboraron, no verifican identidad ni pagos", style = MaterialTheme.typography.bodySmall)
+                Text("Las referencias reflejan lo declarado por quienes colaboraron; no verifican identidad ni acreditan condiciones económicas", style = MaterialTheme.typography.bodySmall)
             }
         }, confirmButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } })
 }
@@ -1195,7 +1503,7 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
     val todayMillis = dateAsUtcMillis(today)
     val deadlineTodayMillis = todayInPeruMillis()
     val schedule = workSchedule(selectedDate, duration, flexibleDate)
-    val payment = paymentText(payAmount, payUnit)
+    val compensation = compensationText(payAmount, payUnit)
     val schedulePrefix = workSchedule(selectedDate, "", flexibleDate)
     val invalidVacancies = vacancies.toIntOrNull() !in 1..99
     val workErrors = listOf(
@@ -1207,7 +1515,7 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
     ).count { it }
     val conditionErrors = listOf(
         location.trim().length !in 2..120,
-        payment == null,
+        compensation == null,
         schedule.length !in 2..120 || (selectedDate != null && selectedDate!! < todayMillis),
         invalidVacancies,
         workMode == null,
@@ -1278,7 +1586,7 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
             text = { Text("Se mostrará a las personas de TuEmpuje con las condiciones que acabas de revisar") },
             confirmButton = {
                 TextButton(enabled = !model.busy, onClick = {
-                    model.publish(title, description, location, payment.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience == true, workMode.orEmpty(), includeBusiness, applicationDeadline?.let(::deadlineEndMillis)) {
+                    model.publish(title, description, location, compensation.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience == true, workMode.orEmpty(), includeBusiness, applicationDeadline?.let(::deadlineEndMillis)) {
                         title = ""; description = ""; location = ""; payAmount = ""; payUnit = "Por tarea"; duration = ""; selectedDate = null; flexibleDate = false; requirements = ""; vacancies = "1"; category = "Ayudantía"
                         noExperience = null; workMode = null; applicationDeadline = null; showError = false; confirmPublish = false; step = 0
                         onPublished()
@@ -1328,7 +1636,7 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
     }
     Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(start = 18.dp, end = 6.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.stylePanel(LocalAppPreferences.current?.visualStyle ?: VisualStyle.FLUJO, MaterialTheme.colorScheme.primary).padding(start = 18.dp, end = 6.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Publicar", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                     Text("Cuéntanos qué apoyo necesitas y define las condiciones", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
@@ -1348,7 +1656,23 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
         }
         if (step == 0) {
             FormSectionHeading("01", "Trabajo", "Describe el apoyo que necesitas")
-            OutlinedButton(onClick = { showAiInfo = true }, modifier = Modifier.fillMaxWidth()) { Text("Redactar con Empu") }
+            Surface(
+                onClick = { showAiInfo = true },
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .42f)),
+            ) {
+                Row(Modifier.stylePanel(LocalAppPreferences.current?.visualStyle ?: VisualStyle.FLUJO, MaterialTheme.colorScheme.primary).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Empu(EmpuMood.WRITING, Modifier.size(68.dp), accessory = EmpuAccessory.BUSINESS)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("Crear con Empu", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Responde lo esencial y recibe una publicación completa para revisar", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+                }
+            }
             Text("Empezar con una plantilla", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text("Úsala como punto de partida y adapta las tareas a lo que necesitas", style = MaterialTheme.typography.bodySmall)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1384,7 +1708,7 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
                 Text("Publicarás como persona, con el nombre de tu cuenta", style = MaterialTheme.typography.bodySmall)
             }
         } else if (step == 1) {
-            FormSectionHeading("02", "Condiciones", "Aclara el tiempo, el lugar y el pago")
+            FormSectionHeading("02", "Condiciones", "Aclara el tiempo, el lugar y la compensación")
             Text("Modalidad de trabajo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Presencial", "Híbrido", "Remoto").forEach { mode ->
@@ -1403,13 +1727,13 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
                 label = { Text("Monto en soles") },
                 prefix = { Text("S/ ") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                isError = showError && payment == null,
-                supportingText = if (showError && payment == null) { { Text("Ingresa un monto desde S/ 1, con hasta dos decimales") } } else null,
+                isError = showError && compensation == null,
+                supportingText = if (showError && compensation == null) { { Text("Ingresa un monto desde S/ 1, con hasta dos decimales") } } else null,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium,
             )
-            Text("Pago por", style = MaterialTheme.typography.labelLarge)
+            Text("Unidad de compensación", style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Por hora", "Por día", "Por tarea", "Por mes").forEach { unit ->
                     FilterChip(selected = payUnit == unit, onClick = { payUnit = unit }, label = { Text(unit) })
@@ -1469,7 +1793,7 @@ private fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMod
                     }
                     DetailRow("Ubicación", location.trim())
                     DetailRow("Modalidad", workMode.orEmpty())
-                    DetailRow("Pago", payment.orEmpty())
+                    DetailRow("Compensación", compensation.orEmpty())
                     DetailRow("Fecha y duración", schedule)
                     DetailRow("Postulaciones", applicationDeadline?.let { "Hasta el ${displayWorkDate(it)}" } ?: "Sin fecha límite indicada")
                     DetailRow("Vacantes", vacancies)
@@ -1541,6 +1865,7 @@ private fun DraftField(
 @Composable
 private fun ActivityScreen(model: OpportunityViewModel, activityRevision: Int, openDestination: (String) -> Unit, open: (String) -> Unit) {
     val reduceMotion = LocalAppPreferences.current?.reduceMotion == true
+    val preferences = LocalAppPreferences.current
     val myPosts = model.opportunities.filter { it.own }
     val myApplications = model.opportunities.filter { it.id in model.applications }
     val myExperiences = myApplications.filter { model.applications[it.id] == "completed" && model.confirmedWork[it.id] == true }
@@ -1548,11 +1873,11 @@ private fun ActivityScreen(model: OpportunityViewModel, activityRevision: Int, o
     var section by rememberSaveable(activityRevision) { mutableStateOf(if (purpose == "worker") "Postulaciones" else "Publicaciones") }
     LazyColumn(contentPadding = PaddingValues(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(start = 18.dp, end = 6.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.stylePanel(preferences?.visualStyle ?: VisualStyle.ORIGINAL, MaterialTheme.colorScheme.primary).padding(start = 18.dp, end = 6.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Tu actividad", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                        Text("Revisa tus publicaciones y postulaciones", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Text("Tu actividad", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text("Entiende qué pasó y cuál es tu siguiente paso", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                     if (LocalConfiguration.current.fontScale < 1.3f && LocalAppPreferences.current?.showMascot != false) SharedEmpu(90.dp) { EmpuWalkIn(EmpuMood.IDLE, it, accessory = if (purpose == "employer") EmpuAccessory.BUSINESS else EmpuAccessory.WORK) }
                 }
@@ -1595,7 +1920,81 @@ private fun ActivityScreen(model: OpportunityViewModel, activityRevision: Int, o
             items(myPosts, key = { "post-${it.id}" }) { item -> OpportunityCard(item, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), status = when (item.status) { "removed" -> "Retirada"; "closed" -> "Cerrada"; else -> "Publicada" }, availabilityConfirmed = !model.feedFromCache) { open(item.id) } }
         } else {
             if (myApplications.isEmpty()) item { AppEmptyState("Aún no tienes postulaciones", "Explora las oportunidades y encuentra una para ti", "Explorar oportunidades", EmptyIllustration.Applications) { openDestination("explorar") } }
-            items(myApplications, key = { "application-${it.id}" }) { item -> OpportunityCard(item, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), status = when (model.applications[item.id]) { "reviewing" -> "En revisión"; "selected" -> "Seleccionada"; "rejected" -> "No seleccionada"; "cancelled" -> "Selección cancelada"; "completed" -> "Trabajo finalizado"; "withdrawn" -> "Postulación retirada"; else -> "Postulación enviada" }, availabilityConfirmed = !model.feedFromCache) { open(item.id) } }
+            items(myApplications, key = { "application-${it.id}" }) { item ->
+                val stage = applicationStage(model.applications[item.id].orEmpty())
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = if (reduceMotion) Modifier else Modifier.animateItem()) {
+                    ApplicationJourney(stage, model.applicationSubmittedAt[item.id] ?: 0L, model.applicationHasCv[item.id] == true)
+                    OpportunityCard(item, status = stage.label, availabilityConfirmed = !model.feedFromCache) { open(item.id) }
+                    if (preferences != null) ApplicationPrivateNote(item.id, preferences.applicationNote(item.id), preferences::saveApplicationNote)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ApplicationPrivateNote(opportunityId: String, existing: String, onSave: (String, String) -> Unit) {
+    var editing by rememberSaveable(opportunityId) { mutableStateOf(false) }
+    var value by rememberSaveable(opportunityId) { mutableStateOf(existing) }
+    LaunchedEffect(existing) { if (!editing) value = existing }
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Nota privada", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            if (editing) {
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it.take(300) },
+                    label = { Text("Recordatorio para esta postulación") },
+                    supportingText = { Text("Solo se guarda en este dispositivo") },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { value = existing; editing = false }) { Text("Cancelar") }
+                    Button(onClick = { onSave(opportunityId, value); editing = false }) { Text("Guardar nota") }
+                }
+            } else {
+                Text(if (existing.isBlank()) "Añade un recordatorio para saber qué revisar o cuándo escribir." else existing, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { editing = true }, contentPadding = PaddingValues(0.dp)) { Text(if (existing.isBlank()) "Añadir nota" else "Editar nota") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ApplicationJourney(stage: pe.tuempuje.app.domain.model.ApplicationStage, submittedAtSeconds: Long, cvAttached: Boolean) {
+    val completed = when (stage) {
+        pe.tuempuje.app.domain.model.ApplicationStage.SENT -> 1
+        pe.tuempuje.app.domain.model.ApplicationStage.REVIEW -> 2
+        pe.tuempuje.app.domain.model.ApplicationStage.SELECTED, pe.tuempuje.app.domain.model.ApplicationStage.COMPLETED -> 3
+        else -> 0
+    }
+    val terminal = stage in setOf(pe.tuempuje.app.domain.model.ApplicationStage.NOT_SELECTED, pe.tuempuje.app.domain.model.ApplicationStage.WITHDRAWN, pe.tuempuje.app.domain.model.ApplicationStage.CANCELLED)
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stage.label, style = MaterialTheme.typography.labelLarge, color = if (terminal) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+            val nextAction = when (stage) {
+                pe.tuempuje.app.domain.model.ApplicationStage.SENT -> "Siguiente paso: revisa si quien publicó actualiza el estado o te escribe."
+                pe.tuempuje.app.domain.model.ApplicationStage.REVIEW -> "Siguiente paso: mantén disponible tu información y revisa los mensajes."
+                pe.tuempuje.app.domain.model.ApplicationStage.SELECTED -> "Siguiente paso: confirma por el chat los detalles antes de asistir."
+                pe.tuempuje.app.domain.model.ApplicationStage.COMPLETED -> "Siguiente paso: registra esta experiencia en Mi impulso si ambas partes la confirmaron."
+                else -> "Este recorrido se conserva en tu historial."
+            }
+            Text(nextAction, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (submittedAtSeconds > 0L) {
+                val sent = remember(submittedAtSeconds) {
+                    Instant.ofEpochSecond(submittedAtSeconds).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm", Locale.forLanguageTag("es-PE")))
+                }
+                Text("Comprobante: enviada el $sent · perfil compartido${if (cvAttached) " · CV adjunto" else ""}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (!terminal) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf("Enviada", "Revisión", "Resultado").forEachIndexed { index, label ->
+                    val reached = index < completed
+                    Surface(shape = CircleShape, color = if (reached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.size(10.dp)) {}
+                    Text(label, style = MaterialTheme.typography.labelSmall, color = if (reached) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (index < 2) HorizontalDivider(modifier = Modifier.weight(1f), color = if (index + 1 < completed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
+                }
+            }
         }
     }
 }

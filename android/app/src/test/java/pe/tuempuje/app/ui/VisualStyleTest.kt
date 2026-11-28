@@ -7,8 +7,8 @@ import org.junit.Test
 
 class VisualStyleTest {
     @Test fun `stored styles resolve and retired values migrate to Flujo`() {
-        listOf(VisualStyle.FLUJO, VisualStyle.PRISMA, VisualStyle.PULSO, VisualStyle.HORIZONTE).forEach { assertEquals(it, visualStyleFromStorage(it.name)) }
-        listOf(null, "desconocido", "ORIGINAL", "PETROLEO", "TINTA").forEach { assertEquals(VisualStyle.FLUJO, visualStyleFromStorage(it)) }
+        listOf(VisualStyle.FLUJO, VisualStyle.PRISMA, VisualStyle.HORIZONTE).forEach { assertEquals(it, visualStyleFromStorage(it.name)) }
+        listOf(null, "desconocido", "ORIGINAL", "PULSO", "PETROLEO", "TINTA").forEach { assertEquals(VisualStyle.FLUJO, visualStyleFromStorage(it)) }
     }
 
     @Test fun `all styles follow display choice`() {

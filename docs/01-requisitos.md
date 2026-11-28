@@ -6,7 +6,7 @@ Ya se implementaron cuenta, perfil privado, publicación, postulación y selecci
 
 ## 1. Alcance y actores
 
-La aplicación Android permitirá publicar, encontrar y gestionar oportunidades de trabajo y ayudantías. Actores: visitante, persona que busca trabajo y cliente (negocio o profesional); la administración y el proveedor de pagos corresponden a etapas posteriores. Una cuenta puede actuar como cliente y como postulante sin crear identidades separadas. Los roles son permisos asociados a acciones; no presuponen que una persona tenga una profesión o acreditación.
+La aplicación Android permitirá publicar, encontrar y gestionar oportunidades de trabajo y ayudantías. Actores: visitante, persona que busca trabajo y cliente (negocio o profesional); la administración corresponde a una etapa operativa posterior. Una cuenta puede actuar como cliente y como postulante sin crear identidades separadas. Los roles son permisos asociados a acciones; no presuponen que una persona tenga una profesión o acreditación.
 
 Una página web de presentación podrá explicar el proyecto y enlazar a la descarga cuando la aplicación esté disponible. No forma parte del recorrido de publicación y postulación.
 
@@ -33,8 +33,8 @@ Las colas se plantean para después y solo en lugares donde se permita ceder la 
 | RN-05 | El cliente selecciona sin exceder vacantes; cada persona tiene su propia contratación. |
 | RN-06 | Una persona no puede mantener dos postulaciones activas a la misma oportunidad. |
 | RN-07 | Solo el dueño de una oportunidad o un administrador autorizado accede a sus postulantes, según los permisos y la política de datos. |
-| RN-08 | El acuerdo registra quién contrata, a quién, tareas, condiciones y pago; confirmarlo no implica que una pasarela haya cobrado. |
-| RN-09 | Trabajo y pago tienen estados independientes. Una confirmación de trabajo no demuestra un pago. |
+| RN-08 | El acuerdo registra quién contrata, a quién, tareas, condiciones y compensación declarada; confirmarlo no acredita una transacción económica. |
+| RN-09 | La compensación declarada es una condición informativa. Una confirmación de trabajo no acredita un acuerdo económico. |
 | RN-10 | Solo participantes de un trabajo finalizado pueden valorarse y la reseña debe relacionarse con ese trabajo. |
 | RN-11 | Las credenciales verificadas se identifican específicamente; un perfil registrado no acredita capacidad profesional. |
 | RN-12 | El contratante y la modalidad se determinan según condiciones reales. La app no sustituye contratos ni obligaciones aplicables. |
@@ -46,7 +46,7 @@ Las colas se plantean para después y solo en lugares donde se permita ceder la 
 
 ## 3. Requisitos funcionales
 
-Prioridades: P0 = recorrido básico para el curso; P1 = siguiente corte si hay tiempo; P2 = posterior, incluida la pasarela. Un requisito P0 no implica que ya esté construido.
+Prioridades: P0 = recorrido básico para el curso; P1 = siguiente corte si hay tiempo; P2 = posterior. Un requisito P0 no implica que ya esté construido.
 
 | ID | Requisito | Prioridad | Criterio de aceptación |
 |---|---|---|---|
@@ -67,7 +67,6 @@ Prioridades: P0 = recorrido básico para el curso; P1 = siguiente corte si hay t
 | RF-15 | Administrar reportes y publicaciones. | P2 | El administrador autorizado puede revisar, cambiar estado y registrar motivo; otros usuarios reciben denegación. |
 | RF-16 | Reseñas bidireccionales. | P1 | Solo participantes de una contratación finalizada pueden dejar una reseña vinculada a ella. |
 | RF-17 | Solicitar eliminación de cuenta. | P1 | El usuario puede iniciar el trámite dentro de la app y mediante recurso web; se informa la conservación aplicable. |
-| RF-18 | Procesar pagos mediante un proveedor. | P2 | Solo el servidor confirma un evento válido del proveedor y actualiza el estado sin procesar duplicados. |
 | RF-19 | Varias vacantes. | P1 | Cada contratación es independiente y las selecciones concurrentes no superan el límite. |
 | RF-20 | Ofrecer servicios profesionales. | P2 | Se muestran servicios y credenciales comprobadas cuando correspondan, sin prometer validación no realizada. |
 | RF-21 | Encargos de espera/cola. | P2 | Solo se publican donde el establecimiento permita la sustitución; se registran tiempo y condiciones. |
@@ -95,7 +94,6 @@ La matriz es una propuesta de política. La autorización se aplica en el backen
 - **Postulación:** enviada → seleccionada/no seleccionada o retirada. La selección no significa que el trabajo ya se realizó.
 - **Contratación:** pendiente de acuerdo → confirmada → en curso → finalizada. Puede pasar a cancelada o revisión según reglas documentadas.
 - **Reporte:** recibido → en revisión → resuelto/cerrado, con responsable y motivo.
-- **Pago, etapa posterior:** pendiente → confirmado/rechazado → abonado o reembolsado, según los estados reales del proveedor. No inventar estados de garantía.
 
 Las transiciones deben comprobarse en servidor; un usuario no debe poder convertir su propio registro en pagado ni marcar como propio el trabajo de otra cuenta.
 
@@ -108,7 +106,6 @@ Las transiciones deben comprobarse en servidor; un usuario no debe poder convert
 | RNF-03 | Autenticación y autorización se aplican del lado confiable. | Intentos de lectura/escritura de otra cuenta reciben denegación. |
 | RNF-04 | Datos en tránsito protegidos en ambientes públicos; secretos fuera del cliente y Git. | Configuración HTTPS y revisión del repositorio. |
 | RNF-05 | Información personal mínima, finalidad y eliminación definidas. | Inventario de datos y flujo de solicitud de eliminación. |
-| RNF-06 | Ninguna clave de tarjeta llega al servidor propio. | Integración con interfaz/tokenización del proveedor si este producto se elige. |
 | RNF-07 | Estados de carga, error y recuperación de red. | Pruebas con conexión interrumpida. |
 | RNF-08 | Operaciones críticas no se duplican. | Prueba de doble postulación y concurrencia de selección. |
 | RNF-09 | Registro de errores y cambios de administración sin exponer secretos. | Revisión de logs y evento auditado. |
@@ -117,15 +114,15 @@ Las transiciones deben comprobarse en servidor; un usuario no debe poder convert
 
 ## 7. Historias prioritarias
 
-**HU-01 — Publicar oportunidad.** Como profesional quiero indicar tareas, fecha y pago para encontrar un ayudante. Aceptación: el formulario exige campos obligatorios, informa errores y guarda la oferta con mi identidad; otra persona no puede editarla.
+**HU-01 — Publicar oportunidad.** Como profesional quiero indicar tareas, fecha y compensación declarada para encontrar un ayudante. Aceptación: el formulario exige campos obligatorios, informa errores y guarda la oferta con mi identidad; otra persona no puede editarla.
 
-**HU-02 — Encontrar oportunidad.** Como joven quiero revisar tareas, ubicación, requisitos y pago antes de postular. Aceptación: el detalle coincide con la oferta guardada; la app presenta un mensaje si no hay conexión.
+**HU-02 — Encontrar oportunidad.** Como joven quiero revisar tareas, ubicación, requisitos y compensación declarada antes de postular. Aceptación: el detalle coincide con la oferta guardada; la app presenta un mensaje si no hay conexión.
 
 **HU-03 — Postular.** Como candidato quiero enviar mi perfil a una oferta. Aceptación: la postulación queda asociada a mi cuenta y solo se crea una vez; puedo consultar su estado.
 
 **HU-04 — Seleccionar.** Como contratante quiero revisar personas interesadas y seleccionar a una. Aceptación: solo veo las postulaciones de mi oferta, no excedo las vacantes y la persona seleccionada puede ver el cambio.
 
-**HU-05 — Confirmar trabajo.** Como participante quiero ver las condiciones del acuerdo. Aceptación: se registra cada contratante y trabajador, las tareas, tiempo y monto acordados, sin afirmar que el pago fue realizado.
+**HU-05 — Confirmar trabajo.** Como participante quiero ver las condiciones del acuerdo. Aceptación: se registra cada contratante y trabajador, las tareas, tiempo y compensación declarada, sin afirmar que la aplicación interviene en el acuerdo económico.
 
 **HU-06 — Reportar.** Como usuario quiero informar una publicación sospechosa. Aceptación: el reporte se registra y solo la administración autorizada puede gestionarlo.
 
@@ -140,7 +137,6 @@ Las transiciones deben comprobarse en servidor; un usuario no debe poder convert
 | Revisar y seleccionar | RF-07, RF-08, RF-09, RF-19 | PA-05 y PA-06. |
 | Trabajo y experiencia | RF-10, RF-11 | PA-07. |
 | Seguridad y reportes | RF-14, RF-15, RNF-03 | PA-08. |
-| Pago al final | RF-18, RNF-06 | PA-09, solo cuando se implemente. |
 | Borrador con Gemini | RF-22, RF-23, RN-16 | PA-12 y PA-13, cuando se implemente. |
 | Evaluación de modelo propio | RF-24, RN-17 | PA-14, en investigación posterior. |
 
@@ -152,4 +148,3 @@ Las transiciones deben comprobarse en servidor; un usuario no debe poder convert
 - Política concreta de cancelación, supervisión y disputa; identidad del responsable de soporte.
 - Condiciones legales de un piloto; inscripción aplicable y modalidad de contratación.
 - Marca TuEmpuje, dominio y disponibilidad en tiendas.
-- Selección de la pasarela y condiciones de abono; se estudia al final.

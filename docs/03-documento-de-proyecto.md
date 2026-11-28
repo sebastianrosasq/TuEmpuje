@@ -34,7 +34,7 @@ El aporte que TuEmpuje buscará validar es la combinación de primeras experienc
 
 El proyecto tiene dos propósitos. En el curso, permite aplicar programación móvil, diseño de interfaces, persistencia de datos, autenticación, servicios compartidos y pruebas en un producto con varios actores. Fuera del curso, serviría como base para investigar si profesionales y negocios están dispuestos a publicar oportunidades pagadas y si los jóvenes encuentran valor en ellas.
 
-La versión académica demostrará un proceso técnico con datos de prueba. Un piloto con personas y pagos reales requerirá, además, revisar la modalidad de contratación, la protección de datos, la moderación, la atención de incidentes y las condiciones del proveedor de pagos.
+La versión académica demostrará un proceso técnico con datos de prueba. Un piloto con personas reales requerirá, además, revisar la modalidad de contratación, la protección de datos, la moderación y la atención de incidentes. TuEmpuje no intermedia pagos.
 
 ## 4. Objetivos
 
@@ -52,7 +52,7 @@ Desarrollar un prototipo funcional de TuEmpuje en Android que permita a jóvenes
 | 4. Implementar la publicación y consulta de oportunidades sobre una fuente de datos compartida. | Una cuenta crea una oportunidad en Android y otra la consulta con los mismos datos. | RF-03, RF-04 y PA-03. |
 | 5. Permitir la postulación y gestión de candidatos. | Una cuenta postula en Android y el cliente visualiza y selecciona al candidato en la misma app. | RF-06 a RF-09; PA-04 a PA-06. |
 | 6. Evaluar el funcionamiento del recorrido y los permisos básicos. | Registro de pruebas con resultados, errores encontrados y correcciones o limitaciones pendientes. | RNF-03; PA-01 a PA-08 y PA-10. |
-| 7. Planificar las funciones necesarias para una evolución comercial. | Documento de pendientes sobre moderación, operación, pagos y publicación, sin declarar que están implementados. | RF-14 a RF-21; PA-09 y PA-11. |
+| 7. Planificar las funciones necesarias para una evolución comercial. | Documento de pendientes sobre moderación, operación, privacidad y publicación, sin declarar que están implementados. | RF-14 a RF-21; PA-11. |
 
 Estos indicadores miden la entrega académica. Para evaluar un piloto posterior se registrarían, entre otros datos, oportunidades publicadas, postulaciones recibidas, contrataciones completadas y clientes que vuelven a publicar. No se asignan cifras de impacto todavía: faltan usuarios reales y mediciones.
 
@@ -92,9 +92,9 @@ Se ha elegido Gemini para una primera función de asistencia: convertir la descr
 
 En paralelo, cuando sea posible, se preparará un conjunto de ejemplos para estudiar un modelo propio de clasificación de categorías. Ese trabajo no modifica automáticamente Gemini ni implica entrenar un modelo desde cero. El enfoque y los criterios se desarrollan en el [plan de inteligencia artificial](06-plan-inteligencia-artificial.md).
 
-### Pagos
+### Compensación declarada
 
-La pasarela forma parte de la visión del proyecto y se abordará después de implementar el flujo principal. Primero se evaluarán proveedores y se probará una integración en entorno de pruebas. Los pagos reales dependen de las condiciones del proveedor, el tipo de servicio y los requisitos de operación.
+La aplicación muestra la compensación que declara quien publica para que las personas puedan evaluar una oportunidad. No procesa cobros, comisiones ni desembolsos.
 
 ## 7. Funcionamiento propuesto
 
@@ -103,14 +103,14 @@ La pasarela forma parte de la visión del proyecto y se abordará después de im
 1. Se registra e ingresa a su cuenta.
 2. Completa su perfil, habilidades y disponibilidad.
 3. Consulta oportunidades y filtra según sus intereses.
-4. Revisa tareas, lugar, horario, pago y requisitos.
+4. Revisa tareas, lugar, horario, compensación declarada y requisitos.
 5. Envía su postulación y consulta su estado.
 6. Si es seleccionado, revisa las condiciones acordadas para el trabajo.
 
 ### Flujo del cliente
 
 1. Se registra como profesional o negocio.
-2. Crea una oportunidad con tareas, requisitos, fecha, lugar, pago y número de vacantes.
+2. Crea una oportunidad con tareas, requisitos, fecha, lugar, compensación declarada y número de vacantes.
 3. Publica el aviso y recibe postulaciones.
 4. Revisa candidatos y selecciona sin superar las vacantes disponibles.
 5. Consulta el estado de la contratación.
@@ -152,13 +152,12 @@ Los requisitos completos, sus prioridades y los permisos están en [Requisitos y
 | Ubicación, widget y tareas diferidas | Google Maps SDK, Jetpack Glance y WorkManager, según disponibilidad. | Mejoras opcionales para ubicar oportunidades, consultar guardados y ejecutar tareas diferibles. |
 | Versiones | Git. | Mantener historial y controlar cambios del proyecto. |
 | Diseño | Herramientas de prototipado. | Revisar pantallas y recorridos antes de construir las interfaces. |
-| Pagos, después | Proveedor por evaluar. | Procesar transacciones cuando se cumplan los requisitos técnicos y operativos. |
 
 Firebase cuenta con emuladores locales para las pruebas y un proyecto de desarrollo en la nube para identidad y perfiles con datos ficticios. Antes de un piloto real se revisarán las exigencias del curso, los costos y la configuración de producción. Android Developers recomienda separar la interfaz y la capa de datos, emplear repositorios y organizar el estado de la interfaz de forma clara. [Recomendaciones de arquitectura Android](https://developer.android.com/topic/architecture/recommendations).
 
 La aplicación de cada tema visto durante el semestre, sus prioridades y formas de comprobarlo se detallan en [Temas del curso y aplicación en TuEmpuje](05-temas-del-curso.md).
 
-La aplicación Android no debe decidir por sí sola si una persona tiene permisos de administración, si una vacante está disponible o si un pago se completó. Esas operaciones requieren validación en el sistema de datos o en la lógica de servidor.
+La aplicación Android no debe decidir por sí sola si una persona tiene permisos de administración o si una vacante está disponible. Esas operaciones requieren validación en el sistema de datos o en la lógica de servidor.
 
 ## 10. Estructura del proyecto
 
@@ -185,7 +184,7 @@ El trabajo se organizará en iteraciones diarias. Cada una tendrá un resultado 
 | Oportunidades | Publicación y consulta en Android. |
 | Postulaciones | Envío, revisión y selección desde Android. |
 | Pruebas y entrega | Verificación del recorrido, permisos, errores y presentación. |
-| Evolución | Moderación, comunicaciones, pagos y condiciones para un piloto real. |
+| Evolución | Moderación, comunicaciones, privacidad y condiciones para un piloto real. |
 
 El detalle por día está en [Plan de trabajo y pruebas](02-plan-y-pruebas.md). El equipo priorizará las funciones según el tiempo disponible y el avance de cada etapa.
 
@@ -205,7 +204,7 @@ Para seguridad se tomarán como referencia [OWASP MASVS](https://mas.owasp.org/M
 | Exigencias del curso | No se han confirmado todas las restricciones técnicas. | Verificar herramientas, fecha y criterios de evaluación. |
 | Demanda local | No se ha probado que los clientes usarán TuEmpuje. | Conversar con profesionales y negocios y observar contrataciones reales en un piloto posterior. |
 | Datos personales | Todavía no existe una política ni un sistema implementado. | Diseñar permisos y revisar la normativa antes de usar datos reales. |
-| Pago y contratación | No hay proveedor ni modalidad comercial aprobada. | Analizarlo al final con el proveedor y asesoría correspondiente. |
+| Compensación y contratación | La aplicación solo informa la compensación declarada y no intermedia acuerdos económicos. | Revisar condiciones laborales y asesoría correspondiente antes de un piloto real. |
 | Nombre | TuEmpuje está pendiente de verificación de marca. | Consultar Indecopi, dominio y tiendas antes de publicar. |
 
 ## 14. Fuentes consultadas

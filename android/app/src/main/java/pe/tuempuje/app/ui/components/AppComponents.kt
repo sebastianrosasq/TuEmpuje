@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,9 +54,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import pe.tuempuje.app.ui.theme.AppSpacing
 import pe.tuempuje.app.ui.LocalAppPreferences
+import pe.tuempuje.app.ui.InterfaceStyle
 import pe.tuempuje.app.R
 
 @Composable
@@ -81,7 +84,8 @@ fun AppLoadingState(message: String) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
+        if (LocalAppPreferences.current?.showMascot != false) Empu(EmpuMood.LOADING, Modifier.size(52.dp))
+        else CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
         Text(message, style = MaterialTheme.typography.bodyMedium)
     }
 }
@@ -125,8 +129,25 @@ fun AppEmptyState(title: String, message: String, action: String? = null, illust
             if (picture != null) {
                 val maxHeight = if (LocalConfiguration.current.fontScale >= 1.5f) 104.dp else 144.dp
                 BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Image(painterResource(picture), contentDescription = null, contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().height(minOf(maxWidth / 2.1f, maxHeight)))
+                    val illustrationHeight = minOf(maxWidth / 2.1f, maxHeight)
+                    Box(Modifier.fillMaxWidth().height(illustrationHeight)) {
+                        Image(
+                            painterResource(picture),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        if (showMascot) EmpuEmptyScout(
+                            message = when (illustration) {
+                                EmptyIllustration.Search -> "Probemos otra palabra"
+                                EmptyIllustration.Posts -> "¿Creamos una oportunidad?"
+                                EmptyIllustration.Applications -> "Tu siguiente paso está cerca"
+                                EmptyIllustration.Messages -> "Aquí aparecerán tus conversaciones"
+                                else -> "Sigamos avanzando"
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             } else if (showMascot && LocalAppPreferences.current?.showMascot != false) {
                 Empu(EmpuMood.EMPTY, Modifier.size(96.dp))
@@ -177,6 +198,7 @@ fun AppPrimaryButton(label: String, onClick: () -> Unit, enabled: Boolean = true
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val reducedMotion = LocalAppPreferences.current?.reduceMotion == true
+    val interfaceStyle = LocalAppPreferences.current?.interfaceStyle ?: InterfaceStyle.IMPULSO
     val scale by animateFloatAsState(
         targetValue = if (pressed && enabled) 0.985f else 1f,
         animationSpec = if (reducedMotion) tween(0) else spring(stiffness = Spring.StiffnessMedium),
@@ -186,8 +208,81 @@ fun AppPrimaryButton(label: String, onClick: () -> Unit, enabled: Boolean = true
         onClick = onClick,
         enabled = enabled,
         interactionSource = interaction,
-        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
-        shape = MaterialTheme.shapes.medium,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = when (interfaceStyle) {
+                InterfaceStyle.EDITORIAL -> MaterialTheme.colorScheme.primary
+                InterfaceStyle.IMPULSO -> MaterialTheme.colorScheme.primary
+                InterfaceStyle.PASAPORTE -> MaterialTheme.colorScheme.tertiary
+            },
+            contentColor = when (interfaceStyle) {
+                InterfaceStyle.PASAPORTE -> MaterialTheme.colorScheme.onTertiary
+                else -> MaterialTheme.colorScheme.onPrimary
+            },
+        ),
+        shape = when (interfaceStyle) {
+            InterfaceStyle.EDITORIAL -> RoundedCornerShape(3.dp)
+            InterfaceStyle.IMPULSO -> RoundedCornerShape(18.dp)
+            InterfaceStyle.PASAPORTE -> RoundedCornerShape(9.dp)
+        },
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = if (interfaceStyle == InterfaceStyle.IMPULSO) 5.dp else 0.dp,
+            pressedElevation = if (interfaceStyle == InterfaceStyle.IMPULSO) 1.dp else 0.dp,
+        ),
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).graphicsLayer { scaleX = scale; scaleY = scale },
-    ) { Text(label) }
+    ) { Text(if (interfaceStyle == InterfaceStyle.EDITORIAL) label.uppercase() else label, fontWeight = FontWeight.Bold) }
+}
+
+/** A single hierarchy for every screen: eyebrow, title, supporting copy and optional action. */
+@Composable
+fun AppSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    eyebrow: String? = null,
+    action: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    val interfaceStyle = LocalAppPreferences.current?.interfaceStyle ?: InterfaceStyle.IMPULSO
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            if (!eyebrow.isNullOrBlank()) when (interfaceStyle) {
+                InterfaceStyle.EDITORIAL -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Box(Modifier.width(22.dp).height(4.dp).background(MaterialTheme.colorScheme.primary))
+                    Text(eyebrow.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Black)
+                }
+                InterfaceStyle.IMPULSO -> Text(eyebrow.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                InterfaceStyle.PASAPORTE -> Surface(shape = RoundedCornerShape(3.dp), color = MaterialTheme.colorScheme.tertiaryContainer, border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary)) {
+                    Text(eyebrow.uppercase(), modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer, fontWeight = FontWeight.Bold)
+                }
+            }
+            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            if (!description.isNullOrBlank()) Text(
+                description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (action != null && onAction != null) TextButton(onClick = onAction, modifier = Modifier.heightIn(min = 48.dp)) { Text(action) }
+    }
+}
+
+@Composable
+fun AppMetricPill(label: String, modifier: Modifier = Modifier, emphasized: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    val interfaceStyle = LocalAppPreferences.current?.interfaceStyle ?: InterfaceStyle.IMPULSO
+    Surface(
+        modifier = modifier,
+        shape = when (interfaceStyle) {
+            InterfaceStyle.EDITORIAL -> RoundedCornerShape(6.dp)
+            InterfaceStyle.IMPULSO -> RoundedCornerShape(50)
+            InterfaceStyle.PASAPORTE -> RoundedCornerShape(10.dp)
+        },
+        color = if (emphasized) colors.primaryContainer else colors.surfaceContainerHigh,
+        contentColor = if (emphasized) colors.onPrimaryContainer else colors.onSurfaceVariant,
+        border = if (emphasized) null else BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        Text(label, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    }
 }

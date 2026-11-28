@@ -20,7 +20,7 @@ Se ha elegido Gemini como proveedor inicial de asistencia con IA. El [plan de in
 
 **Resultado académico deseado:** demostrar el recorrido completo de una oportunidad con datos de prueba: crear → consultar → postular → seleccionar → confirmar → finalizar → registrar experiencia.
 
-**Resultado comercial posterior:** prestar el servicio con usuarios y pagos reales, después de implementar y verificar seguridad, condiciones legales, soporte, controles operativos y un proveedor adecuado.
+**Resultado comercial posterior:** prestar el servicio con usuarios reales después de implementar y verificar seguridad, condiciones legales, soporte y controles operativos. La aplicación no intermedia cobros ni desembolsos.
 
 ## 2. Objetivo, valor y límites
 
@@ -36,7 +36,7 @@ Desarrollar un prototipo funcional de TuEmpuje para Android que permita a jóven
 4. Implementar la publicación y consulta de oportunidades sobre una fuente de datos compartida entre usuarios de Android.
 5. Permitir postular y revisar el estado de la postulación; permitir al cliente revisar y seleccionar candidatos para sus propias ofertas.
 6. Probar el recorrido principal, la validación de datos y los permisos para documentar sus resultados y limitaciones.
-7. Definir una ruta posterior para moderación, experiencia laboral y pagos, condicionada a tiempo disponible y validación operativa.
+7. Definir una ruta posterior para moderación, experiencia laboral y operación responsable, condicionada a tiempo disponible y validación operativa.
 
 El objetivo del curso es construir y probar el sistema; demostrar impacto en la empleabilidad o rentabilidad exige un piloto posterior. Los indicadores y evidencias de cada objetivo se detallan en la sección 4 del documento de proyecto.
 
@@ -63,7 +63,7 @@ Una persona puede publicar y postular usando la misma cuenta. Estudiar una carre
 
 ### Ejemplo principal
 
-Un fotógrafo publica: «Ayudante para una sesión de productos; ordenar equipo y fondos bajo indicaciones; cuatro horas; equipo proporcionado por el fotógrafo; pago y fecha indicados en la oferta». Una estudiante postula. El fotógrafo elige, acuerdan condiciones, realizan el trabajo y ambos pueden registrar su resultado. Si el cliente del fotógrafo existe, su relación con el fotógrafo es un acuerdo separado del acuerdo entre fotógrafo y ayudante.
+Un fotógrafo publica: «Ayudante para una sesión de productos; ordenar equipo y fondos bajo indicaciones; cuatro horas; equipo proporcionado por el fotógrafo; compensación y fecha indicadas en la oferta». Una estudiante postula. El fotógrafo elige, acuerdan condiciones, realizan el trabajo y ambos pueden registrar su resultado. Si el cliente del fotógrafo existe, su relación con el fotógrafo es un acuerdo separado del acuerdo entre fotógrafo y ayudante.
 
 ## 4. Alcance por entregables
 
@@ -89,13 +89,13 @@ Si queda tiempo: historial sencillo y notificaciones internas. La moderación y 
 
 Autenticación y autorización reales para todas las superficies; protección de datos; moderación; trazabilidad; recuperación de cuenta; reportes y soporte; validación con profesionales y jóvenes; política de privacidad y condiciones; pruebas de seguridad y operación. La eventual aplicación de la normativa de colocación laboral y de protección de datos se revisa con las autoridades y asesoría competente.
 
-### D. Etapa final de pagos
+### D. Condiciones y compensación declaradas
 
-La integración de pagos se realizará **después de los flujos principales**. La primera integración será en entorno de prueba. Los pagos reales solo se habilitan después de validar elegibilidad del proveedor, la modalidad de contratación, las comisiones, las pruebas y los controles de operación. No se asumirá que la pasarela garantiza fondos, retención o reparto múltiple.
+TuEmpuje permite que quien publica indique una compensación y su unidad para que la persona interesada evalúe la oportunidad. La aplicación no cobra, custodia dinero, calcula comisiones, concilia pagos ni confirma abonos. Cualquier acuerdo económico ocurre fuera de la aplicación entre las partes.
 
 ### Fuera del primer corte
 
-Aplicación iOS, entrenamiento de un modelo propio, geolocalización continua, reconocimiento automático de credenciales, convenios formales con universidades, contratación masiva avanzada, múltiples países y garantías de pago. Son posibles evoluciones, no requisitos del primer incremento. Gemini podrá incorporarse después de que funcione el recorrido principal, si el tiempo y las credenciales lo permiten.
+Aplicación iOS, entrenamiento de un modelo propio, geolocalización continua, reconocimiento automático de credenciales, convenios formales con universidades, contratación masiva avanzada y múltiples países. Son posibles evoluciones, no requisitos del primer incremento. Gemini podrá incorporarse después de que funcione el recorrido principal, si el tiempo y las credenciales lo permiten.
 
 ## 5. Recorrido general de la plataforma
 
@@ -116,7 +116,7 @@ Profesional o negocio                      Joven o trabajador
          Experiencia y reseña cuando corresponda
 ```
 
-**Flujos complementarios:** una publicación puede admitir varias vacantes; cada postulante seleccionado requiere su propia contratación. Un reporte detiene la publicación o abre una revisión según la situación y debe tener responsable. El estado de la contratación es independiente del estado de pago.
+**Flujos complementarios:** una publicación puede admitir varias vacantes; cada postulante seleccionado requiere su propia contratación. Un reporte detiene la publicación o abre una revisión según la situación y debe tener responsable. La compensación declarada se muestra como condición informativa y no confirma un acuerdo económico.
 
 ## 6. Mapa de pantallas
 
@@ -126,7 +126,7 @@ Profesional o negocio                      Joven o trabajador
 2. Perfil y habilidades.
 3. Inicio: oportunidades relevantes.
 4. Búsqueda y filtros.
-5. Detalle: tareas, persona contratante, pago, fecha y requisitos.
+5. Detalle: tareas, persona contratante, compensación declarada, fecha y requisitos.
 6. Postulación y confirmación.
 7. Mis postulaciones y estados.
 8. Trabajo o acuerdo seleccionado.
@@ -158,7 +158,7 @@ Entidades iniciales; los campos definitivos se ajustan al proveedor y diseño:
 | Mensaje | Participantes, contenido, fecha y referencia al contexto. |
 | Experiencia/reseña | Contratación finalizada, autor, destinatario, contenido y visibilidad. |
 | Reporte | Motivo, usuario, contenido reportado, estado, responsable y resolución. |
-| Pago | Referencia del proveedor, monto, moneda y estado; se incorpora al final. |
+| Compensación declarada | Monto, moneda y unidad indicados por quien publica; no representa una transacción dentro de TuEmpuje. |
 | Registro de auditoría | Acciones sensibles, responsable y fecha, sin incluir secretos ni datos innecesarios. |
 
 **Reglas de integridad:** una oportunidad puede recibir muchas postulaciones; una cuenta no debe postular dos veces a la misma oferta activa; una contratación relaciona a un candidato y un contratante; no se seleccionan más personas que las vacantes; solo participantes acceden a su contratación y comunicaciones. Las operaciones simultáneas deben validarse de forma atómica en el servidor/base de datos.
@@ -181,7 +181,6 @@ Entidades iniciales; los campos definitivos se ajustan al proveedor y diseño:
 | Reglas y almacenamiento | Reglas de seguridad de Firebase y almacenamiento de archivos según necesidad. | Control por usuario y recurso. | Las reglas no protegen automáticamente operaciones hechas con SDK de administración; esas rutas necesitan autorización explícita. |
 | Notificaciones | Firebase Cloud Messaging, etapa posterior al recorrido básico. | Notificaciones móviles. | Requiere permisos y configuración de proyecto. |
 | Control de versiones | Git y repositorio remoto. | Historial y revisión de cambios. | El repositorio reúne el código Android, la infraestructura y la documentación del proyecto. |
-| Pagos | Proveedor por seleccionar; Mercado Pago es candidato para evaluar en Perú. | Ofrece documentación de marketplace y entorno de prueba. | Integración al final; disponibilidad, medios, comisiones y elegibilidad deben confirmarse para el caso concreto. |
 
 La arquitectura se organiza en componentes según las necesidades del proyecto. Android Developers recomienda capas de interfaz y datos, repositorios y flujo de datos unidireccional; esas recomendaciones se adaptan al proyecto. [Documentación de arquitectura Android](https://developer.android.com/topic/architecture/recommendations).
 
@@ -190,14 +189,13 @@ Android (Kotlin + Compose) ──► Identidad / datos / reglas ──► Base d
                                           │
                                           ├──► Lógica privilegiada / auditoría
                                           ├──► Gemini: asistencia propuesta
-                                          └──► Proveedor de pagos: etapa final
 
 Web de presentación ──► información y descarga de la app cuando esté disponible
 ```
 
 En Android, la UI envía acciones al ViewModel; este consulta un repositorio. El repositorio usa Firestore para información compartida y Room para la vista local definida. Si se incorpora una API REST, Retrofit se integra como otra fuente del repositorio para una necesidad concreta. Las postulaciones y selecciones se confirman con el servidor; sin conexión no se muestran como aceptadas.
 
-Ningún cliente tiene credenciales secretas ni decide por sí mismo que una persona es administradora, que una vacante puede llenarse o que un pago fue aprobado. El backend debe validar identidad, permisos, datos y estados.
+Ningún cliente tiene credenciales secretas ni decide por sí mismo que una persona es administradora o que una vacante puede llenarse. El backend debe validar identidad, permisos, datos y estados.
 
 ## 9. Estructura de carpetas propuesta
 
@@ -219,13 +217,9 @@ TuEmpuje/
 
 Es una estructura objetivo. Existe una base Android de demostración con cuentas y perfiles en un entorno local o en Firebase de desarrollo, junto con pruebas de reglas. Las publicaciones, postulaciones y selección se conectan a Firestore en el entorno de desarrollo. La organización se ajustará a las necesidades reales, sin crear módulos vacíos.
 
-## 10. Pagos: diseño a investigar al final
+## 10. Límites de la compensación declarada
 
-Separar cuatro conceptos: **contratación**, **pago del cliente**, **comisión** y **abono al trabajador**. Cada uno tiene su propio estado y registro. Un trabajo terminado no significa pago recibido.
-
-Mercado Pago documenta en Perú su solución [Split de Pagos 1:1](https://www.mercadopago.com.pe/developers/es/docs/split-payments/split-1-1/overview), con requisitos de identificación y OAuth para el vendedor. Su [documentación de requisitos](https://www.mercadopago.com.pe/developers/es/docs/split-payments/split-1-1/prerequisites) indica que el modelo 1:N está limitado a vendedores de cartera asesorada. La [documentación del checkout](https://www.mercadopago.com.pe/developers/es/docs/split-payments/split-1-1/integration-configuration/integrate-marketplace) también describe límites de cuentas y escenarios de reembolso. Repartir un pago no equivale a custodiarlo hasta terminar el trabajo.
-
-Trabajo necesario: seleccionar producto permitido; confirmar elegibilidad y medios reales; definir comprador/vendedor y obligaciones; construir el checkout de prueba; procesar notificaciones verificadas en servidor; manejar repetición de eventos, pagos pendientes, rechazos, reembolsos, contracargos y conciliación; probar escenarios; y solo luego evaluar producción. La regla de Google Play cambia según el tipo de transacción: debe revisarse la [política de pagos](https://support.google.com/googleplay/android-developer/answer/9858738?hl=en) para cada modalidad y suscripción.
+La compensación facilita comparar oportunidades, pero no certifica que el acuerdo se haya realizado ni habilita pagos dentro de TuEmpuje. La publicación debe evitar promesas engañosas y la persona interesada debe confirmar lugar, tareas, horario y condiciones antes de aceptar.
 
 ## 11. Proceso de trabajo
 
@@ -237,7 +231,7 @@ Cada día: escoger un objetivo comprobable → diseñar el flujo → implementar
 
 **Definición de terminado para el curso:** se ejecuta desde una instalación documentada, cumple los criterios del alcance elegido, se verifica en Android, maneja error básico, no expone secretos, no rompe el recorrido anterior y registra qué es real o simulado.
 
-**Definición adicional para producción:** permisos revisados en servidor, protección de datos, pruebas de seguridad, registros de incidentes, recuperación y respaldo, soporte y condiciones de operación. Pasarela y liberación están sujetas a requisitos de terceros.
+**Definición adicional para producción:** permisos revisados en servidor, protección de datos, pruebas de seguridad, registros de incidentes, recuperación y respaldo, soporte y condiciones de operación. La liberación está sujeta a requisitos de las tiendas y servicios utilizados.
 
 ## 12. Seguridad, privacidad y operación
 
@@ -265,11 +259,10 @@ Después de publicar: responder incidencias, revisar errores, mantener dependenc
 | Plazo de 7–10 días | Alto | Priorizar un solo recorrido integrado en Android; autenticación y datos se abordan con servicios administrados si resultan viables. |
 | Falta de trabajos reales | Alto | Validar con negocios y profesionales; el prototipo usa datos ficticios. |
 | Complejidad de permisos y datos | Alto | Acceso por recurso, reglas y pruebas antes de cualquier piloto real. |
-| Pasarela y retiros no compatibles | Alto | Dejar pagos al final y confirmar con proveedor; usar sandbox antes de producción. |
 | Alcance web o tecnología exigida por el curso | Medio | Confirmar con el docente y documentar decisiones. |
 | Marca TuEmpuje | Medio | Consultar Indecopi, dominios y tiendas; el nombre aún no está verificado. |
 | Costos y acceso a cuentas externas | Medio | Revisar plan y límites, presupuesto y responsables; no crear servicios facturables sin control. |
-| Fraude, no pago, acoso o trabajos peligrosos | Alto | Reportes, revisión humana, condiciones claras y canal de soporte antes de operación real. |
+| Fraude, incumplimiento de condiciones, acoso o trabajos peligrosos | Alto | Reportes, revisión humana, condiciones claras y canal de soporte antes de operación real. |
 
 ## 15. Bases consultadas
 
@@ -278,7 +271,5 @@ Después de publicar: responder incidencias, revisar errores, mantener dependenc
 - [Seguridad de reglas de Firestore](https://firebase.google.com/docs/firestore/security/get-started)
 - [OWASP MASVS](https://mas.owasp.org/MASVS/) y [OWASP ASVS](https://asvs.owasp.org/)
 - [Guía Scrum](https://scrumguides.org/scrum-guide.html)
-- [Mercado Pago: pagos marketplace](https://www.mercadopago.com.pe/developers/es/docs/split-payments/split-1-1/overview)
-- [Mercado Pago: webhooks y verificación](https://www.mercadopago.com.pe/developers/es/docs/links-and-debts/additional-content/your-integrations/notifications/webhooks)
 - [Google Play: requisitos de prueba](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en-GB)
 - [Sunafil: contrato laboral y locación](https://www.gob.pe/institucion/sunafil/noticias/594915-cual-es-la-diferencia-entre-un-contrato-de-trabajo-y-un-contrato-de-locacion-de-servicios)

@@ -14,7 +14,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -55,28 +54,32 @@ internal fun AccountIdentityCard(state: AccountUiState, isEmployer: Boolean) {
     val colors = MaterialTheme.colorScheme
     val background = when (color) { 1 -> colors.secondaryContainer; 2 -> colors.tertiaryContainer; else -> colors.surface.copy(alpha = .8f) }
     val foreground = when (color) { 1 -> colors.onSecondaryContainer; 2 -> colors.onTertiaryContainer; else -> colors.onSurface }
-    Surface(shape = MaterialTheme.shapes.large, color = colors.primaryContainer, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.background(Brush.linearGradient(listOf(colors.primaryContainer, colors.secondaryContainer))).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(64.dp).background(background, CircleShape).clip(CircleShape), contentAlignment = Alignment.Center) {
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = colors.surfaceContainerLow,
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(78.dp).background(background, MaterialTheme.shapes.large).clip(MaterialTheme.shapes.large), contentAlignment = Alignment.Center) {
                     val image = bitmap
                     if (image != null) Image(image.asImageBitmap(), contentDescription = "Foto de perfil", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     else Text(state.displayName.trim().firstOrNull()?.uppercase() ?: "", style = MaterialTheme.typography.headlineSmall, color = foreground, fontWeight = FontWeight.Bold)
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(state.displayName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.onPrimaryContainer)
-                    Text(state.email, style = MaterialTheme.typography.bodyMedium, color = colors.onPrimaryContainer)
-                    Text(if (isEmployer) "Cuenta de empresa" else "Cuenta personal", style = MaterialTheme.typography.labelMedium, color = colors.onPrimaryContainer)
-                }
             }
-            TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Cerrar personalización" else "Personalizar mi imagen") }
+            Text(state.displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(if (isEmployer) "Cuenta de empresa" else "Cuenta personal", style = MaterialTheme.typography.labelLarge, color = colors.primary)
+            Text(state.email, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            FilledTonalButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(if (expanded) "Cerrar personalización" else "Personalizar perfil")
+            }
             if (expanded) {
-                Text("Tu foto y color se guardan solo en este dispositivo y no se comparten en las postulaciones", style = MaterialTheme.typography.bodySmall, color = colors.onPrimaryContainer)
+                HorizontalDivider(color = colors.outlineVariant)
+                Text("Tu foto y color se guardan solo en este dispositivo y no se comparten en las postulaciones", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { picker.launch(arrayOf("image/*")) }) { Text(if (photo.isBlank()) "Elegir foto" else "Cambiar foto") }
                     if (photo.isNotBlank()) TextButton(onClick = { photo = ""; prefs.edit().remove("photo/$uid").apply(); error = null }) { Text("Quitar") }
                 }
-                Text("Color del avatar", style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer)
+                Text("Color del avatar", style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Suave", "Secundario", "Acento").forEachIndexed { index, label ->
                         FilterChip(selected = color == index, onClick = { color = index; prefs.edit().putInt("color/$uid", index).apply() }, label = { Text(label) })

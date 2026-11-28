@@ -25,7 +25,9 @@ data class RemoteOpportunity(
     val location: String = "", val pay: String = "", val duration: String = "", val requirements: String = "", val category: String = "",
     val vacancies: Int = 0, val selectedCount: Int = 0, val status: String = "published", val noExperienceRequired: Boolean? = null, val workMode: String? = null,
     val publicBusinessName: String = "", val publicBusinessSector: String = "", val publicBusinessDescription: String = "",
-    val createdAt: String? = null, val applicationDeadline: String? = null,
+    val createdAt: String? = null, val updatedAt: String? = null, val applicationDeadline: String? = null,
+    val sourceType: String = "partner", val sourceLabel: String = "", val sourceUrl: String = "", val sourceId: String = "",
+    val sourceFetchedAt: String? = null, val sourceValidThrough: String? = null, val applyMode: String = "external",
 )
 
 interface OpportunitiesRestApi {

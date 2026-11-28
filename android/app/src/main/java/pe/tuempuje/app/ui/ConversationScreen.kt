@@ -43,13 +43,13 @@ import java.util.UUID
 fun ConversationScreen(services: FirebaseServices?, opportunity: Opportunity?, applicantId: String, onBack: () -> Unit) {
     val uid = services?.auth?.currentUser?.uid
     if (opportunity == null || uid == null || (uid != applicantId && !opportunity.own)) {
-        Column(Modifier.padding(22.dp)) { AppNotice("Esta conversaciÃ³n no estÃ¡ disponible"); TextButton(onClick = onBack) { Text("Volver") } }
+        Column(Modifier.padding(22.dp)) { AppNotice("Esta conversación no está disponible"); TextButton(onClick = onBack) { Text("Volver") } }
         return
     }
     val repository = services?.firestore?.let { remember(it) { ConversationRepository(it) } } ?: return
     val otherUid = if (uid == applicantId) opportunity.ownerId else applicantId
     if (otherUid.isBlank() || otherUid == uid) {
-        Column(Modifier.padding(22.dp)) { AppNotice("No se pudo verificar a la otra persona de esta conversaciÃ³n"); TextButton(onClick = onBack) { Text("Volver") } }
+        Column(Modifier.padding(22.dp)) { AppNotice("No se pudo verificar a la otra persona de esta conversación"); TextButton(onClick = onBack) { Text("Volver") } }
         return
     }
 
@@ -82,8 +82,8 @@ fun ConversationScreen(services: FirebaseServices?, opportunity: Opportunity?, a
     val context = LocalContext.current
     if (confirmBlock) AlertDialog(
         onDismissRequest = { if (!blockBusy) confirmBlock = false },
-        title = { Text(if (blockedByMe) "Â¿Desbloquear conversaciÃ³n?" else "Â¿Bloquear conversaciÃ³n?") },
-        text = { Text(if (blockedByMe) "PodrÃ¡n volver a enviarse mensajes si la otra persona no mantiene un bloqueo y la postulaciÃ³n lo permite" else "Ninguna de las dos personas podrÃ¡ enviar mensajes en esta conversaciÃ³n. El historial y la opciÃ³n de reportar seguirÃ¡n disponibles") },
+        title = { Text(if (blockedByMe) "¿Desbloquear conversación?" else "¿Bloquear conversación?") },
+        text = { Text(if (blockedByMe) "Podrán volver a enviarse mensajes si la otra persona no mantiene un bloqueo y la postulación lo permite" else "Ninguna de las dos personas podrá enviar mensajes en esta conversación. El historial y la opción de reportar seguirán disponibles") },
         confirmButton = { TextButton(enabled = !blockBusy, onClick = {
             blockBusy = true
             scope.launch {
@@ -92,9 +92,9 @@ fun ConversationScreen(services: FirebaseServices?, opportunity: Opportunity?, a
                         repository.setBlocked(opportunity.id, applicantId, uid, !blockedByMe)
                     }
                     confirmBlock = false
-                } catch (_: TimeoutCancellationException) { error = "No se confirmÃ³ el cambio. Revisa el estado antes de intentarlo de nuevo" }
+                } catch (_: TimeoutCancellationException) { error = "No se confirmó el cambio. Revisa el estado antes de intentarlo de nuevo" }
                 catch (e: CancellationException) { throw e }
-                catch (_: Exception) { error = "No se pudo cambiar el bloqueo. Revisa tu conexiÃ³n" }
+                catch (_: Exception) { error = "No se pudo cambiar el bloqueo. Revisa tu conexión" }
                 finally { blockBusy = false }
             }
         }) { Text(if (blockedByMe) "Desbloquear" else "Bloquear") } },
@@ -111,10 +111,10 @@ fun ConversationScreen(services: FirebaseServices?, opportunity: Opportunity?, a
     if (reporting) {
         AlertDialog(
             onDismissRequest = { if (!reportBusy) reporting = false },
-            title = { Text("Reportar conversaciÃ³n") },
+            title = { Text("Reportar conversación") },
             text = {
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("CuÃ©ntanos quÃ© ocurriÃ³. El historial de mensajes no se adjunta automÃ¡ticamente")
+                    Text("Cuéntanos qué ocurrió. El historial de mensajes no se adjunta automáticamente")
                     listOf("Acoso o trato inapropiado", "Solicitud sospechosa", "Otro").forEach { reason ->
                         FilterChip(selected = reason == reportReason, onClick = { reportReason = reason }, enabled = !reportBusy, label = { Text(reason) })
                     }
@@ -134,9 +134,9 @@ fun ConversationScreen(services: FirebaseServices?, opportunity: Opportunity?, a
                             }
                             reportSent = true; reporting = false
                         } catch (_: TimeoutCancellationException) {
-                            reportError = "No se confirmÃ³ el envÃ­o. Revisa tus reportes antes de intentarlo otra vez"
+                            reportError = "No se confirmó el envío. Revisa tus reportes antes de intentarlo otra vez"
                         } catch (e: CancellationException) { throw e }
-                        catch (_: Exception) { reportError = "No se pudo confirmar el envÃ­o. Revisa tus reportes o intÃ©ntalo mÃ¡s tarde" }
+                        catch (_: Exception) { reportError = "No se pudo confirmar el envío. Revisa tus reportes o inténtalo más tarde" }
                         finally { reportBusy = false }
                     }
                 }) { Text("Enviar reporte") }
@@ -172,38 +172,38 @@ fun ConversationScreen(services: FirebaseServices?, opportunity: Opportunity?, a
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver") }
             Column(Modifier.weight(1f)) {
-                Text("ConversaciÃ³n", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Conversación", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(opportunity.title, style = MaterialTheme.typography.bodySmall, maxLines = 2)
             }
-            EmpuWalkIn(EmpuMood.HAPPY, Modifier.size(48.dp))
+            EmpuWalkIn(EmpuMood.MESSAGING, Modifier.size(48.dp))
         }
         error?.let { AppNotice(it, isError = true) }
-        AppNotice("Por seguridad, no envÃ­es contraseÃ±as, cÃ³digos de verificaciÃ³n ni dinero para postular")
+        AppNotice("Por seguridad, no envíes contraseñas, códigos de verificación ni dinero para postular")
         if (blockError) {
-            AppNotice("No se pudo verificar el bloqueo de la conversaciÃ³n", isError = true)
+            AppNotice("No se pudo verificar el bloqueo de la conversación", isError = true)
             TextButton(onClick = { retryGeneration++ }) { Text("Reintentar") }
         } else if (blockReady != 3) {
-            Text("Comprobando seguridad de la conversaciÃ³n", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Comprobando seguridad de la conversación", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else if (blockReady == 3) {
-            TextButton(onClick = { confirmBlock = true }, modifier = Modifier.align(Alignment.End)) { Text(if (blockedByMe) "Desbloquear conversaciÃ³n" else "Bloquear conversaciÃ³n") }
-            if (blockedByMe || blockedByOther) AppNotice(if (blockedByMe) "Bloqueaste esta conversaciÃ³n" else "Esta conversaciÃ³n no admite mensajes por el momento")
+            TextButton(onClick = { confirmBlock = true }, modifier = Modifier.align(Alignment.End)) { Text(if (blockedByMe) "Desbloquear conversación" else "Bloquear conversación") }
+            if (blockedByMe || blockedByOther) AppNotice(if (blockedByMe) "Bloqueaste esta conversación" else "Esta conversación no admite mensajes por el momento")
         }
         if (BuildConfig.CONVERSATION_REPORTS_ENABLED) {
-            if (reportSent) AppNotice("Reporte enviado para revisiÃ³n")
-            else TextButton(onClick = { reporting = true; reportError = null }, modifier = Modifier.align(Alignment.End)) { Text("Reportar conversaciÃ³n") }
+            if (reportSent) AppNotice("Reporte enviado para revisión")
+            else TextButton(onClick = { reporting = true; reportError = null }, modifier = Modifier.align(Alignment.End)) { Text("Reportar conversación") }
         }
         statusError?.let { AppNotice(it, isError = true) }
         messagesError?.let { AppNotice(it, isError = true) }
         if (statusError != null || messagesError != null) TextButton(onClick = { retryGeneration++ }) { Text("Reintentar") }
         if (loading) AppLoadingState("Cargando mensajes")
         LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-            if (!loading && messagesError == null && messages.isEmpty()) item { AppNotice("Coordinen aquÃ­ los detalles de la oportunidad") }
+            if (!loading && messagesError == null && messages.isEmpty()) item { AppNotice("Coordinen aquí los detalles de la oportunidad") }
             items(messages, key = { it.id }) { message ->
                 val mine = message.sender == uid
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
                     Surface(shape = MaterialTheme.shapes.large, color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.widthIn(max = 300.dp)) {
                         Column(Modifier.padding(14.dp)) {
-                            Text(if (mine) "TÃº" else "Otra persona", style = MaterialTheme.typography.labelSmall)
+                            Text(if (mine) "Tú" else "Otra persona", style = MaterialTheme.typography.labelSmall)
                             Text(message.text, style = MaterialTheme.typography.bodyLarge)
                             message.sentAt?.let { Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
@@ -211,7 +211,7 @@ fun ConversationScreen(services: FirebaseServices?, opportunity: Opportunity?, a
                 }
             }
         }
-        if (!loading && !statusLoading && statusError == null && blockReady == 3 && !blockedByMe && !blockedByOther && !canSend) AppNotice("Esta conversaciÃ³n estÃ¡ disponible solo como historial")
+        if (!loading && !statusLoading && statusError == null && blockReady == 3 && !blockedByMe && !blockedByOther && !canSend) AppNotice("Esta conversación está disponible solo como historial")
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(value = text, onValueChange = { text = it.take(2000) }, enabled = canSend && !busy,
                 label = { Text("Mensaje") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default), modifier = Modifier.weight(1f), maxLines = 4)
@@ -225,9 +225,9 @@ fun ConversationScreen(services: FirebaseServices?, opportunity: Opportunity?, a
                                 repository.send(opportunity.id, applicantId, uid, message)
                             }
                             if (text.trim() == message) text = ""
-                        } catch (_: TimeoutCancellationException) { error = "No se confirmÃ³ el envÃ­o, revisa la conversaciÃ³n antes de volver a intentarlo" }
+                        } catch (_: TimeoutCancellationException) { error = "No se confirmó el envío, revisa la conversación antes de volver a intentarlo" }
                         catch (exception: CancellationException) { throw exception }
-                        catch (_: Exception) { error = "No se pudo enviar el mensaje, revisa tu conexiÃ³n" }
+                        catch (_: Exception) { error = "No se pudo enviar el mensaje, revisa tu conexión" }
                         finally { busy = false }
                     }
                 }

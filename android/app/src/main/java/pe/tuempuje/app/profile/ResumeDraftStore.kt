@@ -17,6 +17,13 @@ data class ResumeDraft(
     val answers: String = "",
 )
 
+/** A local index only. The CV text stays in the draft record and never in analytics. */
+data class ResumeDraftSummary(
+    val opportunityId: String?,
+    val goal: String,
+    val updatedAtSeconds: Long,
+)
+
 internal fun resumeDraftKey(uid: String, opportunityId: String?): String =
     "$uid/${if (opportunityId == null) "general" else "oferta/$opportunityId"}"
 
@@ -43,15 +50,30 @@ class ResumeDraftStore(context: Context) {
     }
 
     fun save(uid: String, opportunityId: String?, draft: ResumeDraft): Boolean =
-        preferences.edit().putString(resumeDraftKey(uid, opportunityId), jsonFor(draft)).commit()
+        preferences.edit()
+            .putString(resumeDraftKey(uid, opportunityId), jsonFor(draft))
+            .putLong("meta/${resumeDraftKey(uid, opportunityId)}", System.currentTimeMillis() / 1000)
+            .commit()
 
     fun saveInBackground(uid: String, opportunityId: String?, draft: ResumeDraft) {
-        preferences.edit().putString(resumeDraftKey(uid, opportunityId), jsonFor(draft)).apply()
+        preferences.edit()
+            .putString(resumeDraftKey(uid, opportunityId), jsonFor(draft))
+            .putLong("meta/${resumeDraftKey(uid, opportunityId)}", System.currentTimeMillis() / 1000)
+            .apply()
     }
+
+    fun summaries(uid: String): List<ResumeDraftSummary> = preferences.all.keys
+        .filter { key -> key == resumeDraftKey(uid, null) || key.startsWith("$uid/oferta/") }
+        .mapNotNull { key ->
+            val opportunityId = key.substringAfter("$uid/oferta/", missingDelimiterValue = "").ifBlank { null }
+            val draft = load(uid, opportunityId) ?: return@mapNotNull null
+            ResumeDraftSummary(opportunityId, draft.goal, preferences.getLong("meta/$key", 0L))
+        }
+        .sortedByDescending { it.updatedAtSeconds }
 
     fun clearAccount(uid: String) {
         val editor = preferences.edit()
-        preferences.all.keys.filter { it.startsWith("$uid/") || it.startsWith("pdf/$uid/") }.forEach(editor::remove)
+        preferences.all.keys.filter { it.startsWith("$uid/") || it.startsWith("pdf/$uid/") || it.startsWith("meta/$uid/") }.forEach(editor::remove)
         editor.apply()
     }
 

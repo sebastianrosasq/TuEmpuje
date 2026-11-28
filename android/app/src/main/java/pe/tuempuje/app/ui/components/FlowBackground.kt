@@ -14,14 +14,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import pe.tuempuje.app.ui.LocalAppPreferences
+import pe.tuempuje.app.ui.InterfaceStyle
 
 @Composable
 fun FlowBackground() {
@@ -34,6 +37,7 @@ fun FlowBackground() {
     ) else rememberUpdatedState(0f)
     val accent = MaterialTheme.colorScheme.primary
     val light = MaterialTheme.colorScheme.background.luminance() > .5f
+    val interfaceStyle = preferences.interfaceStyle
     Box(Modifier.fillMaxSize().drawWithCache {
         val radius = size.width * .75f
         val first = Offset(size.width * .9f, size.height * .18f)
@@ -73,19 +77,44 @@ fun FlowBackground() {
         val beams = listOf(beamOne, beamTwo, beamThree)
         val haloStroke = Stroke(width = 22.dp.toPx(), cap = StrokeCap.Round)
         val lineStroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
+        val routeStroke = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(9.dp.toPx(), 8.dp.toPx())))
         onDrawBehind {
             drawCircle(brush = glow1, radius = radius, center = first)
             drawCircle(brush = glow2, radius = radius, center = second)
-            for (tile in -1..1) {
-                val offset = (tile + phase.value) * period
-                drawContext.transform.translate(0f, offset)
-                drawPath(ribbon, brush = ribbonTint)
-                drawPath(facet, brush = ribbonTint)
-                beams.forEach { beam ->
-                    drawPath(beam, brush = diffuse, style = haloStroke)
-                    drawPath(beam, brush = lightTrail, style = lineStroke)
+            when (interfaceStyle) {
+                InterfaceStyle.IMPULSO -> for (tile in -1..1) {
+                    val offset = (tile + phase.value) * period
+                    drawContext.transform.translate(0f, offset)
+                    drawPath(ribbon, brush = ribbonTint)
+                    drawPath(facet, brush = ribbonTint)
+                    beams.forEach { beam ->
+                        drawPath(beam, brush = diffuse, style = haloStroke)
+                        drawPath(beam, brush = lightTrail, style = lineStroke)
+                    }
+                    drawContext.transform.translate(0f, -offset)
                 }
-                drawContext.transform.translate(0f, -offset)
+                InterfaceStyle.EDITORIAL -> {
+                    val shift = phase.value * size.height * .16f
+                    drawRect(accent.copy(alpha = if (light) .045f else .075f), Offset(size.width * .78f, -shift), Size(size.width * .22f, size.height * 1.2f))
+                    repeat(7) { index ->
+                        val y = (index * size.height / 6f + shift) % (size.height + 80f) - 40f
+                        drawLine(accent.copy(alpha = if (index % 2 == 0) .07f else .035f), Offset(0f, y), Offset(size.width, y - size.width * .22f), if (index % 2 == 0) 2.dp.toPx() else 1.dp.toPx())
+                    }
+                    drawLine(accent.copy(alpha = .18f), Offset(size.width * .06f, 0f), Offset(size.width * .06f, size.height), 3.dp.toPx())
+                }
+                InterfaceStyle.PASAPORTE -> {
+                    val route = Path().apply {
+                        moveTo(-size.width * .08f, size.height * (.22f + phase.value * .15f))
+                        cubicTo(size.width * .22f, size.height * .08f, size.width * .55f, size.height * .42f, size.width * 1.08f, size.height * .18f)
+                    }
+                    drawPath(route, accent.copy(alpha = if (light) .13f else .20f), style = routeStroke)
+                    drawCircle(accent.copy(alpha = if (light) .055f else .09f), size.width * .22f, Offset(size.width * .9f, size.height * .74f), style = Stroke(2.dp.toPx()))
+                    drawCircle(accent.copy(alpha = if (light) .035f else .06f), size.width * .17f, Offset(size.width * .9f, size.height * .74f), style = Stroke(1.dp.toPx()))
+                    repeat(11) { index ->
+                        val y = index * size.height / 10f
+                        drawLine(accent.copy(alpha = if (light) .025f else .04f), Offset(0f, y), Offset(size.width, y), 1f)
+                    }
+                }
             }
         }
     })

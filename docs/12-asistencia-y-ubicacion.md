@@ -24,11 +24,9 @@ Un modelo propio es una línea de investigación separada, no se recolectarán d
 
 La ubicación escrita sigue siendo una referencia proporcionada por quien publica, no una dirección validada ni una ubicación en tiempo real
 
-Una primera mejora puede abrir una búsqueda en la aplicación de mapas instalada sin solicitar ubicación del dispositivo, para un mapa integrado se propone que quien publica elija voluntariamente un punto aproximado y que quien postula pueda consultarlo sin exponer una dirección privada
+La aplicación muestra una tarjeta local de zona aproximada con distrito, pin y referencia visual de Arequipa. Mantiene la búsqueda en la aplicación de mapas instalada mediante una intención `geo:` sin solicitar ubicación del dispositivo ni revelar una dirección privada. No incluye Google Maps SDK ni una clave Maps mientras se mantenga la decisión de no facturar.
 
-El SDK de Google Maps requiere habilitar facturación y restringir la clave por aplicación y API, antes de activarlo deben revisarse las cuotas, los costos de servicios adicionales y los límites de uso
-
-Referencias: [selector de fecha de Material](https://developer.android.com/develop/ui/compose/components/datepickers), [configuración de Maps SDK](https://developers.google.com/maps/documentation/android-sdk/get-api-key) y [consumo y facturación de Maps SDK](https://developers.google.com/maps/documentation/android-sdk/usage-and-billing)
+Referencias: [selector de fecha de Material](https://developer.android.com/develop/ui/compose/components/datepickers) y [configuración de Maps SDK](https://developers.google.com/maps/documentation/android-sdk/get-api-key).
 
 ## Fechas en la publicación
 

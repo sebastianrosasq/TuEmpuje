@@ -50,9 +50,9 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
     var attempted by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     var discard by remember { mutableStateOf(false) }
-    val payment = paymentForEdit(opportunity.pay, amount, unit, initialPay != null, initialUnit)
+    val compensation = compensationForEdit(opportunity.pay, amount, unit, initialPay != null, initialUnit)
     val valid = title.trim().length in 3..120 && description.trim().length in 10..3000 && location.trim().length in 2..120 &&
-        requirements.trim().length in 2..1500 && schedule.trim().length in 2..120 && vacancies.toIntOrNull() in 1..99 && payment != null && (!includeBusiness || model.profileOrganization.trim().length >= 2) && (deadline == initialDeadline || deadline == null || deadline!! >= todayMillis)
+        requirements.trim().length in 2..1500 && schedule.trim().length in 2..120 && vacancies.toIntOrNull() in 1..99 && compensation != null && (!includeBusiness || model.profileOrganization.trim().length >= 2) && (deadline == initialDeadline || deadline == null || deadline!! >= todayMillis)
     val changed = title != opportunity.title || description != opportunity.description || location != opportunity.location ||
         schedule != opportunity.duration || requirements != opportunity.requirements || vacancies != opportunity.vacancies.toString() ||
         category != opportunity.category || amount != initialAmount || unit != initialUnit || noExperience != opportunity.noExperienceRequired || workMode != opportunity.workMode || includeBusiness != opportunity.publicBusinessName.isNotBlank() || deadline != initialDeadline
@@ -67,7 +67,7 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
             model.error?.let { AppNotice(it, isError = true) }
         } },
         confirmButton = { TextButton(enabled = !model.busy, onClick = {
-            model.editOpportunity(opportunity.id, title, description, location, payment.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience, workMode, includeBusiness, deadline?.let(::deadlineEndMillis), deadline != initialDeadline) { confirm = false; onBack() }
+            model.editOpportunity(opportunity.id, title, description, location, compensation.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience, workMode, includeBusiness, deadline?.let(::deadlineEndMillis), deadline != initialDeadline) { confirm = false; onBack() }
         }) { Text("Guardar") } }, dismissButton = { TextButton(enabled = !model.busy, onClick = { confirm = false }) { Text("Revisar") } })
     if (showDeadlinePicker) {
         val selectable = remember(todayMillis) { object : SelectableDates { override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= todayMillis } }
@@ -81,7 +81,7 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
         Text("Editar publicación", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("Revisa las condiciones antes de guardar los cambios")
         model.error?.let { AppNotice(it, isError = true) }
-        if (attempted && !valid) AppNotice("Revisa los campos y el monto de pago", isError = true)
+        if (attempted && !valid) AppNotice("Revisa los campos y la compensación declarada", isError = true)
         OutlinedTextField(title, { title = it.take(120) }, label = { Text("Título") }, modifier = Modifier.fillMaxWidth(), isError = attempted && title.trim().length !in 3..120)
         OutlinedTextField(description, { description = it.take(3000) }, label = { Text("Tareas") }, minLines = 3, modifier = Modifier.fillMaxWidth(), isError = attempted && description.trim().length !in 10..3000)
         OutlinedTextField(requirements, { requirements = it.take(1500) }, label = { Text("Conocimientos y requisitos") }, minLines = 2, modifier = Modifier.fillMaxWidth())
@@ -117,10 +117,10 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
         Text("Cierre de postulaciones", style = MaterialTheme.typography.titleMedium)
         OutlinedButton(onClick = { showDeadlinePicker = true }, modifier = Modifier.fillMaxWidth()) { Text(deadline?.let { "Hasta el ${displayWorkDate(it)}" } ?: "Elegir último día · opcional") }
         if (deadline != null) TextButton(onClick = { deadline = null }) { Text("Quitar fecha límite") }
-        if (initialPay == null) Text("Pago actual: " + opportunity.pay + ". Se conservará si dejas el monto vacío", style = MaterialTheme.typography.bodySmall)
+        if (initialPay == null) Text("Compensación actual: " + opportunity.pay + ". Se conservará si dejas el monto vacío", style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(9) }, label = { Text("Monto") }, prefix = { Text("S/ ") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-            OutlinedTextField(unit, {}, readOnly = true, label = { Text("Frecuencia de pago") }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) }, modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth())
+            OutlinedTextField(unit, {}, readOnly = true, label = { Text("Unidad de compensación") }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) }, modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth())
             ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 listOf("Por hora", "Por día", "Por tarea", "Por mes").forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = { unit = item; expanded = false }) }
             }

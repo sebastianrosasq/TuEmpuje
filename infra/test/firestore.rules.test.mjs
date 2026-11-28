@@ -25,9 +25,13 @@ const opportunity = (uid) => ({
   selectedCount: 0,
   status: 'published',
   createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+  sourceType: 'direct',
+  sourceLabel: 'TuEmpuje',
+  applyMode: 'internal',
   ...(uid === 'cliente' ? { publicBusinessName: 'Empresa de prueba', publicBusinessSector: '', publicBusinessDescription: '' } : {}),
 });
-const application = (uid) => ({ applicantId: uid, applicantName: `Perfil ${uid}`, applicantSkills: 'Edición', applicantAvailability: 'Tardes', applicantExperience: '', applicantDistrict: '', applicantEducation: '', applicantPortfolio: '', status: 'pending', createdAt: serverTimestamp() });
+const application = (uid) => ({ applicantId: uid, applicantName: `Perfil ${uid}`, applicantSkills: 'Edición', applicantAvailability: 'Tardes', applicantExperience: '', applicantDistrict: '', applicantEducation: '', applicantPortfolio: '', status: 'pending', cvAttached: false, createdAt: serverTimestamp() });
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -80,6 +84,17 @@ test('la fecha límite impide postulaciones posteriores y puede renovarse', asyn
   await assertFails(setDoc(doc(candidate, 'opportunities', 'con-fecha', 'applications', 'candidato'), application('candidato')));
   await assertSucceeds(updateDoc(job, { applicationDeadline: future, updatedAt: serverTimestamp() }));
   await assertSucceeds(setDoc(doc(candidate, 'opportunities', 'con-fecha', 'applications', 'candidato'), application('candidato')));
+});
+
+test('la publicación directa conserva procedencia interna y el comprobante de CV es explícito', async () => {
+  const owner = user('cliente'); const candidate = user('candidato');
+  await assertFails(setDoc(doc(owner, 'opportunities', 'origen-alterado'), {
+    ...opportunity('cliente'), sourceType: 'partner', sourceLabel: 'Fuente no autorizada', applyMode: 'external',
+  }));
+  const app = doc(candidate, 'opportunities', 'oferta', 'applications', 'candidato');
+  const { cvAttached, ...legacyApplication } = application('candidato');
+  await assertFails(setDoc(app, legacyApplication));
+  await assertSucceeds(setDoc(app, { ...application('candidato'), cvAttached: true }));
 });
 
 test('la bitácora es privada y solo la persona titular modifica experiencias válidas', async () => {
@@ -154,6 +169,22 @@ test('el CV de una postulación solo es visible para sus participantes y tiene t
   await assertSucceeds(updateDoc(app, { status: 'withdrawn', withdrawnAt: serverTimestamp() }));
   await assertFails(getDoc(doc(owner, 'opportunities', 'oferta', 'applications', 'candidato', 'privateFiles', 'cv')));
   await assertSucceeds(deleteDoc(cv));
+});
+
+test('los metadatos del CV extendido no exponen datos ni admiten rutas ajenas', async () => {
+  const worker = user('candidato'); const owner = user('cliente'); const other = user('otro');
+  const job = doc(owner, 'opportunities', 'cv-privado');
+  const app = doc(worker, 'opportunities', 'cv-privado', 'applications', 'candidato');
+  const cv = doc(worker, 'opportunities', 'cv-privado', 'applications', 'candidato', 'privateFiles', 'cv');
+  const path = 'candidato/123e4567-e89b-12d3-a456-426614174000.pdf';
+  const metadata = { provider: 'supabase', storagePath: path, fileName: 'cv-postulante.pdf', size: 900000, contentType: 'application/pdf', status: 'available', updatedAt: serverTimestamp() };
+  await assertSucceeds(setDoc(job, opportunity('cliente')));
+  const batch = writeBatch(worker); batch.set(app, { ...application('candidato'), cvAttached: true }); batch.set(cv, metadata);
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(getDoc(doc(owner, 'opportunities', 'cv-privado', 'applications', 'candidato', 'privateFiles', 'cv')));
+  await assertFails(getDoc(doc(other, 'opportunities', 'cv-privado', 'applications', 'candidato', 'privateFiles', 'cv')));
+  await assertFails(setDoc(doc(worker, 'opportunities', 'cv-privado', 'applications', 'candidato', 'privateFiles', 'cv'), { ...metadata, storagePath: 'otro/123e4567-e89b-12d3-a456-426614174000.pdf' }));
+  await assertFails(setDoc(doc(worker, 'opportunities', 'cv-privado', 'applications', 'candidato', 'privateFiles', 'cv'), { ...metadata, size: 5000001 }));
 });
 
 test('solo el titular crea, lee y edita su perfil privado', async () => {

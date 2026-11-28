@@ -31,6 +31,6 @@ class AccountEmpuMoodTest {
     }
 
     @Test fun `cada expresión conserva su identificador de Rive`() {
-        assertEquals((0..8).map(Int::toFloat), EmpuMood.entries.map { it.riveValue })
+        assertEquals(EmpuMood.entries.indices.map(Int::toFloat), EmpuMood.entries.map { it.riveValue })
     }
 }

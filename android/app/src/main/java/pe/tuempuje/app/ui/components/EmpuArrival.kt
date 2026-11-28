@@ -3,10 +3,10 @@ package pe.tuempuje.app.ui.components
 import android.animation.ValueAnimator
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -64,9 +64,9 @@ fun EmpuArrival(mood: EmpuMood, modifier: Modifier = Modifier, accessory: EmpuAc
         if (played) return@LaunchedEffect
         played = true
         coroutineScope {
-            launch { drop.animateTo(0f, keyframes { durationMillis = 700; -90f at 0; 8f at 500; -5f at 590; 0f at 700 }) }
-            launch { swing.animateTo(0f, keyframes { durationMillis = 850; -14f at 0; 8f at 500; -4f at 680; 0f at 850 }) }
-            launch { kotlinx.coroutines.delay(450); thread.animateTo(0f, tween(300, easing = FastOutSlowInEasing)) }
+            launch { drop.animateTo(0f, spring(stiffness = 430f, dampingRatio = .68f)) }
+            launch { swing.animateTo(0f, spring(stiffness = 390f, dampingRatio = .64f)) }
+            launch { kotlinx.coroutines.delay(150); thread.animateTo(0f, tween(180, easing = FastOutSlowInEasing)) }
         }
     }
     Box(modifier) {
@@ -92,11 +92,11 @@ fun EmpuGreeting(modifier: Modifier = Modifier, accessory: EmpuAccessory = EmpuA
         if (played) return@LaunchedEffect
         played = true
         coroutineScope {
-            launch { drop.animateTo(0f, keyframes { durationMillis = 700; -100f at 0; 8f at 480; -9f at 570; 0f at 700 }) }
-            launch { tilt.animateTo(0f, keyframes { durationMillis = 700; -65f at 0; 16f at 480; -7f at 580; 0f at 700 }) }
+            launch { drop.animateTo(0f, spring(stiffness = 230f, dampingRatio = .58f)) }
+            launch { tilt.animateTo(0f, spring(stiffness = 260f, dampingRatio = .62f)) }
         }
         wave.snapTo(0f)
-        wave.animateTo(2f, tween(700, easing = LinearEasing))
+        wave.animateTo(2f, tween(560, easing = LinearEasing))
         wave.snapTo(-1f)
     }
     Empu(EmpuMood.HAPPY, modifier.graphicsLayer { translationY = drop.value * density; rotationZ = tilt.value + idle.value }, accessory, wave = { wave.value })
@@ -108,15 +108,15 @@ fun EmpuWalkIn(mood: EmpuMood, modifier: Modifier = Modifier, accessory: EmpuAcc
     val transitioning = LocalEmpuInTransition.current
     var played by remember { mutableStateOf(false) }
     val idle = idleTilt(allowMotion)
-    val distance = remember { Animatable(if (allowMotion) 28f else 0f) }
+    val distance = remember { Animatable(if (allowMotion) 46f else 0f) }
     val stride = remember { Animatable(0f) }
     LaunchedEffect(allowMotion, transitioning) {
         if (!allowMotion || transitioning) { distance.snapTo(0f); stride.snapTo(0f); played = true; return@LaunchedEffect }
         if (played) return@LaunchedEffect
         played = true
         coroutineScope {
-            launch { distance.animateTo(0f, tween(700, easing = FastOutSlowInEasing)) }
-            launch { stride.animateTo(12.56637f, tween(700, easing = LinearEasing)); stride.snapTo(0f) }
+            launch { distance.animateTo(0f, tween(520, easing = FastOutSlowInEasing)) }
+            launch { stride.animateTo(12.566371f, tween(520, easing = LinearEasing)); stride.snapTo(0f) }
         }
     }
     Empu(mood, modifier.graphicsLayer { translationX = distance.value * density; rotationZ = idle.value }, accessory, walkPhase = { stride.value })

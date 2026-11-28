@@ -98,15 +98,15 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
             Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("MI BITÁCORA", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        Text(if (editing) "Cuenta lo que hiciste" else "Cada experiencia cuenta", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text("Proyectos, apoyos y aprendizajes también pueden mostrar tus habilidades", style = MaterialTheme.typography.bodyMedium)
+                        Text("MI IMPULSO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(if (editing) "Cuenta lo que hiciste" else "Tu evidencia de progreso", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text("Proyectos, apoyos y aprendizajes pueden convertirse en habilidades visibles para un CV", style = MaterialTheme.typography.bodyMedium)
                     }
-                    Empu(EmpuMood.HAPPY, Modifier.size(96.dp))
+                    Empu(EmpuMood.WRITING, Modifier.size(96.dp))
                 }
             }
         }
-        item { Text("Tu bitácora es privada. Solo se comparte lo que decidas añadir a tu CV o perfil", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text("Tu impulso es privado. Solo se comparte lo que decidas añadir a tu CV o perfil", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         error?.let { message -> item { AppNotice(message, isError = true); if (!editing) TextButton(onClick = { revision++ }) { Text("Reintentar") } } }
         if (editing) {
             item { Text("Tipo de experiencia", style = MaterialTheme.typography.titleMedium) }
@@ -145,6 +145,14 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
                 }
             }) { Text(if (saving) "Guardando…" else "Guardar experiencia") } }
         } else {
+            item {
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("Del registro a una oportunidad", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("Describe una experiencia real, elige qué evidencia quieres llevar a tu CV y busca oportunidades relacionadas con las habilidades que usaste.", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
             item { Button(enabled = !loading && error == null && entries.size < 50, onClick = { edit(null) }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Rounded.AutoAwesome, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Agregar experiencia") } }
             if (entries.size >= 50) item { AppNotice("Tu bitácora muestra hasta 50 experiencias. Elimina alguna si necesitas agregar otra") }
             if (loading) item { AppLoadingState("Cargando tu bitácora") }
