@@ -4,8 +4,7 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -16,8 +15,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import pe.tuempuje.app.ui.LocalAppPreferences
-import kotlin.math.PI
-import kotlin.math.sin
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 val LocalEmpuSharedScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
@@ -42,17 +39,15 @@ fun SharedEmpu(size: Dp, content: @Composable (Modifier) -> Unit) {
             animatedVisibilityScope = visibility,
             boundsTransform = { initial, target ->
                 keyframes {
-                    durationMillis = 320
-                    initial at 0 using LinearEasing
-                    val ease = CubicBezierEasing(.23f, 1f, .32f, 1f)
-                    for (step in 1 until 20) {
-                        val progress = ease.transform(step / 20f)
-                        val height = sin(PI.toFloat() * progress) * lift
-                        fun lerp(start: Float, end: Float) = start + (end - start) * progress
-                        Rect(lerp(initial.left, target.left), lerp(initial.top, target.top) - height,
-                            lerp(initial.right, target.right), lerp(initial.bottom, target.bottom) - height) at (step * 16) using LinearEasing
-                    }
-                    target at 320
+                    durationMillis = 270
+                    initial at 0 using FastOutSlowInEasing
+                    Rect(
+                        (initial.left + target.left) / 2f,
+                        (initial.top + target.top) / 2f - lift,
+                        (initial.right + target.right) / 2f,
+                        (initial.bottom + target.bottom) / 2f - lift,
+                    ) at 135 using FastOutSlowInEasing
+                    target at 270 using FastOutSlowInEasing
                 }
             },
         ).size(size)

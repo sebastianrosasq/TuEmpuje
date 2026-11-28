@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -44,6 +45,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -60,6 +63,32 @@ import pe.tuempuje.app.ui.theme.AppSpacing
 import pe.tuempuje.app.ui.LocalAppPreferences
 import pe.tuempuje.app.ui.InterfaceStyle
 import pe.tuempuje.app.R
+
+/**
+ * Translucent material used only by the Impulso interface. The animated scene remains visible
+ * through the panel while the layered edge keeps text readable in light and dark palettes.
+ */
+@Composable
+fun Modifier.impulsoGlass(shape: Shape, emphasized: Boolean = false): Modifier {
+    val colors = MaterialTheme.colorScheme
+    val fill = Brush.linearGradient(
+        listOf(
+            colors.surface.copy(alpha = if (emphasized) .86f else .76f),
+            colors.surfaceContainerHigh.copy(alpha = if (emphasized) .72f else .60f),
+            colors.primaryContainer.copy(alpha = if (emphasized) .28f else .16f),
+        ),
+    )
+    val edge = Brush.linearGradient(
+        listOf(
+            colors.onSurface.copy(alpha = .28f),
+            colors.primary.copy(alpha = .46f),
+            colors.onSurface.copy(alpha = .10f),
+        ),
+    )
+    return background(fill, shape)
+        .border(1.dp, edge, shape)
+        .border(0.5.dp, colors.surfaceTint.copy(alpha = .24f), shape)
+}
 
 @Composable
 fun AppNotice(message: String, modifier: Modifier = Modifier, isError: Boolean = false) {

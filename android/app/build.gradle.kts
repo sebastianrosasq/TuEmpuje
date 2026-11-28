@@ -118,7 +118,6 @@ dependencies {
     implementation("androidx.room:room-ktx:2.7.2")
     implementation("androidx.glance:glance-appwidget:1.1.1")
     ksp("androidx.room:room-compiler:2.7.2")
-    implementation("app.rive:rive-android:11.16.3")
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")

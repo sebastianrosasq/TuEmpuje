@@ -7,17 +7,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.tasks.await
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import pe.tuempuje.app.BuildConfig
 import pe.tuempuje.app.domain.model.CvUpload
 import pe.tuempuje.app.profile.MAX_PILOT_CV_BYTES
+import java.util.concurrent.TimeUnit
 
 /** Cliente mínimo de Storage para el piloto.
  * Solo usa la publishable key y el JWT Firebase del usuario; nunca una clave de servicio. */
 internal class SupabaseCvStorage(private val services: FirebaseServices) {
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(12, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
+        .writeTimeout(25, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
+        .build()
     private val baseUrl = BuildConfig.SUPABASE_URL.trim().trimEnd('/')
     private val publishableKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY.trim()
     private val configured get() = baseUrl.startsWith("https://") && publishableKey.isNotBlank()
@@ -32,11 +39,10 @@ internal class SupabaseCvStorage(private val services: FirebaseServices) {
 
     suspend fun upload(ownerId: String, upload: CvUpload): StoredCv {
         require(configured) { "El almacenamiento de CV no está disponible" }
-        require(upload.bytes.size in 5..MAX_PILOT_CV_BYTES) { "El PDF debe pesar hasta 5 MB" }
-        require(upload.bytes.copyOfRange(0, 5).contentEquals("%PDF-".toByteArray())) { "Selecciona un archivo PDF válido" }
-        val path = "$ownerId/${UUID.randomUUID()}.pdf"
+        SupabaseCvPolicy.validate(ownerId, upload)
+        val path = SupabaseCvPolicy.path(ownerId, UUID.randomUUID().toString())
         execute(
-            Request.Builder().url("$baseUrl/storage/v1/object/$BUCKET/$path")
+            Request.Builder().url(objectUrl(path))
                 .header("x-upsert", "false")
                 .put(upload.bytes.toRequestBody(PDF.toMediaType()))
                 .build(),
@@ -46,7 +52,7 @@ internal class SupabaseCvStorage(private val services: FirebaseServices) {
 
     suspend fun download(path: String): ByteArray {
         require(configured) { "El almacenamiento de CV no está disponible" }
-        return execute(Request.Builder().url("$baseUrl/storage/v1/object/$BUCKET/$path").get().build(), readBytes = true)
+        return execute(Request.Builder().url(objectUrl(path)).get().build(), readBytes = true)
     }
 
     suspend fun share(path: String, ownerId: String, recipientId: String, opportunityId: String) {
@@ -63,12 +69,15 @@ internal class SupabaseCvStorage(private val services: FirebaseServices) {
 
     suspend fun revokeShare(path: String) {
         require(configured) { "No se pudo revocar el acceso al CV. Vuelve a intentarlo" }
-        execute(Request.Builder().url("$baseUrl/rest/v1/cv_shares?object_path=eq.${path.replace("/", "%2F")}").delete().build())
+        val url = "$baseUrl/rest/v1/cv_shares".toHttpUrl().newBuilder()
+            .addQueryParameter("object_path", "eq.$path")
+            .build()
+        execute(Request.Builder().url(url).delete().build())
     }
 
     suspend fun delete(path: String) {
         if (!configured) return
-        execute(Request.Builder().url("$baseUrl/storage/v1/object/$BUCKET/$path").delete().build())
+        execute(Request.Builder().url(objectUrl(path)).delete().build())
     }
 
     private suspend fun currentToken(forceRefresh: Boolean): com.google.firebase.auth.GetTokenResult? {
@@ -89,5 +98,26 @@ internal class SupabaseCvStorage(private val services: FirebaseServices) {
 
     private fun json(value: String) = value.replace("\\", "\\\\").replace("\"", "\\\"")
 
+    private fun objectUrl(path: String) = "$baseUrl/storage/v1/object".toHttpUrl().newBuilder()
+        .addPathSegment(BUCKET)
+        .apply { path.split('/').forEach(::addPathSegment) }
+        .build()
+
     private companion object { const val BUCKET = "application-cvs"; const val PDF = "application/pdf" }
+}
+
+internal object SupabaseCvPolicy {
+    private val firebaseUid = Regex("^[A-Za-z0-9:_-]{6,128}$")
+
+    fun validate(ownerId: String, upload: CvUpload) {
+        require(firebaseUid.matches(ownerId)) { "La cuenta no es válida para almacenar el CV" }
+        require(upload.bytes.size in 5..MAX_PILOT_CV_BYTES) { "El PDF debe pesar hasta 5 MB" }
+        require(upload.bytes.copyOfRange(0, 5).contentEquals("%PDF-".toByteArray())) { "Selecciona un archivo PDF válido" }
+    }
+
+    fun path(ownerId: String, identifier: String): String {
+        require(firebaseUid.matches(ownerId)) { "La cuenta no es válida para almacenar el CV" }
+        require(Regex("^[A-Za-z0-9-]{8,64}$").matches(identifier)) { "El identificador del CV no es válido" }
+        return "$ownerId/$identifier.pdf"
+    }
 }

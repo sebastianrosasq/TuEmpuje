@@ -18,6 +18,8 @@ create table if not exists public.cv_shares (
 alter table public.cv_shares enable row level security;
 revoke all on public.cv_shares from anon;
 grant select, insert, delete on public.cv_shares to authenticated;
+create index if not exists cv_shares_recipient_idx on public.cv_shares (recipient_uid, object_path);
+create index if not exists cv_shares_opportunity_idx on public.cv_shares (opportunity_id);
 
 drop policy if exists "cv share owner insert" on public.cv_shares;
 create policy "cv share owner insert" on public.cv_shares for insert to authenticated

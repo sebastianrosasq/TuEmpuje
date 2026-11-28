@@ -154,9 +154,11 @@ private fun DrawScope.drawEmpuCharacter(
         drawLine(EmpuCream, p(baseX, 172f + bodyBounce), knee, 10f * u, StrokeCap.Round)
         drawLine(EmpuInk, knee, ankle, 13f * u, StrokeCap.Round)
         drawLine(EmpuCream, knee, ankle, 7f * u, StrokeCap.Round)
-        drawRoundRect(EmpuShoe, p(baseX - 17f + swing, 196f + bodyBounce), Size(35f * u, 17f * u), CornerRadius(9f * u))
-        drawRoundRect(EmpuInk, p(baseX - 17f + swing, 196f + bodyBounce), Size(35f * u, 17f * u), CornerRadius(9f * u), style = Stroke(4f * u))
-        drawLine(Color.White.copy(alpha = .16f), p(baseX - 10f + swing, 201f + bodyBounce), p(baseX + 7f + swing, 201f + bodyBounce), 2f * u, StrokeCap.Round)
+        rotate(if (walking) swing * .55f else sin(idlePhase + baseX) * .5f, p(baseX + swing, 204f + bodyBounce)) {
+            drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF304B5B), EmpuShoe)), p(baseX - 17f + swing, 196f + bodyBounce), Size(35f * u, 17f * u), CornerRadius(9f * u))
+            drawRoundRect(EmpuInk, p(baseX - 17f + swing, 196f + bodyBounce), Size(35f * u, 17f * u), CornerRadius(9f * u), style = Stroke(4f * u))
+            drawLine(Color.White.copy(alpha = .25f), p(baseX - 10f + swing, 200f + bodyBounce), p(baseX + 7f + swing, 200f + bodyBounce), 2f * u, StrokeCap.Round)
+        }
     }
     leg(98f, -stride); leg(143f, stride)
 
@@ -168,6 +170,14 @@ private fun DrawScope.drawEmpuCharacter(
     }
     drawPath(torso, Brush.verticalGradient(listOf(Color.White, EmpuCream), 112f * u, 183f * u))
     drawPath(torso, EmpuInk, style = Stroke(5.5f * u, cap = StrokeCap.Round))
+    drawPath(Path().apply {
+        moveTo(98f * u, (127f + bodyBounce) * u)
+        quadraticTo(112f * u, (119f + bodyBounce) * u, 126f * u, (123f + bodyBounce) * u)
+    }, Color.White.copy(alpha = .68f), style = Stroke(4f * u, cap = StrokeCap.Round))
+    drawPath(Path().apply {
+        moveTo(151f * u, (135f + bodyBounce) * u)
+        quadraticTo(158f * u, (151f + bodyBounce) * u, 149f * u, (168f + bodyBounce) * u)
+    }, EmpuCreamShade.copy(alpha = .65f), style = Stroke(5f * u, cap = StrokeCap.Round))
     drawRoundRect(EmpuShorts, p(87f, 166f + bodyBounce), Size(67f * u, 18f * u), CornerRadius(4f * u))
     drawLine(EmpuInk, p(120f, 168f + bodyBounce), p(120f, 182f + bodyBounce), 4f * u, StrokeCap.Round)
     line(91f, 128f + bodyBounce, 84f, 165f + bodyBounce, EmpuMintDark, 7f)
@@ -183,13 +193,13 @@ private fun DrawScope.drawEmpuCharacter(
     val rightAngle = when {
         wavePhase >= 0f -> -.95f + sin(wavePhase * PI.toFloat()) * .34f
         walking -> .18f - stride / 34f
-        else -> automaticWave + if (motion) sin(idlePhase * .7f) * .035f else 0f
+        else -> automaticWave + if (motion) sin(idlePhase * .7f) * .075f else 0f
     }
     val leftAngle = when {
         walking -> 3.0f - stride / 34f
         mood == EmpuMood.CELEBRATING -> -2.16f
         mood in setOf(EmpuMood.SEARCHING, EmpuMood.REVIEWING_CV, EmpuMood.MESSAGING, EmpuMood.WRITING) -> -.30f
-        else -> 3.05f
+        else -> 3.05f + if (motion) sin(idlePhase * .7f + PI.toFloat()) * .055f else 0f
     }
     fun arm(startX: Float, angle: Float, behindProp: Boolean = false) {
         val sy = 140f + bodyBounce
@@ -214,6 +224,11 @@ private fun DrawScope.drawEmpuCharacter(
     drawPath(head, Brush.radialGradient(listOf(Color.White, EmpuCream, EmpuCreamShade.copy(alpha = .76f)), p(104f, headY + 34f), 93f * u))
     drawPath(head, EmpuInk, style = Stroke(6f * u, cap = StrokeCap.Round))
     drawCircle(Color.White.copy(alpha = .48f), 9f * u, p(94f, headY + 30f))
+    drawArc(
+        EmpuCreamShade.copy(alpha = .55f), 300f, 78f, false,
+        topLeft = p(67f, headY + 9f), size = Size(111f * u, 94f * u),
+        style = Stroke(3.2f * u, cap = StrokeCap.Round),
+    )
     val hair = Path().apply {
         moveTo(67f * u, (headY + 31f) * u); quadraticTo(103f * u, (headY - 3f) * u, 164f * u, (headY + 20f) * u)
         lineTo(175f * u, (headY + 44f) * u); quadraticTo(146f * u, (headY + 20f) * u, 108f * u, (headY + 36f) * u)

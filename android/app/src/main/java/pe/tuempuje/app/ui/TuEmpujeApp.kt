@@ -128,6 +128,8 @@ import pe.tuempuje.app.ui.components.EmpuProvider
 import pe.tuempuje.app.ui.components.OpportunityMap
 import pe.tuempuje.app.ui.components.BrandMark
 import pe.tuempuje.app.ui.components.stylePanel
+import pe.tuempuje.app.ui.components.impulsoGlass
+import pe.tuempuje.app.ui.components.PdfPreviewCard
 import pe.tuempuje.app.ui.components.EmptyIllustration
 import pe.tuempuje.app.ui.components.WelcomeIntro
 import pe.tuempuje.app.ui.theme.EmpuLight
@@ -258,19 +260,26 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
         bottomBar = {
             if (currentRoute in destinations.map { it.route }) {
                 Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 10.dp), contentAlignment = Alignment.Center) {
-                    Surface(
-                        modifier = Modifier.widthIn(max = 600.dp),
-                        shape = when (preferences?.interfaceStyle ?: InterfaceStyle.IMPULSO) {
+                    val navigationShape = when (preferences?.interfaceStyle ?: InterfaceStyle.IMPULSO) {
                             InterfaceStyle.EDITORIAL -> RoundedCornerShape(12.dp)
                             InterfaceStyle.IMPULSO -> MaterialTheme.shapes.extraLarge
                             InterfaceStyle.PASAPORTE -> RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 10.dp, bottomEnd = 10.dp)
-                        },
+                        }
+                    Surface(
+                        modifier = Modifier.widthIn(max = 600.dp).then(
+                            if (preferences?.interfaceStyle == InterfaceStyle.IMPULSO) Modifier.impulsoGlass(navigationShape, emphasized = true) else Modifier
+                        ),
+                        shape = navigationShape,
                         color = when (preferences?.interfaceStyle ?: InterfaceStyle.IMPULSO) {
                             InterfaceStyle.EDITORIAL -> MaterialTheme.colorScheme.surfaceContainerLowest
-                            InterfaceStyle.IMPULSO -> MaterialTheme.colorScheme.surfaceContainerLow
+                            InterfaceStyle.IMPULSO -> Color.Transparent
                             InterfaceStyle.PASAPORTE -> MaterialTheme.colorScheme.surface
                         },
-                        border = androidx.compose.foundation.BorderStroke(if (preferences?.interfaceStyle == InterfaceStyle.EDITORIAL) 2.dp else 1.dp, if (preferences?.interfaceStyle == InterfaceStyle.PASAPORTE) MaterialTheme.colorScheme.primary.copy(alpha = .45f) else MaterialTheme.colorScheme.outlineVariant),
+                        border = when (preferences?.interfaceStyle ?: InterfaceStyle.IMPULSO) {
+                            InterfaceStyle.EDITORIAL -> androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.outlineVariant)
+                            InterfaceStyle.PASAPORTE -> androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .45f))
+                            InterfaceStyle.IMPULSO -> null
+                        },
                         tonalElevation = if (preferences?.interfaceStyle == InterfaceStyle.EDITORIAL) 0.dp else 3.dp,
                         shadowElevation = if (preferences?.interfaceStyle == InterfaceStyle.PASAPORTE) 4.dp else 8.dp,
                     ) {
@@ -692,20 +701,21 @@ private fun Hero() {
     val preferences = LocalAppPreferences.current
     val interfaceStyle = preferences?.interfaceStyle ?: InterfaceStyle.IMPULSO
     val accessory = if (preferences?.purpose == "employer") EmpuAccessory.BUSINESS else EmpuAccessory.WORK
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = when (interfaceStyle) {
+    val heroShape = when (interfaceStyle) {
             InterfaceStyle.EDITORIAL -> RoundedCornerShape(12.dp)
             InterfaceStyle.IMPULSO -> MaterialTheme.shapes.extraLarge
             InterfaceStyle.PASAPORTE -> RoundedCornerShape(18.dp)
-        },
+        }
+    Surface(
+        modifier = Modifier.fillMaxWidth().then(if (interfaceStyle == InterfaceStyle.IMPULSO) Modifier.impulsoGlass(heroShape, emphasized = true) else Modifier),
+        shape = heroShape,
         color = when (interfaceStyle) {
             InterfaceStyle.EDITORIAL -> MaterialTheme.colorScheme.surfaceContainerLowest
-            InterfaceStyle.IMPULSO -> MaterialTheme.colorScheme.primaryContainer
+            InterfaceStyle.IMPULSO -> Color.Transparent
             InterfaceStyle.PASAPORTE -> MaterialTheme.colorScheme.surface
         },
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)),
+        border = if (interfaceStyle == InterfaceStyle.IMPULSO) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)),
     ) {
         val colors = MaterialTheme.colorScheme
         when (interfaceStyle) {
@@ -729,8 +739,7 @@ private fun Hero() {
                 )
             }
             InterfaceStyle.IMPULSO -> Row(
-                Modifier.background(Brush.linearGradient(listOf(colors.primaryContainer, colors.primaryContainer, colors.secondaryContainer.copy(alpha = .78f))))
-                    .stylePanel(preferences?.visualStyle ?: VisualStyle.FLUJO, colors.primary)
+                Modifier.stylePanel(preferences?.visualStyle ?: VisualStyle.FLUJO, colors.primary)
                     .padding(start = 20.dp, end = 7.dp, top = 17.dp, bottom = 17.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -820,19 +829,26 @@ private fun OpportunityCard(opportunity: Opportunity, modifier: Modifier = Modif
         remaining == 1 -> "1 vacante"
         else -> "$remaining vacantes"
     }
-    Surface(
-        modifier = modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
-        shape = when (interfaceStyle) {
+    val cardShape = when (interfaceStyle) {
             InterfaceStyle.EDITORIAL -> RoundedCornerShape(10.dp)
             InterfaceStyle.IMPULSO -> MaterialTheme.shapes.large
             InterfaceStyle.PASAPORTE -> RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp, topEnd = 6.dp, bottomEnd = 6.dp)
-        },
+        }
+    Surface(
+        modifier = modifier.fillMaxWidth()
+            .then(if (interfaceStyle == InterfaceStyle.IMPULSO) Modifier.impulsoGlass(cardShape) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
+        shape = cardShape,
         color = when (interfaceStyle) {
             InterfaceStyle.EDITORIAL -> colors.surfaceContainerLowest
-            InterfaceStyle.IMPULSO -> colors.surfaceContainerLow
+            InterfaceStyle.IMPULSO -> Color.Transparent
             InterfaceStyle.PASAPORTE -> colors.surface
         },
-        border = androidx.compose.foundation.BorderStroke(if (interfaceStyle == InterfaceStyle.EDITORIAL) 2.dp else 1.dp, if (interfaceStyle == InterfaceStyle.PASAPORTE) colors.primary.copy(alpha = .46f) else colors.outlineVariant),
+        border = when (interfaceStyle) {
+            InterfaceStyle.EDITORIAL -> androidx.compose.foundation.BorderStroke(2.dp, colors.outlineVariant)
+            InterfaceStyle.PASAPORTE -> androidx.compose.foundation.BorderStroke(1.dp, colors.primary.copy(alpha = .46f))
+            InterfaceStyle.IMPULSO -> null
+        },
         tonalElevation = if (interfaceStyle == InterfaceStyle.IMPULSO) 1.dp else 0.dp,
     ) {
         Column(Modifier.stylePanel(preferences?.visualStyle ?: VisualStyle.FLUJO, colors.primary).padding(if (interfaceStyle == InterfaceStyle.EDITORIAL) 15.dp else AppSpacing.large), verticalArrangement = Arrangement.spacedBy(if (interfaceStyle == InterfaceStyle.EDITORIAL) 9.dp else 12.dp)) {
@@ -1054,6 +1070,7 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                     Text(if (selectedCv == null) "No has adjuntado un CV" else selectedCvName?.let { "Archivo: $it" } ?: "PDF seleccionado para esta oportunidad", style = MaterialTheme.typography.bodyMedium)
                     OutlinedButton(enabled = !cvBusy && !model.busy, onClick = { selectCv.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth()) { Text(if (selectedCv == null) "Elegir CV en PDF" else "Cambiar CV") }
                     if (selectedCv != null) {
+                        PdfPreviewCard(Uri.parse(selectedCv!!))
                         TextButton(enabled = !cvBusy && !model.busy, onClick = {
                             val selected = selectedCv ?: return@TextButton
                             cvPreviewError = null

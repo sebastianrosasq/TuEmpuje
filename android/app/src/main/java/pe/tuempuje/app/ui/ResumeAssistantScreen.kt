@@ -109,10 +109,13 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
     val scope = rememberCoroutineScope()
     val selectImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
+            val retained = runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }.isSuccess
             selectedImport = uri
             previewPage = 0
             pdfConsent = false
-            error = null
+            error = if (retained) null else "El archivo puede dejar de estar disponible si cierras la aplicación. Puedes continuar o elegirlo otra vez"
         }
     }
     val importedPreview by produceState<ImportedPdfPreview?>(null, selectedImport, previewPage) {
