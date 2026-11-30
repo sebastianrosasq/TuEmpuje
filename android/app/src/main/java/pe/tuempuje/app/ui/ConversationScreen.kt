@@ -28,6 +28,10 @@ import kotlinx.coroutines.withTimeout
 import pe.tuempuje.app.data.FirebaseServices
 import pe.tuempuje.app.data.ConversationMessage
 import pe.tuempuje.app.data.ConversationRepository
+import pe.tuempuje.app.data.OutgoingMessage
+import pe.tuempuje.app.data.OutgoingState
+import pe.tuempuje.app.data.pendingOutbox
+import pe.tuempuje.app.data.withState
 import pe.tuempuje.app.BuildConfig
 import pe.tuempuje.app.domain.model.Opportunity
 import pe.tuempuje.app.ui.components.AppLoadingState
@@ -66,6 +70,7 @@ fun ConversationScreen(services: FirebaseServices?, opportunity: Opportunity?, a
     var statusError by remember(opportunity.id, applicantId) { mutableStateOf<String?>(null) }
     var messagesError by remember(opportunity.id, applicantId) { mutableStateOf<String?>(null) }
     var retryGeneration by remember(opportunity.id, applicantId) { mutableIntStateOf(0) }
+    var outbox by remember(opportunity.id, applicantId) { mutableStateOf<List<OutgoingMessage>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var reporting by remember(opportunity.id, applicantId) { mutableStateOf(false) }
@@ -167,6 +172,19 @@ fun ConversationScreen(services: FirebaseServices?, opportunity: Opportunity?, a
                 .putString(conversationReadKey(uid, opportunity.id, applicantId), message.id).apply()
         }
     }
+    // Envía (o reenvía con el mismo id) y refleja el estado en la bandeja de salida.
+    fun deliver(id: String, message: String) {
+        outbox = if (outbox.any { it.id == id }) outbox.withState(id, OutgoingState.SENDING) else outbox + OutgoingMessage(id, message, OutgoingState.SENDING)
+        error = null
+        scope.launch {
+            outbox = try {
+                withTimeout(15_000) { repository.send(opportunity.id, applicantId, uid, message, id) }
+                outbox.withState(id, OutgoingState.SENT)
+            } catch (exception: CancellationException) {
+                if (exception is TimeoutCancellationException) outbox.withState(id, OutgoingState.FAILED) else throw exception
+            } catch (_: Exception) { outbox.withState(id, OutgoingState.FAILED) }
+        }
+    }
     val canSend = blockReady == 3 && !blockError && !blockedByMe && !blockedByOther && !statusLoading && statusError == null && opportunity.status in setOf("published", "closed") && applicationStatus in setOf("pending", "reviewing", "selected", "completed")
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -210,26 +228,32 @@ fun ConversationScreen(services: FirebaseServices?, opportunity: Opportunity?, a
                     }
                 }
             }
+            items(pendingOutbox(messages, outbox), key = { "salida-${it.id}" }) { outgoing ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (outgoing.state == OutgoingState.FAILED) 1f else .72f), modifier = Modifier.widthIn(max = 300.dp)) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text("Tú", style = MaterialTheme.typography.labelSmall)
+                            Text(outgoing.text, style = MaterialTheme.typography.bodyLarge)
+                            Text(outgoing.state.label, style = MaterialTheme.typography.labelSmall,
+                                color = if (outgoing.state == OutgoingState.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (outgoing.state == OutgoingState.FAILED) Row {
+                                TextButton(enabled = canSend, onClick = { deliver(outgoing.id, outgoing.text) }) { Text("Reintentar") }
+                                TextButton(onClick = { outbox = outbox.filterNot { it.id == outgoing.id }; if (text.isBlank()) text = outgoing.text }) { Text("Editar") }
+                            }
+                        }
+                    }
+                }
+            }
         }
         if (!loading && !statusLoading && statusError == null && blockReady == 3 && !blockedByMe && !blockedByOther && !canSend) AppNotice("Esta conversación está disponible solo como historial")
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(value = text, onValueChange = { text = it.take(2000) }, enabled = canSend && !busy,
                 label = { Text("Mensaje") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default), modifier = Modifier.weight(1f), maxLines = 4)
-            FilledIconButton(enabled = canSend && !busy && text.isNotBlank(), onClick = {
+            FilledIconButton(enabled = canSend && text.isNotBlank(), onClick = {
                 val message = text.trim()
                 if (message.isNotEmpty()) {
-                    busy = true; error = null
-                    scope.launch {
-                        try {
-                            withTimeout(15_000) {
-                                repository.send(opportunity.id, applicantId, uid, message)
-                            }
-                            if (text.trim() == message) text = ""
-                        } catch (_: TimeoutCancellationException) { error = "No se confirmó el envío, revisa la conversación antes de volver a intentarlo" }
-                        catch (exception: CancellationException) { throw exception }
-                        catch (_: Exception) { error = "No se pudo enviar el mensaje, revisa tu conexión" }
-                        finally { busy = false }
-                    }
+                    text = ""
+                    deliver(repository.newMessageId(opportunity.id, applicantId), message)
                 }
             }, modifier = Modifier.size(52.dp)) { Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Enviar mensaje") }
         }

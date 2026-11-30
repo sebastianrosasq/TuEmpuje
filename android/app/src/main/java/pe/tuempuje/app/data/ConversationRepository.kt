@@ -4,6 +4,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.tasks.await
 import java.util.Date
 
@@ -36,10 +37,22 @@ class ConversationRepository(private val firestore: FirebaseFirestore) {
         if (blocked) reference.set(mapOf("createdAt" to FieldValue.serverTimestamp())).await() else reference.delete().await()
     }
 
-    suspend fun send(jobId: String, applicantId: String, uid: String, text: String) {
-        application(jobId, applicantId).collection("messages").document().set(
-            mapOf("senderId" to uid, "text" to text, "createdAt" to FieldValue.serverTimestamp()),
-        ).await()
+    /** Identificador estable para un mensaje nuevo; se reutiliza en los reintentos. */
+    fun newMessageId(jobId: String, applicantId: String): String =
+        application(jobId, applicantId).collection("messages").document().id
+
+    /**
+     * Envío idempotente: si un intento anterior ya llegó al servidor, la regla rechaza la
+     * sobrescritura y se comprueba que el documento exista para darlo por enviado.
+     */
+    suspend fun send(jobId: String, applicantId: String, uid: String, text: String, messageId: String) {
+        val reference = application(jobId, applicantId).collection("messages").document(messageId)
+        try {
+            reference.set(mapOf("senderId" to uid, "text" to text, "createdAt" to FieldValue.serverTimestamp())).await()
+        } catch (failure: Exception) {
+            val stored = runCatching { reference.get(Source.SERVER).await() }.getOrNull()
+            if (stored?.exists() != true || stored.getString("senderId") != uid) throw failure
+        }
     }
 
     suspend fun report(reportId: String, uid: String, jobId: String, applicantId: String, reason: String, details: String) {
