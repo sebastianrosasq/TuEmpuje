@@ -74,6 +74,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -124,6 +125,8 @@ import pe.tuempuje.app.domain.model.OpportunityAction
 import pe.tuempuje.app.domain.model.OpportunityState
 import pe.tuempuje.app.domain.model.allowedActions
 import pe.tuempuje.app.domain.model.lifecycle
+import pe.tuempuje.app.domain.model.deadlineLabel
+import pe.tuempuje.app.domain.model.deadlineIsNear
 import pe.tuempuje.app.ui.components.SharedEmpu
 import pe.tuempuje.app.ui.components.LocalEmpuSharedScope
 import pe.tuempuje.app.ui.components.LocalEmpuVisibilityScope
@@ -238,11 +241,13 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
     var journalSearch by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val availableDestinations = destinations
+    // Barra según el rol: quien busca trabajo no ve «Publicar» hasta que publica algo; puede hacerlo desde Explorar.
+    val canSeePublish = model.profileAccountType == "company" || model.opportunities.any { it.own }
+    val availableDestinations = destinations.filter { it.route != "publicar" || canSeePublish }
     val navigationGroups = if (LocalConfiguration.current.fontScale >= 1.8f) availableDestinations.chunked(if (availableDestinations.size > 4) 3 else 2) else listOf(availableDestinations)
     val openDestination: (String) -> Unit = { route ->
         val current = nav.currentDestination?.route
-        if (route in availableDestinations.map { it.route }) {
+        if (route in destinations.map { it.route }) {
             if (cvOpportunityId != null) { cvOpportunityId = null; cvOpportunityTitle = ""; cvOpportunityRequirements = "" }
             if (route == "perfil") { profileHomeRevision++; openWorkProfile = false }
             if (current != route) {
@@ -290,7 +295,8 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
                         tonalElevation = if (preferences?.interfaceStyle == InterfaceStyle.EDITORIAL) 0.dp else 3.dp,
                         shadowElevation = if (preferences?.interfaceStyle == InterfaceStyle.PASAPORTE) 4.dp else 8.dp,
                     ) {
-                        Column(Modifier.stylePanel(preferences?.visualStyle ?: VisualStyle.FLUJO, MaterialTheme.colorScheme.primary)) {
+                        // Sin decoración: la franja del panel pisaba la primera etiqueta en Editorial.
+                        Column {
                             navigationGroups.forEach { group ->
                                 NavigationBar(containerColor = Color.Transparent, windowInsets = WindowInsets(0, 0, 0, 0)) {
                                     group.forEach { item ->
@@ -355,7 +361,7 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
             ) {
                 composable("explorar") {
                     CompositionLocalProvider(LocalEmpuVisibilityScope provides this@composable) {
-                    DestinationSurface { ExploreScreen(model, onSaved = { nav.navigate("guardados") }, onSettings = { nav.navigate("ajustes") }, onAccount = { openDestination("perfil") }, onPublish = { openDestination("publicar") }, onActivity = { openDestination("actividad") }, suggestedQuery = journalSearch, onQueryConsumed = { journalSearch = null }) { nav.navigate("detalle/$it") { launchSingleTop = true } } }
+                    DestinationSurface { ExploreScreen(model, onSaved = { nav.navigate("guardados") }, onAccount = { openDestination("perfil") }, onPublish = { openDestination("publicar") }, onActivity = { openDestination("actividad") }, suggestedQuery = journalSearch, onQueryConsumed = { journalSearch = null }) { nav.navigate("detalle/$it") { launchSingleTop = true } } }
                     }
                 }
                 composable("publicar") {
@@ -426,8 +432,9 @@ private fun DestinationSurface(content: @Composable () -> Unit) {
         Box(Modifier.fillMaxSize()) { pe.tuempuje.app.ui.components.FlowBackground(); content() }
     }
 }
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSettings: () -> Unit, onAccount: () -> Unit, onPublish: () -> Unit, onActivity: () -> Unit, suggestedQuery: String? = null, onQueryConsumed: () -> Unit = {}, open: (String) -> Unit) {
+private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onAccount: () -> Unit, onPublish: () -> Unit, onActivity: () -> Unit, suggestedQuery: String? = null, onQueryConsumed: () -> Unit = {}, open: (String) -> Unit) {
     val preferences = LocalAppPreferences.current
     val reduceMotion = LocalAppPreferences.current?.reduceMotion == true
     val keyboard = LocalSoftwareKeyboardController.current
@@ -471,48 +478,59 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSe
         }) { Text("Guardar") } },
         dismissButton = { TextButton(onClick = { saveSearchDialog = false }) { Text("Cancelar") } },
     )
+    val heroVisible = preferences?.exploreHeroHidden != true && model.applications.isEmpty() && model.opportunities.none { it.own }
+    val nextStepIndex = minOf(2, opportunities.size)
     LazyColumn(
-        contentPadding = PaddingValues(start = AppSpacing.screen, end = AppSpacing.screen, top = 20.dp, bottom = 26.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(start = AppSpacing.screen, end = AppSpacing.screen, top = 16.dp, bottom = 26.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { BrandHeader(onSaved, onSettings) }
-        item { Hero() }
-        item { AppSectionHeader("Busca por lo que sabes hacer", description = "Usa una palabra, una categoría o un distrito. Luego afina los resultados sin perder tu búsqueda.", eyebrow = "EXPLORAR") }
-        item {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it.take(120) },
-                label = { Text("Buscar oportunidades") },
-                placeholder = { Text("Ej. edición, atención o Cayma") },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                trailingIcon = if (query.isNotBlank()) { { IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, contentDescription = "Borrar búsqueda") } } } else null,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-                singleLine = true,
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).stylePanel(LocalAppPreferences.current?.visualStyle ?: VisualStyle.FLUJO, MaterialTheme.colorScheme.primary),
-            )
+        item { BrandHeader(onSaved) }
+        // La portada orienta en las primeras visitas; se oculta al postular o publicar, o a pedido.
+        if (heroVisible) item {
+            Box {
+                Hero()
+                IconButton(onClick = { preferences?.hideExploreHero() }, modifier = Modifier.align(Alignment.TopEnd)) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Ocultar portada")
+                }
+            }
         }
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(categories) { category ->
-                    FilterChip(
-                        selected = selectedCategory == category,
-                        onClick = { selectedCategory = category },
-                        label = { Text(category) },
+        // Buscador y categorías quedan fijos al desplazarse: la búsqueda siempre está a mano.
+        stickyHeader {
+            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it.take(120) },
+                        placeholder = { Text("Busca por lo que sabes hacer o un distrito") },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        trailingIcon = if (query.isNotBlank()) { { IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, contentDescription = "Borrar búsqueda") } } } else null,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                        singleLine = true,
+                        shape = RoundedCornerShape(18.dp),
+                        colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surface, focusedContainerColor = MaterialTheme.colorScheme.surface),
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Buscar oportunidades" },
                     )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item {
+                            FilterChip(
+                                selected = showFilters || activeFilters > 0,
+                                onClick = { showFilters = !showFilters },
+                                label = { Text(if (activeFilters > 0) "Filtros ($activeFilters)" else "Filtros") },
+                                leadingIcon = { Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                            )
+                        }
+                        items(categories) { category ->
+                            FilterChip(selected = selectedCategory == category, onClick = { selectedCategory = category }, label = { Text(category) })
+                        }
+                    }
                 }
             }
         }
         item {
-            OutlinedButton(onClick = { showFilters = !showFilters }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(if (showFilters) "Ocultar filtros" else if (activeFilters > 0) "Filtros ($activeFilters)" else "Filtrar")
-            }
             AnimatedVisibility(visible = showFilters) {
                 Surface(
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -526,7 +544,6 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSe
                     }
                     FilterChip(selected = availableOnly, onClick = { availableOnly = !availableOnly }, label = { Text("Con vacantes") })
                     FilterChip(selected = noExperienceOnly, onClick = { noExperienceOnly = !noExperienceOnly }, label = { Text("Sin experiencia requerida") })
-                    if (noExperienceOnly) Text("Solo se incluyen publicaciones donde se indicó que no hace falta experiencia", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("Fecha de publicación", style = MaterialTheme.typography.labelLarge)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(0 to "Cualquiera", 1 to "Últimas 24 horas", 7 to "Últimos 7 días", 30 to "Últimos 30 días").forEach { (days, label) ->
@@ -538,24 +555,15 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSe
                         item { FilterChip(selected = prioritizeInterests, onClick = { prioritizeInterests = true }, label = { Text("Mis intereses") }) }
                         item { FilterChip(selected = !prioritizeInterests, onClick = { prioritizeInterests = false }, label = { Text("Más recientes") }) }
                     }
-                    TextButton(onClick = ::clearFilters) { Text("Limpiar búsqueda y filtros") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = ::clearFilters) { Text("Limpiar") }
+                        TextButton(onClick = { showFilters = false }) { Text("Listo") }
+                    }
                 } }
             }
         }
-        if (model.userId != null && !model.loading) item {
-            if (model.profileAccountType == "company") {
-                EmployerCommandCenter(model.opportunities.filter { it.own }, onPublish)
-            } else {
-                val next = opportunities.firstOrNull { it.id !in model.applications && !it.own }
-                WorkerNextStep(model, next, onAccount, onActivity, open)
-            }
-        }
-        if (model.userId != null) item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (canSaveCurrentSearch) OutlinedButton(onClick = { savedSearchName = query.ifBlank { selectedCategory.takeIf { it != "Todas" } ?: "Mi búsqueda" }; saveSearchDialog = true }, modifier = Modifier.weight(1f)) { Text("Guardar búsqueda") }
-                if (preferences?.savedSearches?.isNotEmpty() == true) Text("Mis búsquedas", style = MaterialTheme.typography.labelLarge, modifier = if (canSaveCurrentSearch) Modifier.weight(1f) else Modifier)
-            }
-            if (preferences?.savedSearches?.isNotEmpty() == true) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (model.userId != null && preferences?.savedSearches?.isNotEmpty() == true) item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(preferences.savedSearches, key = { it.id }) { saved ->
                     var savedMenuExpanded by rememberSaveable(saved.id) { mutableStateOf(false) }
                     val newItems = availableItems.count { item ->
@@ -589,11 +597,16 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSe
             item { AppEmptyState("Encuentra tu próxima oportunidad", "Inicia sesión para consultar publicaciones y participar", "Ir a mi cuenta", EmptyIllustration.Intro, showMascot = false, onAction = onAccount) }
         }
         (model.feedError ?: model.error)?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = model::retry) { Text("Reintentar") } } }
-        if (interests.isNotEmpty() && prioritizeInterests && !model.loading) item { Text("Primero verás las categorías que elegiste", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Oportunidades", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                if (model.userId != null && !model.loading) Text("${opportunities.size} ${if (opportunities.size == 1) "resultado" else "resultados"}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.weight(1f)) {
+                    Text("Oportunidades", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    if (model.userId != null && !model.loading) Text(
+                        "${opportunities.size} ${if (opportunities.size == 1) "resultado" else "resultados"}" + if (interests.isNotEmpty() && prioritizeInterests) " · primero tus intereses" else "",
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (canSaveCurrentSearch) TextButton(onClick = { savedSearchName = query.ifBlank { selectedCategory.takeIf { it != "Todas" } ?: "Mi búsqueda" }; saveSearchDialog = true }) { Text("Guardar búsqueda") }
             }
         }
         if (model.loading && opportunities.isEmpty()) item { OpportunityLoadingState() }
@@ -603,10 +616,27 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSe
                 else AppEmptyState("No encontramos coincidencias", "Prueba con otra palabra o cambia los filtros", "Limpiar filtros", EmptyIllustration.Search) { clearFilters() }
             }
         }
-        items(opportunities, key = { it.id }) { opportunity ->
-            OpportunityCard(opportunity, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), availabilityConfirmed = !model.feedFromCache) { open(opportunity.id) }
+        opportunities.forEachIndexed { index, opportunity ->
+            // «Tu próximo impulso» se intercala después de las primeras ofertas, sin taparlas.
+            if (index == nextStepIndex) nextStepItem(model, opportunities, onAccount, onActivity, onPublish, open)
+            item(key = opportunity.id) {
+                OpportunityCard(opportunity, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), availabilityConfirmed = !model.feedFromCache) { open(opportunity.id) }
+            }
         }
-        item { QuickActions(onSaved, onPublish, true) }
+        if (opportunities.isNotEmpty() && opportunities.size <= nextStepIndex) nextStepItem(model, opportunities, onAccount, onActivity, onPublish, open)
+        if (model.userId != null && model.profileAccountType != "company") item {
+            TextButton(onClick = onPublish, modifier = Modifier.fillMaxWidth()) { Text("¿Necesitas apoyo con algo? Publica una oportunidad") }
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.nextStepItem(
+    model: OpportunityViewModel, opportunities: List<Opportunity>, onAccount: () -> Unit, onActivity: () -> Unit, onPublish: () -> Unit, open: (String) -> Unit,
+) {
+    if (model.userId == null || model.loading) return
+    item(key = "proximo-impulso") {
+        if (model.profileAccountType == "company") EmployerCommandCenter(model.opportunities.filter { it.own }, onPublish)
+        else WorkerNextStep(model, opportunities.firstOrNull { it.id !in model.applications && !it.own }, onAccount, onActivity, open)
     }
 }
 
@@ -614,16 +644,8 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSe
 private fun WorkerNextStep(model: OpportunityViewModel, candidate: Opportunity?, onAccount: () -> Unit, onActivity: () -> Unit, open: (String) -> Unit) {
     val active = model.applications.entries.firstOrNull { (_, status) -> status in setOf("pending", "reviewing", "selected") }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
-                    Icon(Icons.Rounded.Explore, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(10.dp).size(22.dp))
-                }
-                Column {
-                    Text("TU PRÓXIMO IMPULSO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    Text("Una acción concreta para avanzar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("TU PRÓXIMO IMPULSO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             when {
                 !model.profileReady -> {
                     Text("Completa tu perfil antes de postular", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -663,31 +685,7 @@ private fun EmployerCommandCenter(posts: List<Opportunity>, onPublish: () -> Uni
 }
 
 @Composable
-private fun QuickActions(onSaved: () -> Unit, onPublish: () -> Unit, canPublish: Boolean) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        QuickAction("Guardados", "Tus favoritos", Icons.Rounded.BookmarkBorder, Modifier.weight(1f), onSaved)
-        if (canPublish) QuickAction("Publicar", "Ofrece una oportunidad", Icons.Rounded.AddCircleOutline, Modifier.weight(1f), onPublish)
-    }
-}
-
-@Composable
-private fun QuickAction(title: String, description: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
-    Surface(
-        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        shape = MaterialTheme.shapes.large,
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(description, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
-@Composable
-private fun BrandHeader(onSaved: () -> Unit, onSettings: () -> Unit) {
+private fun BrandHeader(onSaved: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
@@ -699,7 +697,6 @@ private fun BrandHeader(onSaved: () -> Unit, onSettings: () -> Unit) {
             Text("Oportunidades que conectan", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         IconButton(onClick = onSaved) { Icon(Icons.Rounded.BookmarkBorder, contentDescription = "Oportunidades guardadas") }
-        IconButton(onClick = onSettings) { Icon(Icons.Rounded.Settings, contentDescription = "Personalizar aplicación") }
     }
 }
 
@@ -826,7 +823,8 @@ private fun OpportunityCard(opportunity: Opportunity, modifier: Modifier = Modif
     val saved = opportunity.id in preferences?.savedIds.orEmpty()
     val colors = MaterialTheme.colorScheme
     val remaining = (opportunity.vacancies - opportunity.selectedCount).coerceAtLeast(0)
-    val state = opportunity.lifecycle(Instant.now().epochSecond)
+    val nowSeconds = Instant.now().epochSecond
+    val state = opportunity.lifecycle(nowSeconds)
     val availability = when {
         state != OpportunityState.PUBLISHED -> state.label
         !availabilityConfirmed -> "Vacantes por confirmar"
@@ -855,12 +853,12 @@ private fun OpportunityCard(opportunity: Opportunity, modifier: Modifier = Modif
         },
         tonalElevation = if (interfaceStyle == InterfaceStyle.IMPULSO) 1.dp else 0.dp,
     ) {
-        Column(Modifier.stylePanel(preferences?.visualStyle ?: VisualStyle.FLUJO, colors.primary).padding(if (interfaceStyle == InterfaceStyle.EDITORIAL) 15.dp else AppSpacing.large), verticalArrangement = Arrangement.spacedBy(if (interfaceStyle == InterfaceStyle.EDITORIAL) 9.dp else 12.dp)) {
+        // Sin patrones decorativos detrás del texto: la tarjeta es lo más leído de la app.
+        Column(Modifier.padding(if (interfaceStyle == InterfaceStyle.EDITORIAL) 15.dp else AppSpacing.large), verticalArrangement = Arrangement.spacedBy(if (interfaceStyle == InterfaceStyle.EDITORIAL) 9.dp else 12.dp)) {
             when (interfaceStyle) {
                 InterfaceStyle.EDITORIAL -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("VACANTE", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = colors.primary)
                     HorizontalDivider(Modifier.weight(1f), thickness = 2.dp, color = colors.primary)
-                    Text(opportunity.category.uppercase(Locale.forLanguageTag("es-PE")), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant)
                 }
                 InterfaceStyle.PASAPORTE -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("REGISTRO DE OPORTUNIDAD", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.primary, modifier = Modifier.weight(1f))
@@ -891,6 +889,9 @@ private fun OpportunityCard(opportunity: Opportunity, modifier: Modifier = Modif
                 if (opportunity.location.isNotBlank()) AppMetricPill(opportunity.location)
                 opportunity.workMode?.takeIf { it.isNotBlank() }?.let { AppMetricPill(it) }
                 if (opportunity.noExperienceRequired == true) AppMetricPill("Primera experiencia", emphasized = true)
+                if (state == OpportunityState.PUBLISHED) deadlineLabel(opportunity.applicationDeadlineSeconds, nowSeconds)?.let {
+                    AppMetricPill(it, emphasized = deadlineIsNear(opportunity.applicationDeadlineSeconds, nowSeconds))
+                }
             }
             if (status != null) {
                 val selected = status == "Seleccionada"
@@ -1878,6 +1879,7 @@ private fun DraftField(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ActivityScreen(model: OpportunityViewModel, activityRevision: Int, openDestination: (String) -> Unit, open: (String) -> Unit) {
     val reduceMotion = LocalAppPreferences.current?.reduceMotion == true
@@ -1885,28 +1887,22 @@ private fun ActivityScreen(model: OpportunityViewModel, activityRevision: Int, o
     val myPosts = model.opportunities.filter { it.own }
     val myApplications = model.opportunities.filter { it.id in model.applications }
     val myExperiences = myApplications.filter { model.applications[it.id] == "completed" && model.confirmedWork[it.id] == true }
-    val purpose = LocalAppPreferences.current?.purpose
-    var section by rememberSaveable(activityRevision) { mutableStateOf(if (purpose == "worker") "Postulaciones" else "Publicaciones") }
+    val isCompany = model.profileAccountType == "company"
+    // Solo se muestran las secciones que aplican a la cuenta: una persona sin publicaciones no ve «Publicaciones (0)».
+    val showPosts = isCompany || myPosts.isNotEmpty()
+    val showApplications = !isCompany || myApplications.isNotEmpty()
+    var section by rememberSaveable(activityRevision) { mutableStateOf(if (showApplications && !isCompany) "Postulaciones" else "Publicaciones") }
     LazyColumn(contentPadding = PaddingValues(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item {
-            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)), modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.stylePanel(preferences?.visualStyle ?: VisualStyle.FLUJO, MaterialTheme.colorScheme.primary).padding(start = 18.dp, end = 6.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Tu actividad", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text("Entiende qué pasó y cuál es tu siguiente paso", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    }
-                    if (LocalConfiguration.current.fontScale < 1.3f && LocalAppPreferences.current?.showMascot != false) SharedEmpu(90.dp) { EmpuWalkIn(EmpuMood.IDLE, it, accessory = if (purpose == "employer") EmpuAccessory.BUSINESS else EmpuAccessory.WORK) }
-                }
-            }
-        }
+        item { ScreenTitle("Tu actividad", "Qué pasó y cuál es tu siguiente paso") }
         if (model.userId == null) item { AppEmptyState("Inicia sesión para ver tu actividad", "Tus publicaciones y postulaciones aparecerán aquí", "Ir a mi cuenta") { openDestination("perfil") } }
         if (model.loading || model.applicationsLoading) item { AppLoadingState("Cargando actividad") }
         (model.error ?: model.feedError ?: model.applicationsError ?: model.ownError)?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = model::retry) { Text("Reintentar") } } }
         item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { FilterChip(selected = section == "Publicaciones", onClick = { section = "Publicaciones" }, label = { Text("Publicaciones (${myPosts.size})") }) }
-                if (model.profileAccountType == "person" || myApplications.isNotEmpty()) item { FilterChip(selected = section == "Postulaciones", onClick = { section = "Postulaciones" }, label = { Text("Postulaciones (${myApplications.size})") }) }
-                if (model.profileAccountType == "person" || myExperiences.isNotEmpty()) item { FilterChip(selected = section == "Experiencias", onClick = { section = "Experiencias" }, label = { Text("Experiencias (${myExperiences.size})") }) }
+            // FlowRow en vez de una fila desplazable: ninguna sección queda cortada a la mitad.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (showPosts) FilterChip(selected = section == "Publicaciones", onClick = { section = "Publicaciones" }, label = { Text("Publicaciones (${myPosts.size})") })
+                if (showApplications) FilterChip(selected = section == "Postulaciones", onClick = { section = "Postulaciones" }, label = { Text("Postulaciones (${myApplications.size})") })
+                if (!isCompany || myExperiences.isNotEmpty()) FilterChip(selected = section == "Experiencias", onClick = { section = "Experiencias" }, label = { Text("Experiencias (${myExperiences.size})") })
             }
         }
         if (model.userId != null) item {
@@ -1933,7 +1929,7 @@ private fun ActivityScreen(model: OpportunityViewModel, activityRevision: Int, o
             }
         } else if (section == "Publicaciones") {
             if (myPosts.isEmpty()) item { AppEmptyState("Aún no tienes publicaciones", "Crea una oportunidad para encontrar apoyo", "Crear publicación", EmptyIllustration.Posts) { openDestination("publicar") } }
-            items(myPosts, key = { "post-${it.id}" }) { item -> OpportunityCard(item, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), status = when (item.status) { "removed" -> "Retirada"; "closed" -> "Cerrada"; else -> "Publicada" }, availabilityConfirmed = !model.feedFromCache) { open(item.id) } }
+            items(myPosts, key = { "post-${it.id}" }) { item -> OpportunityCard(item, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), status = item.lifecycle(Instant.now().epochSecond).label, availabilityConfirmed = !model.feedFromCache) { open(item.id) } }
         } else {
             if (myApplications.isEmpty()) item { AppEmptyState("Aún no tienes postulaciones", "Explora las oportunidades y encuentra una para ti", "Explorar oportunidades", EmptyIllustration.Applications) { openDestination("explorar") } }
             items(myApplications, key = { "application-${it.id}" }) { item ->
@@ -2033,5 +2029,14 @@ private fun ProfileScreen(onSettings: () -> Unit, onSaved: () -> Unit) {
         Text("TuEmpuje conecta oportunidades, habilidades y personas", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedButton(onClick = onSaved, modifier = Modifier.fillMaxWidth()) { Text("Oportunidades guardadas") }
         OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Personalizar aplicación") }
+    }
+}
+
+/** Título compacto de pestaña: deja la pantalla para el contenido en lugar de un panel con mascota. */
+@Composable
+internal fun ScreenTitle(title: String, subtitle: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth().semantics { heading() }) {
+        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

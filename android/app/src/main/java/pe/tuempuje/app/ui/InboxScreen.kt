@@ -64,17 +64,7 @@ fun InboxScreen(services: FirebaseServices?, model: OpportunityViewModel, onOpen
     val allEntries = (workerEntries + entries.values.flatten()).sortedWith(compareBy({ it.title }, { it.person }))
     val modelError = model.applicationsError ?: model.ownError ?: model.feedError
     LazyColumn(contentPadding = PaddingValues(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item {
-            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)), modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.stylePanel(LocalAppPreferences.current?.visualStyle ?: VisualStyle.FLUJO, MaterialTheme.colorScheme.primary).padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Mensajes", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text("Coordina solo con personas vinculadas a tus oportunidades", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    }
-                    if (LocalAppPreferences.current?.showMascot != false) SharedEmpu(104.dp) { EmpuWalkIn(EmpuMood.MESSAGING, it) }
-                }
-            }
-        }
+        item { ScreenTitle("Mensajes", "Coordina solo con personas vinculadas a tus oportunidades") }
         error?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = { retryGeneration++ }) { Text("Reintentar conversaciones") } } }
         modelError?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = model::retry) { Text("Reintentar") } } }
         if (model.loading || model.applicationsLoading || pending.values.any { it }) item { AppLoadingState("Cargando conversaciones") }

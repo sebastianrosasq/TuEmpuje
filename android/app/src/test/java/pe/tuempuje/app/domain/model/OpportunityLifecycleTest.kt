@@ -44,6 +44,18 @@ class OpportunityLifecycleTest {
         assertEquals(setOf(OpportunityAction.VIEW_CANDIDATES), job(own = true, status = "removed").allowedActions(now))
     }
 
+    @Test fun `el plazo se muestra en palabras y se destaca si es cercano`() {
+        val day = 86_400L
+        assertEquals(null, deadlineLabel(null, now))
+        assertEquals(null, deadlineLabel(now, now))
+        assertEquals("Cierra hoy", deadlineLabel(now + 3_600, now))
+        assertEquals("Cierra mañana", deadlineLabel(now + day + 60, now))
+        assertEquals("Cierra en 5 días", deadlineLabel(now + 5 * day + 60, now))
+        assertTrue(deadlineIsNear(now + day, now))
+        assertFalse(deadlineIsNear(now + 3 * day, now))
+        assertFalse(deadlineIsNear(now - 1, now))
+    }
+
     @Test fun `solo se reportan publicaciones activas de otras personas`() {
         assertTrue(OpportunityAction.REPORT in job().allowedActions(now))
         assertFalse(OpportunityAction.REPORT in job(status = "removed").allowedActions(now))

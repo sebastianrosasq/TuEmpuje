@@ -51,3 +51,21 @@ fun Opportunity.allowedActions(nowSeconds: Long): Set<OpportunityAction> {
         if (status == "published") add(OpportunityAction.REPORT)
     }
 }
+
+/**
+ * Plazo legible para la tarjeta: lo que más influye en decidir hoy. `null` si no hay fecha límite
+ * o ya pasó (ese caso lo cubre el estado «Plazo finalizado»).
+ */
+fun deadlineLabel(deadlineSeconds: Long?, nowSeconds: Long): String? {
+    if (deadlineSeconds == null || deadlineSeconds <= nowSeconds) return null
+    val days = ((deadlineSeconds - nowSeconds) / 86_400L).toInt()
+    return when (days) {
+        0 -> "Cierra hoy"
+        1 -> "Cierra mañana"
+        else -> "Cierra en $days días"
+    }
+}
+
+/** Los plazos de hasta dos días se destacan. */
+fun deadlineIsNear(deadlineSeconds: Long?, nowSeconds: Long): Boolean =
+    deadlineSeconds != null && deadlineSeconds > nowSeconds && deadlineSeconds - nowSeconds < 2 * 86_400L

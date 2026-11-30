@@ -101,6 +101,9 @@ class AppPreferences(context: Context) {
     var introSeen by mutableStateOf(storage.getBoolean("bienvenida_vista", false))
         private set
     fun markIntroSeen() { introSeen = true; storage.edit().putBoolean("bienvenida_vista", true).apply() }
+    var exploreHeroHidden by mutableStateOf(storage.getBoolean("portada_oculta", false))
+        private set
+    fun hideExploreHero() { exploreHeroHidden = true; storage.edit().putBoolean("portada_oculta", true).apply() }
     var reduceMotion by mutableStateOf(storage.getBoolean("reducir_movimiento", false))
         private set
     // Apagado por defecto: el fondo en movimiento cuesta batería y no aporta a la tarea.
