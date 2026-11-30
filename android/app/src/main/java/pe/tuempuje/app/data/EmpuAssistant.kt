@@ -7,8 +7,8 @@ import com.google.firebase.ai.type.content
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 
-data class OpportunityDraft(val title: String, val tasks: String, val requirements: String, val missing: String)
-data class ResumeSuggestion(val summary: String, val skills: String, val experience: String, val education: String, val questions: String)
+data class OpportunityDraft(val title: String, val tasks: String, val requirements: String, val missing: String, val notice: String = "")
+data class ResumeSuggestion(val summary: String, val skills: String, val experience: String, val education: String, val questions: String, val notice: String = "")
 
 internal fun assistantErrorMessage(error: Throwable): String {
     val detail = generateSequence(error) { it.cause }.take(5).joinToString(" ") { it.message.orEmpty() }.lowercase()
@@ -21,6 +21,8 @@ internal fun assistantErrorMessage(error: Throwable): String {
         else -> "No se pudo preparar la propuesta. Puedes intentar de nuevo o continuar manualmente"
     }
 }
+
+private val contactPattern = Regex("""[\w.+-]+@[\w-]+(\.[\w-]+)+|(https?://|www\.)\S+|(\+?51[\s-]?)?\b9\d{2}[\s-]?\d{3}[\s-]?\d{3}\b""", RegexOption.IGNORE_CASE)
 
 class EmpuAssistant(private val services: FirebaseServices) {
     suspend fun reviewResumePdf(pdf: ByteArray, opportunityRequirements: String = ""): ResumeSuggestion {
@@ -45,10 +47,8 @@ class EmpuAssistant(private val services: FirebaseServices) {
             """.trimIndent())
         }
         val response = withTimeout(45_000) { model.generateContent(prompt) }
-        val json = JSONObject(response.text ?: error("Respuesta vacía"))
-        return ResumeSuggestion(json.optString("summary").trim().take(1200), json.optString("skills").trim().take(1500),
-            json.optString("experience").trim().take(2500), json.optString("education").trim().take(1500),
-            json.optString("questions").trim().take(800))
+        // El PDF es la fuente: los hechos del documento se conservan, pero nunca datos de contacto.
+        return guardedResume(JSONObject(response.text ?: error("Respuesta vacía")), sources = null)
     }
 
     suspend fun draftResume(goal: String, skills: String, experience: String, education: String, instruction: String, opportunityRequirements: String = "", answers: String = ""): ResumeSuggestion {
@@ -77,10 +77,21 @@ class EmpuAssistant(private val services: FirebaseServices) {
             <respuestas>${answers.take(1200)}</respuestas>
         """.trimIndent()
         val response = withTimeout(45_000) { model.generateContent(prompt) }
-        val json = JSONObject(response.text ?: error("Respuesta vacía"))
-        return ResumeSuggestion(json.optString("summary").trim().take(1200), json.optString("skills").trim().take(1500),
-            json.optString("experience").trim().take(2500), json.optString("education").trim().take(1500),
-            json.optString("questions").trim().take(800))
+        return guardedResume(JSONObject(response.text ?: error("Respuesta vacía")),
+            sources = listOf(goal, skills, experience, education, instruction, opportunityRequirements, answers).joinToString("\n"))
+    }
+
+    /** Aplica el contrato de salida: [sources] nulo conserva hechos del PDF y solo retira contactos. */
+    private fun guardedResume(json: JSONObject, sources: String?): ResumeSuggestion {
+        val removed = mutableListOf<InventedFact>()
+        fun field(name: String, limit: Int): String {
+            val raw = json.optString(name).trim().take(limit)
+            val guarded = guardAssistantText(raw, sources ?: raw.replace(contactPattern, ""))
+            removed += guarded.removed
+            return guarded.text
+        }
+        return ResumeSuggestion(field("summary", 1200), field("skills", 1500), field("experience", 2500),
+            field("education", 1500), field("questions", 800), removedFactsNotice(removed.distinct()))
     }
 
     suspend fun draftOpportunity(input: String, noExperienceRequired: Boolean? = null, category: String = "", taskDetails: String = ""): OpportunityDraft {
@@ -123,11 +134,17 @@ class EmpuAssistant(private val services: FirebaseServices) {
         """.trimIndent()
         val response = withTimeout(45_000) { model.generateContent(prompt) }
         val json = JSONObject(response.text ?: error("Respuesta vacía"))
+        // Pago, horario y fechas se registran aparte: si el modelo los inventa se retiran y se avisa.
+        val sources = listOf(input, category, taskDetails).joinToString("\n")
+        val title = guardAssistantText(json.optString("title").trim().take(120), sources)
+        val tasks = guardAssistantText(json.optString("tasks").trim().take(3000), sources)
+        val requirements = guardAssistantText(json.optString("requirements").trim().take(1500), sources)
         return OpportunityDraft(
-            title = json.optString("title").trim().take(120),
-            tasks = json.optString("tasks").trim().take(3000),
-            requirements = json.optString("requirements").trim().take(1500),
+            title = title.text,
+            tasks = tasks.text,
+            requirements = requirements.text,
             missing = json.optString("missing").trim().take(800),
+            notice = removedFactsNotice((title.removed + tasks.removed + requirements.removed).distinct()),
         )
     }
 }

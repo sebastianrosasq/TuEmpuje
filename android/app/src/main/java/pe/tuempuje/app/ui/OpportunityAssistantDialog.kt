@@ -189,7 +189,7 @@ internal fun OpportunityAssistantDialog(
                                 val draft = EmpuAssistant(requireNotNull(services)).draftOpportunity(input, noExperience, category, taskDetails)
                                 title = draft.title; tasks = draft.tasks
                                 requirements = if (draft.requirements.isBlank() && noAdditionalRequirements) "Sin requisitos adicionales" else draft.requirements
-                                missing = if (noAdditionalRequirements && draft.requirements.isBlank()) "" else draft.missing
+                                missing = listOf(draft.notice, if (noAdditionalRequirements && draft.requirements.isBlank()) "" else draft.missing).filter { it.isNotBlank() }.joinToString("\n")
                                 step = 2
                             } catch (_: TimeoutCancellationException) { error = "La respuesta tardó demasiado. Inténtalo otra vez o usa el formulario manual" }
                             catch (e: CancellationException) { throw e }

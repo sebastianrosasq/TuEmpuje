@@ -225,6 +225,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
                 if (draft.experience.isNotBlank()) Text("Proyectos o experiencia: ${draft.experience}")
                 if (draft.education.isNotBlank()) Text("Formación: ${draft.education}")
                 if (draft.questions.isNotBlank()) AppNotice(draft.questions)
+                if (draft.notice.isNotBlank()) AppNotice(draft.notice)
             } },
             confirmButton = { TextButton(onClick = {
                 if (draft.summary.isNotBlank()) summary = draft.summary
