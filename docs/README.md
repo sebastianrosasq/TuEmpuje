@@ -19,6 +19,7 @@ La documentación reúne las decisiones de producto y desarrollo necesarias para
 | [Plan de 16 sprints](09-sprints.md) | Objetivos, entregas y criterios de aceptación |
 | [Línea base — Fase 0](15-baseline-fase-0.md) | Versión de referencia, controles, métricas en dispositivo y tamaño |
 | [Ejecución del plan 2.1](16-ejecucion-plan-2-1.md) | Qué se hizo en cada fase, cómo se comprobó y qué queda pendiente |
+| [Análisis crítico y plan v3](17-analisis-critico-y-plan-v3.md) | Hallazgos medidos, qué quitar, flujos rotos, opciones verificadas y etapas de la versión 3 |
 | [Guía de desarrollo](07-desarrollo.md) | Estructura y forma de organizar los cambios |
 | [Temas del curso](05-temas-del-curso.md) | Aplicación de los contenidos del semestre |
 
