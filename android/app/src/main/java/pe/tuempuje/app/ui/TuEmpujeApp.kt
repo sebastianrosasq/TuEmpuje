@@ -212,6 +212,7 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
                     }
                 } else if (services != null) TuEmpujeContent(services, model, resetCode, onResetConsumed, notificationDestination, notificationRevision, onChoosePurpose = { choosePurpose = true })
                 else Box(Modifier.safeDrawingPadding().padding(22.dp)) { AppNotice("No se pudo conectar con el servicio de cuentas") }
+                if (services != null && model.userId != null && model.profileLoaded) ConsentGate(model.userId) { services.auth.signOut() }
                 if (showIntro) WelcomeIntro { showIntro = false }
             }
         }

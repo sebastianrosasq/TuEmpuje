@@ -29,6 +29,7 @@ fun TermsScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         TextButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null); Text("Volver") }
         Text("Términos y servicios", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("Versión $TERMS_VERSION", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         AppNotice("Consulta estas condiciones antes de publicar, postular o compartir un documento. Los acuerdos se realizan directamente entre sus participantes")
         val sections = listOf(
             "Para qué sirve TuEmpuje" to "La aplicación facilita el encuentro entre personas que buscan oportunidades y quienes necesitan apoyo. Las condiciones de cada trabajo se acuerdan entre sus participantes",
@@ -37,6 +38,10 @@ fun TermsScreen(onBack: () -> Unit) {
             "Seguridad y convivencia" to "No compartas contraseñas o códigos de acceso ni envíes dinero para postular. Reporta las publicaciones o conductas que consideres engañosas o inseguras",
             "Asistencia de Empu" to "Empu puede proponer textos que debes revisar. Si solicitas ayuda, el contenido indicado se envía al servicio de asistencia configurado para generar sugerencias, según el aviso mostrado antes de cada solicitud",
             "Datos y disponibilidad" to "Los datos de cuenta, las postulaciones y los CV se usan para prestar las funciones solicitadas. El acceso a un CV se limita a las partes de la postulación. Puedes solicitar la eliminación de tu cuenta desde tu perfil; el equipo la procesa manualmente",
+            "Qué datos se guardan y dónde" to "Cuenta, perfil laboral, oportunidades, postulaciones y mensajes se guardan en Firebase (Google Cloud). Los CV de hasta 700 kB se guardan en Firebase; los CV más grandes del piloto, en un almacenamiento privado de Supabase. El documento de identidad es opcional. Las notas de seguimiento, búsquedas guardadas y borradores de CV permanecen en tu teléfono",
+            "Asistencia con inteligencia artificial" to "Solo cuando lo pides, el texto o PDF indicado se envía a Gemini mediante Firebase AI Logic para generar una propuesta. TuEmpuje retira de la respuesta montos, horarios, fechas y datos de contacto que no escribiste, y nada se publica ni se guarda sin tu confirmación",
+            "Cuánto tiempo se conservan" to "Los datos se conservan mientras tu cuenta exista. Puedes solicitar la eliminación desde tu perfil: durante el piloto la solicitud se atiende manualmente e incluye la cuenta, el perfil, tus publicaciones y postulaciones con sus mensajes, la bitácora, referencias, reportes y tus CV",
+            "Tus derechos" to "Puedes acceder, rectificar, cancelar u oponerte al tratamiento de tus datos (derechos ARCO). Edita tu perfil en cualquier momento, quita el documento de identidad si lo declaraste y solicita la eliminación de tu cuenta desde tu perfil",
             "Alcance del servicio" to "TuEmpuje no verifica por sí solo la identidad de las partes ni garantiza una contratación o la compensación declarada. Las partes deben confirmar los detalles directamente",
         )
         sections.forEach { (title, body) ->
