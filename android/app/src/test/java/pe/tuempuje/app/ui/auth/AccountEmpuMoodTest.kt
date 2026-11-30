@@ -30,7 +30,4 @@ class AccountEmpuMoodTest {
         assertEquals(EmpuMood.SAD, mood(error = true))
     }
 
-    @Test fun `cada expresión conserva su identificador de Rive`() {
-        assertEquals(EmpuMood.entries.indices.map(Int::toFloat), EmpuMood.entries.map { it.riveValue })
-    }
 }

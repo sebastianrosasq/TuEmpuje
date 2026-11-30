@@ -57,6 +57,10 @@ interface SavedOpportunityDao {
     @Query("SELECT * FROM saved_opportunities WHERE account = :account ORDER BY rowid DESC")
     fun observe(account: String): Flow<List<SavedOpportunity>>
 
+    /** Las últimas guardadas con título, para el widget. */
+    @Query("SELECT * FROM saved_opportunities WHERE title != '' ORDER BY rowid DESC LIMIT :limit")
+    suspend fun latest(limit: Int): List<SavedOpportunity>
+
     @Query("SELECT COUNT(*) FROM saved_opportunities")
     suspend fun countAll(): Int
 

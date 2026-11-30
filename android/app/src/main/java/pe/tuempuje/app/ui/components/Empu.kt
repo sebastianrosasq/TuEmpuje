@@ -42,11 +42,11 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Estados semánticos de Empu. La actuación se resuelve dentro del personaje, no en cada pantalla. */
-enum class EmpuMood(val riveValue: Float) {
-    IDLE(0f), LOOKING(1f), PASSWORD(2f), THINKING(3f), LOADING(4f),
-    HAPPY(5f), SUCCESS(6f), SAD(7f), EMPTY(8f), SURPRISED(9f),
-    WALKING(10f), RUNNING(11f), SEARCHING(12f), EXPLAINING(13f), WRITING(14f),
-    REVIEWING_CV(15f), MESSAGING(16f), CELEBRATING(17f), ALERT(18f), RESTING(19f),
+enum class EmpuMood {
+    IDLE, LOOKING, PASSWORD, THINKING, LOADING,
+    HAPPY, SUCCESS, SAD, EMPTY, SURPRISED,
+    WALKING, RUNNING, SEARCHING, EXPLAINING, WRITING,
+    REVIEWING_CV, MESSAGING, CELEBRATING, ALERT, RESTING,
 }
 
 private val EmpuCream = Color(0xFFFFF6E4)
