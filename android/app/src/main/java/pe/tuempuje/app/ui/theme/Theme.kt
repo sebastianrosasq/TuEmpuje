@@ -36,7 +36,8 @@ object AppSpacing {
 }
 
 private val LightColors = lightColorScheme(
-    primary = EmpuTeal,
+    // Un 8 % más oscuro que EmpuTeal para superar 4.5:1 también sobre el papel de Editorial y Pasaporte.
+    primary = Color(0xFF14736B),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFC9EAE5),
     onPrimaryContainer = Color(0xFF103B36),
@@ -235,13 +236,8 @@ private fun interfaceColors(base: androidx.compose.material3.ColorScheme, style:
     )
 }
 
-@Composable
-fun TuEmpujeTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    visualStyle: VisualStyle = VisualStyle.ORIGINAL,
-    content: @Composable () -> Unit,
-) {
-    val interfaceStyle = LocalAppPreferences.current?.interfaceStyle ?: InterfaceStyle.IMPULSO
+/** Esquema final de color para una combinación de paleta, interfaz y modo. Se prueba en ThemeContrastTest. */
+internal fun appColorScheme(visualStyle: VisualStyle, interfaceStyle: InterfaceStyle, darkTheme: Boolean): androidx.compose.material3.ColorScheme {
     val palette = when (visualStyle) {
         VisualStyle.ORIGINAL -> if (darkTheme) DarkColors else LightColors
         VisualStyle.PRISMA -> if (darkTheme) PrismaColors else PrismaLight
@@ -251,8 +247,18 @@ fun TuEmpujeTheme(
         VisualStyle.HORIZONTE -> if (darkTheme) HorizonteColors else HorizonteLight
         VisualStyle.FLUJO -> if (darkTheme) FlujoColors else LightColors
     }
+    return interfaceColors(palette, interfaceStyle, darkTheme)
+}
+
+@Composable
+fun TuEmpujeTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    visualStyle: VisualStyle = VisualStyle.ORIGINAL,
+    content: @Composable () -> Unit,
+) {
+    val interfaceStyle = LocalAppPreferences.current?.interfaceStyle ?: InterfaceStyle.IMPULSO
     MaterialExpressiveTheme(
-        colorScheme = interfaceColors(palette, interfaceStyle, darkTheme),
+        colorScheme = appColorScheme(visualStyle, interfaceStyle, darkTheme),
         typography = when (interfaceStyle) {
             InterfaceStyle.EDITORIAL -> EditorialTypography
             InterfaceStyle.IMPULSO -> ImpulsoTypography
