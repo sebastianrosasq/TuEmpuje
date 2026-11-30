@@ -1893,7 +1893,7 @@ private fun ActivityScreen(model: OpportunityViewModel, activityRevision: Int, o
     val showApplications = !isCompany || myApplications.isNotEmpty()
     var section by rememberSaveable(activityRevision) { mutableStateOf(if (showApplications && !isCompany) "Postulaciones" else "Publicaciones") }
     LazyColumn(contentPadding = PaddingValues(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { ScreenTitle("Tu actividad", "Qué pasó y cuál es tu siguiente paso") }
+        item { ScreenTitle("Tu actividad", "Qué pasó y cuál es tu siguiente paso", EmpuMood.IDLE, if (isCompany) EmpuAccessory.BUSINESS else EmpuAccessory.WORK) }
         if (model.userId == null) item { AppEmptyState("Inicia sesión para ver tu actividad", "Tus publicaciones y postulaciones aparecerán aquí", "Ir a mi cuenta") { openDestination("perfil") } }
         if (model.loading || model.applicationsLoading) item { AppLoadingState("Cargando actividad") }
         (model.error ?: model.feedError ?: model.applicationsError ?: model.ownError)?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = model::retry) { Text("Reintentar") } } }
@@ -2034,9 +2034,15 @@ private fun ProfileScreen(onSettings: () -> Unit, onSaved: () -> Unit) {
 
 /** Título compacto de pestaña: deja la pantalla para el contenido en lugar de un panel con mascota. */
 @Composable
-internal fun ScreenTitle(title: String, subtitle: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth().semantics { heading() }) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun ScreenTitle(title: String, subtitle: String, mood: EmpuMood? = null, accessory: EmpuAccessory = EmpuAccessory.NONE) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f).semantics { heading() }) {
+            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        // Empu pequeño junto al título: acompaña sin ocupar un panel. Se oculta con texto grande.
+        if (mood != null && LocalAppPreferences.current?.showMascot != false && LocalConfiguration.current.fontScale < 1.3f) {
+            SharedEmpu(56.dp) { EmpuWalkIn(mood, it, accessory = accessory) }
+        }
     }
 }

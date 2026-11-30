@@ -64,7 +64,8 @@ fun InboxScreen(services: FirebaseServices?, model: OpportunityViewModel, onOpen
     val allEntries = (workerEntries + entries.values.flatten()).sortedWith(compareBy({ it.title }, { it.person }))
     val modelError = model.applicationsError ?: model.ownError ?: model.feedError
     LazyColumn(contentPadding = PaddingValues(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { ScreenTitle("Mensajes", "Coordina solo con personas vinculadas a tus oportunidades") }
+        // Sin conversaciones, la ilustración del estado vacío ya incluye a Empu: no se duplica.
+        item { ScreenTitle("Mensajes", "Coordina solo con personas vinculadas a tus oportunidades", if (allEntries.isNotEmpty()) EmpuMood.MESSAGING else null) }
         error?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = { retryGeneration++ }) { Text("Reintentar conversaciones") } } }
         modelError?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = model::retry) { Text("Reintentar") } } }
         if (model.loading || model.applicationsLoading || pending.values.any { it }) item { AppLoadingState("Cargando conversaciones") }
