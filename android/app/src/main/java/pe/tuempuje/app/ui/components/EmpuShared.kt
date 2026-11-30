@@ -51,6 +51,10 @@ fun SharedEmpu(size: Dp, content: @Composable (Modifier) -> Unit) {
                 }
             },
         ).size(size)
-        CompositionLocalProvider(LocalEmpuInTransition provides isTransitionActive, LocalEmpuSharedArtwork provides true) { content(modifier) }
+        // La transición compartida reserva a Empu: ninguna sugerencia ambiental la interrumpe.
+        val director = LocalEmpuDirector.current
+        val active = isTransitionActive
+        androidx.compose.runtime.LaunchedEffect(active) { if (active) director?.request(EmpuPriority.NAVIGATION, "navegacion", 270) }
+        CompositionLocalProvider(LocalEmpuInTransition provides active, LocalEmpuSharedArtwork provides true) { content(modifier) }
     }
 }

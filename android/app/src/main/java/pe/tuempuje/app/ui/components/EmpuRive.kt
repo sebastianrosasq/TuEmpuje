@@ -36,10 +36,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Punto único de montaje. Se conserva para que Empu no se reinicie al cambiar de pantalla. */
-@Composable
-fun EmpuProvider(content: @Composable () -> Unit) = content()
-
 enum class EmpuAccessory { NONE, WORK, BUSINESS }
 
 @Composable
@@ -67,6 +63,7 @@ fun Empu(
     val squash = remember { Animatable(0f) }
     val sparkle = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    val directorRef = LocalEmpuDirector.current
     var tapJob by remember { mutableStateOf<Job?>(null) }
 
     Box(
@@ -86,6 +83,9 @@ fun Empu(
                 role = Role.Button,
                 onClickLabel = "Saludar a Empu",
             ) {
+                // Un resultado o una navegación en curso tienen prioridad sobre el saludo.
+                val director = directorRef
+                if (director != null && director.request(EmpuPriority.TOUCH, "toque", 520) == null) return@clickable
                 tapJob?.cancel()
                 tapJob = scope.launch {
                     vertical.stop(); rotation.stop(); squash.stop(); sparkle.stop()

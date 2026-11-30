@@ -184,7 +184,7 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
             }
         }
     }
-    EmpuProvider {
+    EmpuProvider(reduceMotion = LocalAppPreferences.current?.reduceMotion == true) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
             Box(Modifier.fillMaxSize()) {
                 if (choosePurpose && resetCode == null) PurposeScreen(if (model.profileLoaded && model.profileAccountType == null) null else preferences?.purpose, preferences?.interests.orEmpty(), purposeSaving, purposeError, requireCompanyName = model.userId != null && model.profileLoaded, initialCompanyName = model.profileOrganization, onCancel = { choosePurpose = false }) { role, interests, companyName ->
@@ -254,6 +254,8 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
     LaunchedEffect(notificationRevision) { if (notificationRevision > 0 && notificationDestination != null) openDestination(notificationDestination) }
     val backStackEntry by nav.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val empuDirector = pe.tuempuje.app.ui.components.LocalEmpuDirector.current
+    LaunchedEffect(currentRoute) { empuDirector?.enterScreen(currentRoute) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
