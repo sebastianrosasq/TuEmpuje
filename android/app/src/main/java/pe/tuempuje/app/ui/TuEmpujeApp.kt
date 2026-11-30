@@ -120,6 +120,10 @@ import pe.tuempuje.app.ui.components.EmpuArrival
 import pe.tuempuje.app.ui.components.EmpuGreeting
 import pe.tuempuje.app.ui.components.EmpuWalkIn
 import pe.tuempuje.app.ui.components.EmpuHeroMoment
+import pe.tuempuje.app.domain.model.OpportunityAction
+import pe.tuempuje.app.domain.model.OpportunityState
+import pe.tuempuje.app.domain.model.allowedActions
+import pe.tuempuje.app.domain.model.lifecycle
 import pe.tuempuje.app.ui.components.SharedEmpu
 import pe.tuempuje.app.ui.components.LocalEmpuSharedScope
 import pe.tuempuje.app.ui.components.LocalEmpuVisibilityScope
@@ -821,13 +825,10 @@ private fun OpportunityCard(opportunity: Opportunity, modifier: Modifier = Modif
     val saved = opportunity.id in preferences?.savedIds.orEmpty()
     val colors = MaterialTheme.colorScheme
     val remaining = (opportunity.vacancies - opportunity.selectedCount).coerceAtLeast(0)
-    val deadlinePassed = opportunity.applicationDeadlineSeconds?.let { it <= Instant.now().epochSecond } == true
+    val state = opportunity.lifecycle(Instant.now().epochSecond)
     val availability = when {
-        opportunity.status == "closed" -> "Convocatoria cerrada"
-        opportunity.status != "published" -> "Publicación retirada"
+        state != OpportunityState.PUBLISHED -> state.label
         !availabilityConfirmed -> "Vacantes por confirmar"
-        deadlinePassed -> "Plazo finalizado"
-        remaining == 0 -> "Sin vacantes"
         remaining == 1 -> "1 vacante"
         else -> "$remaining vacantes"
     }
@@ -961,9 +962,9 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
     var confirmRemove by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmClose by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     if (confirmClose && opportunity != null) AlertDialog(
-        onDismissRequest = { confirmClose = false }, title = { Text("¿Cerrar la convocatoria?") },
-        text = { Text("Dejará de recibir nuevas postulaciones, podrás seguir coordinando con quienes ya postularon") },
-        confirmButton = { TextButton(enabled = !model.busy, onClick = { model.changeOpportunityStatus(opportunity.id, true) { confirmClose = false } }) { Text("Cerrar convocatoria") } },
+        onDismissRequest = { confirmClose = false }, title = { Text("¿Pausar la convocatoria?") },
+        text = { Text("Dejará de recibir nuevas postulaciones hasta que la reabras. Podrás seguir coordinando con quienes ya postularon") },
+        confirmButton = { TextButton(enabled = !model.busy, onClick = { model.changeOpportunityStatus(opportunity.id, true) { confirmClose = false } }) { Text("Pausar convocatoria") } },
         dismissButton = { TextButton(onClick = { confirmClose = false }) { Text("Cancelar") } },
     )
     if (confirmWithdraw && opportunity != null) AlertDialog(
@@ -1211,28 +1212,27 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                 }, modifier = Modifier.fillMaxWidth()) { Text("Abrir publicación original") }
                 Text("Esta oportunidad proviene de una fuente asociada. La postulación se completará fuera de TuEmpuje y no compartiremos tu perfil ni CV sin otra confirmación.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (opportunity.status == "closed") AppNotice("La convocatoria está cerrada para nuevas postulaciones")
-            else if (opportunity.status != "published") AppNotice("Esta publicación fue retirada, su información se conserva en el historial")
+            val nowSeconds = Instant.now().epochSecond
+            val lifecycle = opportunity.lifecycle(nowSeconds)
+            val actions = opportunity.allowedActions(nowSeconds)
+            lifecycle.notice?.let { AppNotice(it) }
             if (!opportunity.own) {
                 val status = model.applications[opportunity.id]
                 val canReapply = status in setOf("withdrawn", "cancelled")
                 val applied = status != null && !canReapply
-                val full = opportunity.selectedCount >= opportunity.vacancies
-                val deadlinePassed = opportunity.applicationDeadlineSeconds?.let { it <= Instant.now().epochSecond } == true
-                if (deadlinePassed) AppNotice("El plazo para postular a esta oportunidad terminó")
                 if (status == "cancelled") AppNotice("La selección fue cancelada por quien publicó la oportunidad")
-                if (opportunity.status == "published" && !applied && model.profileAccountType == "person" && !opensExternally) {
+                if (OpportunityAction.APPLY in actions && !applied && model.profileAccountType == "person" && !opensExternally) {
                     Text("Podrás revisar tu perfil y adjuntar un CV antes de enviar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (!model.profileReady) {
                         AppNotice("Completa tus habilidades y disponibilidad antes de postular")
                         OutlinedButton(onClick = onProfile, modifier = Modifier.fillMaxWidth()) { Text("Completar mi perfil") }
-                    } else AppPrimaryButton(if (full) "Vacantes cubiertas" else if (canReapply) "Volver a postular" else "Postular", onClick = {
+                    } else AppPrimaryButton(if (canReapply) "Volver a postular" else "Postular", onClick = {
                         selectedCv = model.userId?.let { cvStore.loadPdfUri(it, opportunity.id) ?: cvStore.loadPdfUri(it, null) }
                         cvError = null; cvPreviewError = null; model.clearError(); confirmApplication = true
-                    }, enabled = !full && !deadlinePassed && !model.busy)
+                    }, enabled = !model.busy)
                     OutlinedButton(onClick = { onPrepareCv(opportunity.id) }, modifier = Modifier.fillMaxWidth()) { Text("Preparar mi CV para esta oportunidad") }
                 }
-                if (opportunity.status == "published" && !applied && model.profileAccountType == "person" && opensExternally) {
+                if (OpportunityAction.APPLY in actions && !applied && model.profileAccountType == "person" && opensExternally) {
                     AppNotice("La postulación se completa en la fuente original. TuEmpuje no enviará tu perfil ni tu CV sin una confirmación específica.")
                 }
                 if (opportunity.status == "published" && !applied && model.profileAccountType == "company") AppNotice("Las cuentas de empresa pueden consultar oportunidades y publicar, las postulaciones son para cuentas personales")
@@ -1256,7 +1256,7 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                     }
                 }
                 if (model.busy) AppLoadingState("Procesando solicitud")
-                if (opportunity.status == "published") {
+                if (OpportunityAction.REPORT in actions) {
                     if (reportSent) AppNotice("Reporte enviado para revisión")
                     else TextButton(onClick = { model.clearError(); showReport = true }) { Text("Reportar oportunidad") }
                 }
@@ -1264,16 +1264,12 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
                 Text("Es tu oportunidad · ${opportunity.selectedCount} de ${opportunity.vacancies} vacantes seleccionadas", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FilledTonalButton(onClick = { onCandidates(opportunity.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Ver postulaciones") }
                 if (opportunity.publicBusinessName.isNotBlank()) TextButton(enabled = !model.busy, onClick = { confirmHideBusiness = true }) { Text("Dejar de mostrar datos del negocio") }
-                if (opportunity.status == "published") OutlinedButton(onClick = { confirmClose = true }, enabled = !model.busy, modifier = Modifier.fillMaxWidth()) { Text("Cerrar convocatoria") }
-                if (opportunity.status == "closed") {
-                    OutlinedButton(onClick = { model.changeOpportunityStatus(opportunity.id, false) {} }, enabled = !model.busy && opportunity.selectedCount < opportunity.vacancies, modifier = Modifier.fillMaxWidth()) { Text("Reabrir convocatoria") }
-                    if (opportunity.selectedCount >= opportunity.vacancies) Text("No hay vacantes disponibles para reabrir", style = MaterialTheme.typography.bodySmall)
-                }
-                if (opportunity.status == "published") {
-                    OutlinedButton(onClick = { onEdit(opportunity.id) }, enabled = opportunity.selectedCount == 0 && !model.busy, modifier = Modifier.fillMaxWidth()) { Text("Editar publicación") }
-                    TextButton(onClick = { confirmRemove = true }, enabled = opportunity.selectedCount == 0 && !model.busy) { Text("Eliminar publicación") }
-                    if (opportunity.selectedCount > 0) Text("No puedes editar ni retirar la publicación mientras haya personas seleccionadas", style = MaterialTheme.typography.bodySmall)
-                }
+                if (OpportunityAction.PAUSE in actions) OutlinedButton(onClick = { confirmClose = true }, enabled = !model.busy, modifier = Modifier.fillMaxWidth()) { Text("Pausar convocatoria") }
+                if (OpportunityAction.REOPEN in actions) OutlinedButton(onClick = { model.changeOpportunityStatus(opportunity.id, false) {} }, enabled = !model.busy, modifier = Modifier.fillMaxWidth()) { Text("Reabrir convocatoria") }
+                if (opportunity.status == "closed" && OpportunityAction.REOPEN !in actions) Text("No hay vacantes disponibles para reabrir", style = MaterialTheme.typography.bodySmall)
+                if (OpportunityAction.EDIT in actions) OutlinedButton(onClick = { onEdit(opportunity.id) }, enabled = !model.busy, modifier = Modifier.fillMaxWidth()) { Text("Editar publicación") }
+                if (OpportunityAction.REMOVE in actions) TextButton(onClick = { confirmRemove = true }, enabled = !model.busy) { Text("Eliminar publicación") }
+                if (opportunity.status == "published" && opportunity.selectedCount > 0) Text("No puedes editar ni retirar la publicación mientras haya personas seleccionadas", style = MaterialTheme.typography.bodySmall)
             }
         }
     }
