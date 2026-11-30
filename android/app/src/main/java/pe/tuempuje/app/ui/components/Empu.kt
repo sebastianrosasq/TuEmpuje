@@ -14,6 +14,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -73,9 +74,10 @@ internal fun EmpuFallback(
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
     var blink by remember { mutableStateOf(false) }
-    LaunchedEffect(mood, motion, visible) {
+    val awake = motionAwake()
+    LaunchedEffect(mood, motion, visible, awake) {
         blink = false
-        if (motion && visible && mood !in setOf(EmpuMood.PASSWORD, EmpuMood.RESTING)) {
+        if (motion && visible && awake && mood !in setOf(EmpuMood.PASSWORD, EmpuMood.RESTING)) {
             while (true) {
                 delay(2600L + (mood.ordinal % 4) * 580L)
                 blink = true; delay(90); blink = false
@@ -85,9 +87,9 @@ internal fun EmpuFallback(
             }
         }
     }
-    val idle = if (motion && visible) rememberInfiniteTransition(label = "empu-vivo").animateFloat(
-        0f, (PI * 2).toFloat(), infiniteRepeatable(tween(2800, easing = LinearEasing)), label = "empu-respiracion",
-    ) else remember { mutableFloatStateOf(0f) }
+    // Respira solo con interacción reciente; en reposo queda quieto sin saltar.
+    val idlePhase = rememberLoopPhase(motion && visible && awake, 2800)
+    val idle = remember { derivedStateOf { idlePhase.value * (PI * 2).toFloat() } }
     val action = if (motion && visible && mood == EmpuMood.LOADING) rememberInfiniteTransition(label = "empu-accion").animateFloat(
         0f, (PI * 2).toFloat(), infiniteRepeatable(tween(1050, easing = LinearEasing)), label = "empu-carga",
     ) else remember { mutableFloatStateOf(0f) }

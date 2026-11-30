@@ -160,6 +160,7 @@ dependencies {
     "demoImplementation"("com.google.firebase:firebase-appcheck-debug")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+    implementation("androidx.core:core-splashscreen:1.0.1")
     "baselineProfile"(project(":baselineprofile"))
     testImplementation("junit:junit:4.13.2")
     debugImplementation("androidx.compose.ui:ui-tooling")

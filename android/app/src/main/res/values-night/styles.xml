@@ -5,4 +5,9 @@
         <item name="android:statusBarColor">#101820</item>
         <item name="android:navigationBarColor">#101820</item>
     </style>
+    <style name="Theme.TuEmpuje.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#101820</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.TuEmpuje</item>
+    </style>
 </resources>

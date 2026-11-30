@@ -64,34 +64,6 @@ private val LightColors = lightColorScheme(
     outlineVariant = Color(0xFFCBD5E0),
 )
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF8AD5C9),
-    onPrimary = Color(0xFF003731),
-    primaryContainer = Color(0xFF16433F),
-    onPrimaryContainer = Color(0xFFC4EEE7),
-    secondary = Color(0xFFB4C7DB),
-    onSecondary = Color(0xFF203044),
-    secondaryContainer = Color(0xFF37485A),
-    onSecondaryContainer = Color(0xFFD9E6F4),
-    tertiary = Color(0xFFFFB4A7),
-    onTertiary = Color(0xFF552C24),
-    tertiaryContainer = Color(0xFF563A35),
-    onTertiaryContainer = Color(0xFFFFDAD3),
-    background = EmpuInk,
-    onBackground = EmpuLight,
-    surface = Color(0xFF1D2B3A),
-    onSurface = EmpuLight,
-    surfaceVariant = Color(0xFF354857),
-    onSurfaceVariant = Color(0xFFCCDADF),
-    surfaceContainerLowest = Color(0xFF0C151D),
-    surfaceContainerLow = Color(0xFF14212C),
-    surfaceContainer = Color(0xFF1A2935),
-    surfaceContainerHigh = Color(0xFF223442),
-    surfaceContainerHighest = Color(0xFF2A3D4B),
-    outline = Color(0xFF91A3B5),
-    outlineVariant = Color(0xFF455565),
-)
-
 private fun futuristicColors(background: Color, surface: Color, accent: Color, container: Color, onAccent: Color, secondary: Color) = darkColorScheme(
     primary = accent, onPrimary = onAccent, primaryContainer = container, onPrimaryContainer = Color(0xFFF2F6FA),
     secondary = secondary, onSecondary = background, secondaryContainer = surface, onSecondaryContainer = Color(0xFFE9F0F5),
@@ -104,13 +76,9 @@ private fun futuristicColors(background: Color, surface: Color, accent: Color, c
 )
 
 private val PrismaColors = futuristicColors(Color(0xFF1A1525), Color(0xFF272039), Color(0xFFCBB8FF), Color(0xFF403159), Color(0xFF24163F), Color(0xFFD3C5F1))
-private val PulsoColors = futuristicColors(Color(0xFF111A22), Color(0xFF172F35), Color(0xFF50E3B1), Color(0xFF16443F), Color(0xFF062F25), Color(0xFFB3DDD2))
-private val PetroleoColors = futuristicColors(Color(0xFF0E2023), Color(0xFF182F31), Color(0xFFFFB59B), Color(0xFF46362F), Color(0xFF482116), Color(0xFFB5DBD3))
-private val TintaColors = futuristicColors(Color(0xFF121A28), Color(0xFF1B293B), Color(0xFFAAC5FF), Color(0xFF263D68), Color(0xFF08265D), Color(0xFFC0D4EB))
 private val HorizonteColors = futuristicColors(Color(0xFF151B36), Color(0xFF242B4B), Color(0xFFFFA997), Color(0xFF4A304A), Color(0xFF4E1D17), Color(0xFFC7D8F0))
 private val FlujoColors = futuristicColors(Color(0xFF0B1C20), Color(0xFF152E31), Color(0xFF69E5CF), Color(0xFF154A43), Color(0xFF00382F), Color(0xFFB7DED5))
 private val PrismaLight = LightColors.copy(primary = Color(0xFF624A9B), onPrimary = Color.White, primaryContainer = Color(0xFFE9DFFF), onPrimaryContainer = Color(0xFF221342), secondaryContainer = Color(0xFFEDE6F6))
-private val PulsoLight = LightColors.copy(primary = Color(0xFF006B5D), onPrimary = Color.White, primaryContainer = Color(0xFFB5F1E2), onPrimaryContainer = Color(0xFF00201B), secondaryContainer = Color(0xFFD7EDE6))
 private val HorizonteLight = LightColors.copy(primary = Color(0xFF9C4337), onPrimary = Color.White, primaryContainer = Color(0xFFFFDAD2), onPrimaryContainer = Color(0xFF3D0802), secondaryContainer = Color(0xFFE0E6F7))
 
 private val AppShapes = Shapes(
@@ -239,11 +207,7 @@ private fun interfaceColors(base: androidx.compose.material3.ColorScheme, style:
 /** Esquema final de color para una combinación de paleta, interfaz y modo. Se prueba en ThemeContrastTest. */
 internal fun appColorScheme(visualStyle: VisualStyle, interfaceStyle: InterfaceStyle, darkTheme: Boolean): androidx.compose.material3.ColorScheme {
     val palette = when (visualStyle) {
-        VisualStyle.ORIGINAL -> if (darkTheme) DarkColors else LightColors
         VisualStyle.PRISMA -> if (darkTheme) PrismaColors else PrismaLight
-        VisualStyle.PULSO -> if (darkTheme) PulsoColors else PulsoLight
-        VisualStyle.PETROLEO -> PetroleoColors
-        VisualStyle.TINTA -> TintaColors
         VisualStyle.HORIZONTE -> if (darkTheme) HorizonteColors else HorizonteLight
         VisualStyle.FLUJO -> if (darkTheme) FlujoColors else LightColors
     }
@@ -253,7 +217,7 @@ internal fun appColorScheme(visualStyle: VisualStyle, interfaceStyle: InterfaceS
 @Composable
 fun TuEmpujeTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    visualStyle: VisualStyle = VisualStyle.ORIGINAL,
+    visualStyle: VisualStyle = VisualStyle.FLUJO,
     content: @Composable () -> Unit,
 ) {
     val interfaceStyle = LocalAppPreferences.current?.interfaceStyle ?: InterfaceStyle.IMPULSO

@@ -170,8 +170,8 @@ private val destinations = listOf(
 
 @Composable
 fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetConsumed: () -> Unit = {}, notificationDestination: String? = null, notificationRevision: Int = 0, model: OpportunityViewModel = viewModel(factory = OpportunityViewModelFactory(services))) {
-    var showIntro by rememberSaveable { mutableStateOf(true) }
     val preferences = LocalAppPreferences.current
+    var showIntro by rememberSaveable { mutableStateOf(preferences?.introSeen != true) }
     val appContext = LocalContext.current.applicationContext
     LaunchedEffect(model.userId, preferences?.backgroundNotifications, preferences?.notifyMessages, preferences?.notifyStatuses, preferences?.notifySavedSearches, preferences?.notificationMinutes) {
         NotificationScheduler.update(appContext, model.userId, preferences?.backgroundNotifications == true, preferences?.notifyMessages != false, preferences?.notifyStatuses != false, preferences?.notifySavedSearches == true, preferences?.notificationMinutes ?: 60)
@@ -213,7 +213,7 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
                 } else if (services != null) TuEmpujeContent(services, model, resetCode, onResetConsumed, notificationDestination, notificationRevision, onChoosePurpose = { choosePurpose = true })
                 else Box(Modifier.safeDrawingPadding().padding(22.dp)) { AppNotice("No se pudo conectar con el servicio de cuentas") }
                 if (services != null && model.userId != null && model.profileLoaded) ConsentGate(model.userId) { services.auth.signOut() }
-                if (showIntro) WelcomeIntro { showIntro = false }
+                if (showIntro) WelcomeIntro { showIntro = false; preferences?.markIntroSeen() }
             }
         }
     }
@@ -290,7 +290,7 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
                         tonalElevation = if (preferences?.interfaceStyle == InterfaceStyle.EDITORIAL) 0.dp else 3.dp,
                         shadowElevation = if (preferences?.interfaceStyle == InterfaceStyle.PASAPORTE) 4.dp else 8.dp,
                     ) {
-                        Column(Modifier.stylePanel(preferences?.visualStyle ?: VisualStyle.ORIGINAL, MaterialTheme.colorScheme.primary)) {
+                        Column(Modifier.stylePanel(preferences?.visualStyle ?: VisualStyle.FLUJO, MaterialTheme.colorScheme.primary)) {
                             navigationGroups.forEach { group ->
                                 NavigationBar(containerColor = Color.Transparent, windowInsets = WindowInsets(0, 0, 0, 0)) {
                                     group.forEach { item ->
@@ -490,7 +490,7 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onSe
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 singleLine = true,
                 shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).stylePanel(LocalAppPreferences.current?.visualStyle ?: VisualStyle.ORIGINAL, MaterialTheme.colorScheme.primary),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).stylePanel(LocalAppPreferences.current?.visualStyle ?: VisualStyle.FLUJO, MaterialTheme.colorScheme.primary),
             )
         }
         item {
@@ -1121,7 +1121,7 @@ private fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel,
         } else {
             val opensExternally = opportunity.applyMode == "external" && opportunity.sourceUrl.startsWith("https://")
             Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.stylePanel(LocalAppPreferences.current?.visualStyle ?: VisualStyle.ORIGINAL, MaterialTheme.colorScheme.primary).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.stylePanel(LocalAppPreferences.current?.visualStyle ?: VisualStyle.FLUJO, MaterialTheme.colorScheme.primary).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         PublisherMark(opportunity)
                         Column(Modifier.weight(1f)) {
@@ -1890,7 +1890,7 @@ private fun ActivityScreen(model: OpportunityViewModel, activityRevision: Int, o
     LazyColumn(contentPadding = PaddingValues(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)), modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.stylePanel(preferences?.visualStyle ?: VisualStyle.ORIGINAL, MaterialTheme.colorScheme.primary).padding(start = 18.dp, end = 6.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.stylePanel(preferences?.visualStyle ?: VisualStyle.FLUJO, MaterialTheme.colorScheme.primary).padding(start = 18.dp, end = 6.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Tu actividad", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Text("Entiende qué pasó y cuál es tu siguiente paso", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)

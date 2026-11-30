@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -43,12 +44,8 @@ private fun idleTilt(allowMotion: Boolean): State<Float> {
         owner.lifecycle.addObserver(observer)
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
-    if (!allowMotion || !visible) return remember { mutableFloatStateOf(0f) }
-    return rememberInfiniteTransition(label = "empu-reposo").animateFloat(
-        initialValue = -1.4f, targetValue = 1.4f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "balanceo",
-    )
+    val phase = rememberLoopPhase(allowMotion && visible && motionAwake(), 4800)
+    return remember { derivedStateOf { kotlin.math.sin(phase.value * 2f * kotlin.math.PI.toFloat()) * 1.4f } }
 }
 
 @Composable

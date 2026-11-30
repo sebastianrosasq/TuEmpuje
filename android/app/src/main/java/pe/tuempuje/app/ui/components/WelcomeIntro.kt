@@ -76,7 +76,7 @@ fun WelcomeIntro(onFinished: () -> Unit) {
     Box(
         modifier = Modifier.fillMaxSize().graphicsLayer { alpha = opacity.value }
             .background(MaterialTheme.colorScheme.background)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Saltar bienvenida") { onFinished() }
             .clearAndSetSemantics { contentDescription = "TuEmpuje, iniciando" },
         contentAlignment = Alignment.Center,
     ) {

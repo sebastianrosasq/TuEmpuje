@@ -25,6 +25,19 @@ import org.json.JSONObject
 
 enum class DisplayMode { SYSTEM, LIGHT, DARK }
 
+/** Un solo control de movimiento en lugar de tres interruptores sueltos. */
+enum class MotionLevel(val label: String, val description: String) {
+    FULL("Completas", "Fondo en movimiento y Empu explora las pantallas vacías"),
+    SIMPLE("Sencillas", "Transiciones y reacciones de Empu, sin fondo en movimiento"),
+    NONE("Ninguna", "Sin movimiento decorativo; se mantienen las confirmaciones"),
+}
+
+internal fun motionLevelOf(reduceMotion: Boolean, animatedBackground: Boolean, ambientActions: Boolean): MotionLevel = when {
+    reduceMotion -> MotionLevel.NONE
+    animatedBackground && ambientActions -> MotionLevel.FULL
+    else -> MotionLevel.SIMPLE
+}
+
 /**
  * La interfaz define composición, componentes y jerarquía. No es una paleta.
  * La elección se guarda separada para que cualquier interfaz admita cualquier color.
@@ -35,21 +48,18 @@ enum class InterfaceStyle(val label: String, val description: String) {
     PASAPORTE("Pasaporte", "Cálida, narrativa y basada en hitos"),
 }
 
+/** Paletas disponibles. Valores retirados guardados en versiones anteriores migran a Flujo. */
 enum class VisualStyle(val label: String, val description: String) {
-    ORIGINAL("Original", "La apariencia de TuEmpuje"),
-    PRISMA("Prisma", "Violeta y reflejos geométricos"),
-    PULSO("Pulso", "Verde menta y líneas de energía"),
-    PETROLEO("Petróleo", "Verde oscuro y cobre"),
-    TINTA("Tinta", "Azul noche y azul eléctrico"),
-    HORIZONTE("Horizonte", "Índigo y luz coral"),
     FLUJO("Flujo", "Verde intenso y formas en movimiento"),
+    PRISMA("Prisma", "Violeta y reflejos geométricos"),
+    HORIZONTE("Horizonte", "Índigo y luz coral"),
 }
 
 internal fun interfaceStyleFromStorage(value: String?): InterfaceStyle =
     InterfaceStyle.entries.firstOrNull { it.name == value } ?: InterfaceStyle.IMPULSO
 
 internal fun visualStyleFromStorage(value: String?): VisualStyle =
-    VisualStyle.entries.firstOrNull { it.name == value && it in setOf(VisualStyle.FLUJO, VisualStyle.PRISMA, VisualStyle.HORIZONTE) } ?: VisualStyle.FLUJO
+    VisualStyle.entries.firstOrNull { it.name == value } ?: VisualStyle.FLUJO
 
 internal fun darkAppearance(style: VisualStyle, display: DisplayMode, systemDark: Boolean): Boolean =
     when (display) {
@@ -83,13 +93,18 @@ class AppPreferences(context: Context) {
             ?: DisplayMode.SYSTEM,
     )
         private set
-    var visualStyle by mutableStateOf(visualStyleFromStorage(storage.getString("estilo_visual", VisualStyle.ORIGINAL.name)))
+    var visualStyle by mutableStateOf(visualStyleFromStorage(storage.getString("estilo_visual", VisualStyle.FLUJO.name)))
         private set
     var interfaceStyle by mutableStateOf(interfaceStyleFromStorage(storage.getString("interfaz_visual", null)))
         private set
+    /** La bienvenida animada se ve una sola vez por instalación. */
+    var introSeen by mutableStateOf(storage.getBoolean("bienvenida_vista", false))
+        private set
+    fun markIntroSeen() { introSeen = true; storage.edit().putBoolean("bienvenida_vista", true).apply() }
     var reduceMotion by mutableStateOf(storage.getBoolean("reducir_movimiento", false))
         private set
-    var animatedBackground by mutableStateOf(storage.getBoolean("fondo_animado", true))
+    // Apagado por defecto: el fondo en movimiento cuesta batería y no aporta a la tarea.
+    var animatedBackground by mutableStateOf(storage.getBoolean("fondo_animado", false))
         private set
     var showMascot by mutableStateOf(storage.getBoolean("mostrar_empu", true))
         private set
@@ -134,6 +149,14 @@ class AppPreferences(context: Context) {
     fun updateInterfaceStyle(value: InterfaceStyle) {
         interfaceStyle = value
         storage.edit().putString("interfaz_visual", value.name).apply()
+    }
+
+    val motionLevel: MotionLevel get() = motionLevelOf(reduceMotion, animatedBackground, empuAmbientActions)
+
+    fun updateMotionLevel(level: MotionLevel) {
+        updateReduceMotion(level == MotionLevel.NONE)
+        updateAnimatedBackground(level == MotionLevel.FULL)
+        updateEmpuAmbientActions(level == MotionLevel.FULL)
     }
 
     fun updateReduceMotion(value: Boolean) {

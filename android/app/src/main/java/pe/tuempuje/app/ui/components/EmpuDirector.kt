@@ -44,6 +44,17 @@ class EmpuDirector(private val clock: () -> Long = System::currentTimeMillis) {
 
     var reduceMotion by mutableStateOf(false)
 
+    /**
+     * Los movimientos ambientales (respirar, balancearse, ondas del fondo) solo corren mientras
+     * hubo interacción reciente. En reposo la pantalla deja de redibujarse.
+     */
+    var awake by mutableStateOf(true)
+        internal set
+
+    /** Cambia al entrar a otra pantalla; despierta el movimiento como una interacción. */
+    var screenVisits by mutableIntStateOf(0)
+        private set
+
     var screen: String = ""
         private set
 
@@ -84,11 +95,15 @@ class EmpuDirector(private val clock: () -> Long = System::currentTimeMillis) {
         if (next == screen) return
         screen = next
         suggestionShown = false
+        screenVisits++
         if ((current()?.priority ?: EmpuPriority.IDLE) <= EmpuPriority.CONTEXT) active = null
     }
 }
 
 val LocalEmpuDirector = staticCompositionLocalOf<EmpuDirector?> { null }
+
+/** Tiempo que el movimiento ambiental sigue activo después de la última interacción. */
+const val AWAKE_WINDOW_MILLIS = 10_000L
 
 /**
  * Punto único de montaje: crea el director y escucha toques, desplazamientos y teclado sin
@@ -101,6 +116,11 @@ fun EmpuProvider(reduceMotion: Boolean = false, content: @Composable () -> Unit)
     director.reduceMotion = reduceMotion
     val imeVisible = WindowInsets.isImeVisible
     LaunchedEffect(imeVisible) { if (imeVisible) director.interrupt() }
+    LaunchedEffect(director.interruptions, director.screenVisits) {
+        director.awake = true
+        kotlinx.coroutines.delay(AWAKE_WINDOW_MILLIS)
+        director.awake = false
+    }
     CompositionLocalProvider(LocalEmpuDirector provides director) {
         Box(
             Modifier.pointerInput(director) {

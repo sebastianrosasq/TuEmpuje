@@ -15,6 +15,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import pe.tuempuje.app.data.FirebaseEnvironment
 import pe.tuempuje.app.ui.AppPreferences
 import pe.tuempuje.app.ui.darkAppearance
@@ -51,6 +52,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         acceptResetLink(intent)
         acceptNotification(intent)
