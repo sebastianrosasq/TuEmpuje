@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "TuEmpuje"
 include(":app")
+include(":baselineprofile")
