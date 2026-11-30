@@ -384,7 +384,7 @@ private fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityViewM
                             val returnToOpportunity = cvOpportunityId != null
                             cvOpportunityId = null; cvOpportunityTitle = ""; cvOpportunityRequirements = ""
                             if (returnToOpportunity) nav.popBackStack()
-                        }, confirmedExperiences = model.opportunities.filter { model.applications[it.id] == "completed" && model.confirmedWork[it.id] == true }, onSearchSkill = { journalSearch = it; openDestination("explorar") })
+                        }, confirmedExperiences = model.opportunities.filter { model.applications[it.id] == "completed" && model.confirmedWork[it.id] == true }, applicationStatuses = model.applications.values.filterNot { it == "withdrawn" }, onSearchSkill = { journalSearch = it; openDestination("explorar") })
                     } else {
                         ProfileScreen(onSettings = { nav.navigate("ajustes") }, onSaved = { nav.navigate("guardados") })
                     }

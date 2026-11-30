@@ -30,11 +30,19 @@ import pe.tuempuje.app.ui.components.EmpuMood
 import pe.tuempuje.app.data.JournalEntry
 import pe.tuempuje.app.data.JournalRepository
 import pe.tuempuje.app.domain.model.Opportunity
+import pe.tuempuje.app.domain.model.nextStep
+import pe.tuempuje.app.domain.model.progressMilestones
+import pe.tuempuje.app.profile.ResumeDraftStore
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.ui.semantics.semantics
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, confirmedExperiences: List<Opportunity>, onBack: () -> Unit, onAddToCv: (String) -> Unit, onSearchSkill: (String) -> Unit) {
+internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, confirmedExperiences: List<Opportunity>, applicationStatuses: Collection<String> = emptyList(), onBack: () -> Unit, onAddToCv: (String) -> Unit, onSearchSkill: (String) -> Unit) {
     val repository = remember(uid, firestore) { JournalRepository(firestore, uid) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    val hasCv = remember(uid) { ResumeDraftStore(appContext).load(uid, null) != null }
     var entries by remember(uid) { mutableStateOf<List<JournalEntry>>(emptyList()) }
     var loading by remember(uid) { mutableStateOf(true) }
     var error by remember(uid) { mutableStateOf<String?>(null) }
@@ -107,6 +115,23 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
             }
         }
         item { Text("Tu impulso es privado. Solo se comparte lo que decidas añadir a tu CV o perfil", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (!editing && !loading) item {
+            val progress = progressMilestones(entries.size, applicationStatuses, confirmedExperiences.size, hasCv)
+            ElevatedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Tu progreso", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    progress.forEach { step ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.semantics(mergeDescendants = true) {}) {
+                            Icon(if (step.reached) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, contentDescription = if (step.reached) "Logrado" else "Pendiente",
+                                tint = if (step.reached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, modifier = Modifier.size(20.dp))
+                            Text(step.milestone.label, style = MaterialTheme.typography.bodyMedium,
+                                color = if (step.reached) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    progress.nextStep()?.let { Text("Siguiente paso: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+            }
+        }
         error?.let { message -> item { AppNotice(message, isError = true); if (!editing) TextButton(onClick = { revision++ }) { Text("Reintentar") } } }
         if (editing) {
             item { Text("Tipo de experiencia", style = MaterialTheme.typography.titleMedium) }

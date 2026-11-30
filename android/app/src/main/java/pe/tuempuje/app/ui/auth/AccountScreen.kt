@@ -118,7 +118,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 
 @Composable
-fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: () -> Unit, onSaved: () -> Unit, onChoosePurpose: () -> Unit = {}, resetCode: String? = null, onResetConsumed: () -> Unit = {}, authGate: Boolean = false, onHelp: () -> Unit = {}, openWorkProfile: Boolean = false, onWorkProfileOpened: () -> Unit = {}, profileHomeRevision: Int = 0, expectedAccountType: String? = null, cvOpportunity: CvOpportunityContext? = null, onCvClosed: () -> Unit = {}, confirmedExperiences: List<Opportunity> = emptyList(), onSearchSkill: (String) -> Unit = {}) {
+fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: () -> Unit, onSaved: () -> Unit, onChoosePurpose: () -> Unit = {}, resetCode: String? = null, onResetConsumed: () -> Unit = {}, authGate: Boolean = false, onHelp: () -> Unit = {}, openWorkProfile: Boolean = false, onWorkProfileOpened: () -> Unit = {}, profileHomeRevision: Int = 0, expectedAccountType: String? = null, cvOpportunity: CvOpportunityContext? = null, onCvClosed: () -> Unit = {}, confirmedExperiences: List<Opportunity> = emptyList(), onSearchSkill: (String) -> Unit = {}, applicationStatuses: Collection<String> = emptyList()) {
     val factory = remember(auth, firestore) { AccountViewModelFactory(auth, firestore) }
     val account: AccountViewModel = viewModel(factory = factory)
     val state by account.state.collectAsState()
@@ -280,7 +280,7 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
         return
     }
     if (showJournal && state.uid != null && !isEmployer) {
-        ExperienceJournalScreen(state.uid!!, firestore, confirmedExperiences, onBack = { showJournal = false }, onAddToCv = { journalToCv = it; showJournal = false; showCvAssistant = true }, onSearchSkill = onSearchSkill)
+        ExperienceJournalScreen(state.uid!!, firestore, confirmedExperiences, applicationStatuses = applicationStatuses, onBack = { showJournal = false }, onAddToCv = { journalToCv = it; showJournal = false; showCvAssistant = true }, onSearchSkill = onSearchSkill)
         return
     }
     if (showReports && state.uid != null) {
