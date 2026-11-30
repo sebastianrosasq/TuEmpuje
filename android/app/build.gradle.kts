@@ -79,6 +79,27 @@ android {
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", quoted(supabaseValue("publishableKey")))
     }
 
+    buildTypes {
+        getByName("debug") {
+            buildConfigField("boolean", "NON_PRODUCTION_BUILD", "true")
+        }
+        getByName("release") {
+            buildConfigField("boolean", "NON_PRODUCTION_BUILD", "false")
+        }
+        // Variante optimizada para probar en teléfono con el backend cloud: R8 elimina código
+        // no usado y shrinkResources quita recursos sin referencia. Se firma con la clave debug
+        // para conservar el inicio de sesión con Google registrado en Firebase.
+        create("demo") {
+            initWith(getByName("release"))
+            buildConfigField("boolean", "NON_PRODUCTION_BUILD", "true")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -95,6 +116,11 @@ android {
 tasks.matching { it.name == "preReleaseBuild" }.configureEach {
     doFirst {
         check(backend == "production") { "La versión release requiere el entorno production configurado por separado" }
+    }
+}
+tasks.matching { it.name == "preDemoBuild" }.configureEach {
+    doFirst {
+        check(backend != "production") { "La variante demo es solo para el entorno cloud o local" }
     }
 }
 
@@ -130,6 +156,7 @@ dependencies {
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     debugImplementation("com.google.firebase:firebase-appcheck-debug")
+    "demoImplementation"("com.google.firebase:firebase-appcheck-debug")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
     testImplementation("junit:junit:4.13.2")
     debugImplementation("androidx.compose.ui:ui-tooling")

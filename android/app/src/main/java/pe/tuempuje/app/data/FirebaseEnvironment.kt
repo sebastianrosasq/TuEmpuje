@@ -20,7 +20,8 @@ object FirebaseEnvironment {
 
     @Synchronized
     fun create(context: Context): FirebaseServices? {
-        if (BuildConfig.DEBUG == BuildConfig.FIREBASE_PRODUCTION) return null
+        // Las variantes de prueba (debug y demo) nunca usan production, y release solo usa production.
+        if (BuildConfig.NON_PRODUCTION_BUILD == BuildConfig.FIREBASE_PRODUCTION) return null
         services?.let { return it }
 
         val isLocal = BuildConfig.FIREBASE_LOCAL
