@@ -52,7 +52,10 @@ internal class SupabaseCvStorage(private val services: FirebaseServices) {
 
     suspend fun download(path: String): ByteArray {
         require(configured) { "El almacenamiento de CV no está disponible" }
-        return execute(Request.Builder().url(objectUrl(path)).get().build(), readBytes = true)
+        // La CDN de Supabase guarda respuestas autenticadas por persona. Una URL única por lectura
+        // obliga a evaluar las políticas cada vez, así un permiso retirado deja de servir al instante.
+        val url = objectUrl(path).newBuilder().addQueryParameter("nonce", UUID.randomUUID().toString()).build()
+        return execute(Request.Builder().url(url).header("Cache-Control", "no-store").get().build(), readBytes = true)
     }
 
     suspend fun share(path: String, ownerId: String, recipientId: String, opportunityId: String) {
