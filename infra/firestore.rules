@@ -18,9 +18,11 @@ service cloud.firestore {
       return textWithin(value, min, max) && value.matches('(?s).*\\S.*');
     }
 
+    // Fase 9: el documento es opcional. Vacío significa que la persona no lo declaró.
     function validIdentity(data) {
       return data.get('dni', '') is string && (
-        (data.get('documentType', 'DNI') == 'DNI' && data.dni.matches('[0-9]{8}'))
+        data.dni == ''
+        || (data.get('documentType', 'DNI') == 'DNI' && data.dni.matches('[0-9]{8}'))
         || (data.get('documentType', 'DNI') == 'CE' && data.dni.matches('[0-9]{1,11}'))
         || (data.get('documentType', 'DNI') == 'PASAPORTE' && data.dni.matches('[A-Z0-9]{1,15}'))
       );
@@ -73,7 +75,7 @@ service cloud.firestore {
       allow list: if false;
       allow create: if signedIn() && active(request.auth.uid)
         && request.auth.uid == uid
-        && request.resource.data.keys().hasAll(['dni', 'phone'])
+        && request.resource.data.keys().hasAll(['phone'])
         && validProfile(request.resource.data, uid)
         && request.resource.data.email == request.auth.token.email;
       allow update: if signedIn() && active(request.auth.uid)

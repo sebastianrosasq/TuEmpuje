@@ -22,4 +22,10 @@ class IdentityTest {
         assertNotNull(identityError("AB12345678901234", "987654321", "PASAPORTE"))
         assertNotNull(identityError("12345678", "987654321", "OTRO"))
     }
+
+    @Test fun documentIsOptionalButPhoneIsStillRequired() {
+        assertNull(identityError("", "987654321"))
+        assertNull(identityError("   ", "987654321", "PASAPORTE"))
+        assertNotNull(identityError("", "12345"))
+    }
 }

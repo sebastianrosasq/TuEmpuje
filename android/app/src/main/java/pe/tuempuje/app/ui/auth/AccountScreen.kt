@@ -537,7 +537,8 @@ private fun documentLabel(type: String) = when (type) {
 @Composable
 private fun DocumentField(type: String, value: String, enabled: Boolean, onTypeChange: (String) -> Unit, onValueChange: (String) -> Unit, showError: Boolean = false) {
     var expanded by remember { mutableStateOf(false) }
-    Text("Tipo de documento", style = MaterialTheme.typography.labelLarge)
+    Text("Documento de identidad · opcional", style = MaterialTheme.typography.labelLarge)
+    Text("Solo si quieres que quien publica vea que declaraste tu identidad. Puedes dejarlo vacío y agregarlo después", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Box {
         OutlinedButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(documentLabel(type)) }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -553,7 +554,7 @@ private fun DocumentField(type: String, value: String, enabled: Boolean, onTypeC
             else raw.filter { it in '0'..'9' }.take(if (type == "DNI") 8 else 11)
             onValueChange(clean)
         },
-        label = { Text(if (type == "DNI") "Número de DNI" else "Número de ${documentLabel(type).lowercase()}") },
+        label = { Text(if (type == "DNI") "Número de DNI · opcional" else "Número de ${documentLabel(type).lowercase()} · opcional") },
         enabled = enabled, singleLine = true,
         isError = showError && pe.tuempuje.app.auth.identityError(value, "900000000", type) != null,
         supportingText = if (showError) pe.tuempuje.app.auth.identityError(value, "900000000", type)?.let { message -> { Text(message) } } else null,
@@ -661,7 +662,7 @@ private fun ProfileForm(state: AccountUiState, account: AccountViewModel, isEmpl
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("DATOS DE CONTACTO", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                     if (state.nationality.isNotBlank()) Text(state.nationality, style = MaterialTheme.typography.bodyMedium)
-                    Text("${documentLabel(state.documentType)} ••••${state.dni.takeLast(4)} · ${state.phone}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (state.dni.isBlank()) "Documento no declarado · ${state.phone}" else "${documentLabel(state.documentType)} ••••${state.dni.takeLast(4)} · ${state.phone}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 OutlinedButton(enabled = !state.loading, onClick = { editing = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Icon(Icons.Rounded.Edit, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Editar perfil") }
             }

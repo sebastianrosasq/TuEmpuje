@@ -212,8 +212,8 @@ test('impide suplantación de correo, identidad y privilegios en perfiles', asyn
   await assertFails(setDoc(doc(db, 'users', 'nueva'), { ...profile('nueva'), displayName: '   ' }));
   await assertFails(setDoc(doc(db, 'users', 'nueva'), { ...profile('nueva'), dni: '123' }));
   await assertFails(setDoc(doc(db, 'users', 'nueva'), { ...profile('nueva'), phone: '123456789' }));
-  const { dni, ...missingDni } = profile('nueva');
-  await assertFails(setDoc(doc(db, 'users', 'nueva'), missingDni));
+  const { phone, ...missingPhone } = profile('nueva');
+  await assertFails(setDoc(doc(db, 'users', 'nueva'), missingPhone));
   await assertFails(updateDoc(doc(user('cliente'), 'users', 'cliente'), { email: 'otro@example.invalid' }));
   await assertFails(updateDoc(doc(user('cliente'), 'users', 'cliente'), { role: 'admin' }));
 });
@@ -709,4 +709,13 @@ test('solo participantes pueden reportar una conversación y consultar sus propi
     await setDoc(doc(context.firestore(), 'deletionJobs', 'cliente'), { started: true });
   });
   await assertFails(setDoc(doc(applicant, 'conversationReports', 'durante-eliminacion'), report('candidato')));
+});
+
+test('el documento de identidad es opcional (Fase 9)', async () => {
+  const { dni, ...withoutDocument } = profile('sindoc');
+  await assertSucceeds(setDoc(doc(user('sindoc'), 'users', 'sindoc'), withoutDocument));
+  await assertSucceeds(setDoc(doc(user('vacio'), 'users', 'vacio'), { ...profile('vacio'), dni: '' }));
+  await assertSucceeds(updateDoc(doc(user('vacio'), 'users', 'vacio'), { dni: '12345678', documentType: 'DNI' }));
+  await assertSucceeds(updateDoc(doc(user('vacio'), 'users', 'vacio'), { dni: '' }));
+  await assertFails(updateDoc(doc(user('vacio'), 'users', 'vacio'), { dni: '1234' }));
 });
