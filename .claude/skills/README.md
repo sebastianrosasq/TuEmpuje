@@ -11,4 +11,5 @@ Instaladas el 30 de noviembre de 2026 desde sus repositorios oficiales y revisad
 Notas de seguridad:
 - `emil-design-eng` y `design-everyday-things` son solo texto.
 - `impeccable` incluye scripts de su modo «live» para navegador web, que solo se conectan a `localhost`. No se usan en esta app Android. Sus ganchos (`npx impeccable ...`) no se instalan salvo que se pidan.
+- `ui-ux-pro-max` (github.com/nextlevelbuilder/ui-ux-pro-max-skill, commit `8dcc92c`, MIT): paletas, fuentes, reglas UX y guía de Jetpack Compose. Sus scripts de Python (`scripts/search.py`) solo leen sus CSV locales, sin red ni comandos del sistema. Ejecutarlos requiere tu permiso.
 - Para actualizar, volver a clonar el repositorio oficial y revisar el diff antes de reemplazar.
