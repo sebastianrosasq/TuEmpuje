@@ -17,6 +17,7 @@ La documentación reúne las decisiones de producto y desarrollo necesarias para
 | [Arquitectura](08-arquitectura.md) | Componentes, fuentes de datos y decisiones técnicas |
 | [Plan de trabajo y pruebas](02-plan-y-pruebas.md) | Prioridades, dependencias y escenarios de aceptación |
 | [Plan de 16 sprints](09-sprints.md) | Objetivos, entregas y criterios de aceptación |
+| [Línea base — Fase 0](15-baseline-fase-0.md) | Versión de referencia, controles, métricas en dispositivo y tamaño |
 | [Guía de desarrollo](07-desarrollo.md) | Estructura y forma de organizar los cambios |
 | [Temas del curso](05-temas-del-curso.md) | Aplicación de los contenidos del semestre |
 
