@@ -22,6 +22,7 @@ La documentación reúne las decisiones de producto y desarrollo necesarias para
 | [Análisis crítico y plan v3](17-analisis-critico-y-plan-v3.md) | Hallazgos medidos, qué quitar, flujos rotos, opciones verificadas y etapas de la versión 3 |
 | [Empu más real y diseño visual](18-plan-empu-y-diseno-visual.md) | Prioridades para que Empu sea creíble, cambios visuales y optimizaciones de diseño |
 | [Benchmark y flujos](19-benchmark-y-flujos.md) | Comparación con portales de empleo, errores por apartado y flujos que debe tener la app |
+| [Funcionalidades faltantes](20-funcionalidades-faltantes.md) | Lo que no existe todavía y una app de empleo debería tener, con prioridad |
 | [Guía de desarrollo](07-desarrollo.md) | Estructura y forma de organizar los cambios |
 | [Temas del curso](05-temas-del-curso.md) | Aplicación de los contenidos del semestre |
 
