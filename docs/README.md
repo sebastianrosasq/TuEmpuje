@@ -23,6 +23,7 @@ La documentación reúne las decisiones de producto y desarrollo necesarias para
 | [Empu más real y diseño visual](18-plan-empu-y-diseno-visual.md) | Prioridades para que Empu sea creíble, cambios visuales y optimizaciones de diseño |
 | [Benchmark y flujos](19-benchmark-y-flujos.md) | Comparación con portales de empleo, errores por apartado y flujos que debe tener la app |
 | [Funcionalidades faltantes](20-funcionalidades-faltantes.md) | Lo que no existe todavía y una app de empleo debería tener, con prioridad |
+| [Mercado peruano y brechas](21-mercado-peru-y-brechas.md) | Portales activos en Perú, cómo presentan ofertas, su IA y lo que nos falta |
 | [Guía de desarrollo](07-desarrollo.md) | Estructura y forma de organizar los cambios |
 | [Temas del curso](05-temas-del-curso.md) | Aplicación de los contenidos del semestre |
 
