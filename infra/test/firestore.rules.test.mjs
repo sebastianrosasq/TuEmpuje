@@ -987,3 +987,14 @@ test('urgent flag must be boolean and can only be changed by the publisher', asy
   await assertFails(updateDoc(doc(user('trabajador'),'opportunities/urgente'),{urgent:true,updatedAt:serverTimestamp()}));
   await assertFails(updateDoc(doc(user('cliente'),'opportunities/urgente'),{urgent:'yes',updatedAt:serverTimestamp()}));
 });
+
+test('CUL remains owner private and rejects oversized or invalid uploads', async () => {
+  const ref=doc(user('trabajador'),'users/trabajador/privateDocuments/cul');
+  const data={provider:'firestore',storagePath:'',fileName:'CUL.pdf',size:5,contentType:'application/pdf',status:'ready',uploadedAt:serverTimestamp(),data:Bytes.fromUint8Array(new TextEncoder().encode('%PDF-'))};
+  await assertSucceeds(setDoc(ref,data));
+  await assertFails(getDoc(doc(user('cliente'),'users/trabajador/privateDocuments/cul')));
+  await assertFails(updateDoc(ref,{status:'verified'}));
+  await assertSucceeds(deleteDoc(ref));
+  await assertFails(setDoc(ref,{...data,size:700001}));
+  await assertFails(setDoc(ref,{...data,contentType:'image/png'}));
+});

@@ -465,3 +465,10 @@ El usuario descartó HTML, mercado, diferencial y resultados. Se entregó un nue
 - Rama `codex/10.4`. Función de dominio calcula mediana, rango, tamaño y número de publicadores desde el feed ya autorizado/cargado. Solo categoría y unidad exactas, importe inequívoco, convocatorias publicadas con vacantes y plazo vigente; mínimo cinco ofertas. No convierte horas/tareas a meses ni hace consultas adicionales.
 - Panel en publicar y detalle. Explica que es una muestra de TuEmpuje, no un salario del mercado ni recomendación. Ausencia o ambigüedad de datos oculta el panel. Deduplica por ID de fuente cuando existe.
 - `compileDemoKotlin` correcto (19 s). Sin cambios de reglas ni ejecución de baterías. La representatividad depende de la muestra disponible; no se incorporaron fuentes externas.
+
+## Paso 10.5 — Capacitación y documento laboral privado
+
+- Rama `codex/10.5`. Enlaces oficiales a Capacíta-T y Jóvenes Productivos en revisión de requisitos con coincidencia parcial, condición incompatible o evidencia no indicada. Se distingue falta de evidencia de falta de habilidad. Fuentes: https://www.gob.pe/institucion/mtpe/campa%C3%B1as/126727-capacita-t y https://www.gob.pe/es/jovenes-productivos.
+- CUL opcional en Perfil: elegir PDF, vista previa, consentimiento, guardar, ver y quitar. No se envía a IA ni se comparte con empresas ni modifica evaluaciones. Enlace oficial https://www.gob.pe/47089-obtener-tu-certificado-. Respaldo privado Firestore hasta 700 kB; cuentas autorizadas usan bucket Supabase privado hasta 5 MB.
+- Ruta aleatoria registrada antes de cargar: una interrupción deja un estado identificable que puede quitarse sin perder el archivo de vista. No se permiten reemplazos ambiguos; quitar antes de elegir otro. Cuenta eliminada limpia bucket y metadatos. Índice del Blob deshabilitado y casos de reglas añadidos.
+- SQL del bucket aplicado; políticas por UID y bloqueo restrictivo de eliminación existente. `compileDemoKotlin` correcto (1 min). Baterías no ejecutadas. Carga/descarga y aislamiento con tres cuentas quedan para comprobación manual; no se verificó autenticidad de ningún CUL.

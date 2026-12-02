@@ -84,6 +84,11 @@
           "queryScope": "COLLECTION"
         }
       ]
+    },
+    {
+      "collectionGroup": "privateDocuments",
+      "fieldPath": "data",
+      "indexes": []
     }
   ]
 }

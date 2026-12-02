@@ -244,6 +244,22 @@ service cloud.firestore {
       allow delete: if requirementWriter();
     }
 
+    match /users/{uid}/privateDocuments/cul {
+      function ownsCul() { return signedIn() && active(uid) && request.auth.uid == uid; }
+      function validCul() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['provider', 'storagePath', 'fileName', 'size', 'contentType', 'status', 'uploadedAt', 'data'])
+          && meaningfulText(d.fileName, 1, 120) && d.contentType == 'application/pdf'
+          && d.size is int && d.size >= 5 && d.uploadedAt == request.time
+          && ((d.provider == 'firestore' && d.storagePath == '' && d.status == 'ready' && d.size <= 700000 && d.data is bytes && d.data.size() == d.size)
+            || (d.provider == 'supabase' && request.auth.token.get('cvStorageEnabled', false) == true
+              && d.storagePath.matches(uid + '/[a-fA-F0-9-]{36}[.]pdf') && d.size <= 5000000 && d.status == 'uploading' && !('data' in d)));
+      }
+      allow read, delete: if ownsCul();
+      allow create: if ownsCul() && validCul();
+      allow update: if ownsCul() && resource.data.provider == 'supabase' && resource.data.status == 'uploading'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status == 'ready';
+    }
     match /users/{uid}/following/{companyId} {
       function follower() { return signedIn() && active(uid) && request.auth.uid == uid; }
       allow read, delete: if follower();

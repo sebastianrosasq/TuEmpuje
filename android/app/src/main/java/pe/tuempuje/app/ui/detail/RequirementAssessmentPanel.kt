@@ -82,6 +82,7 @@ internal fun RequirementAssessmentPanel(services: FirebaseServices?, opportunity
             }
         }
     }
+    if (state.requirements.any { r -> state.assessments.firstOrNull { it.requirementId == r.id }?.status in setOf(RequirementStatus.PARTIAL, RequirementStatus.NOT_STATED, RequirementStatus.CONFLICT) }) pe.tuempuje.app.ui.components.TrainingResources()
     if (state.requirements.isNotEmpty()) {
         Text("Al continuar, Empu recibe solo estos criterios y las evidencias profesionales de tu perfil, con minimización de datos personales. Se revisan hasta 48 fragmentos completos; si falta respaldo, el resultado será no indicado.", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = { consent = true }, enabled = !state.loading && !state.analyzing, modifier = Modifier.fillMaxWidth()) { Text(if (state.analyzing) "Relacionando evidencias…" else "Revisar evidencias con Empu") }

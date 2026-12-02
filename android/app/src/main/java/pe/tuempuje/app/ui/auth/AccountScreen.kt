@@ -341,6 +341,7 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
                     }
                 }
                 pdfMessage?.let { AppNotice(it) }
+                PrivateCulPanel(FirebaseServices(auth, firestore, BuildConfig.FIREBASE_LOCAL), state.uid!!)
                 CareerProfilePanel(FirebaseServices(auth, firestore, BuildConfig.FIREBASE_LOCAL), state.uid!!)
             }
         }
