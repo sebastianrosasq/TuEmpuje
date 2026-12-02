@@ -244,6 +244,17 @@ service cloud.firestore {
       allow delete: if requirementWriter();
     }
 
+    match /users/{uid}/devices/{deviceId} {
+      function ownsDevice() { return signedIn() && active(uid) && request.auth.uid == uid; }
+      allow read: if ownsDevice();
+      allow create, update: if ownsDevice() && deviceId.matches('[a-f0-9]{64}')
+        && request.resource.data.keys().hasAll(['schemaVersion', 'token', 'enabled', 'messages', 'statuses', 'platform', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['schemaVersion', 'token', 'enabled', 'messages', 'statuses', 'platform', 'updatedAt'])
+        && request.resource.data.schemaVersion == 1 && textWithin(request.resource.data.token, 20, 4096)
+        && request.resource.data.enabled is bool && request.resource.data.messages is bool && request.resource.data.statuses is bool
+        && request.resource.data.platform == 'android' && request.resource.data.updatedAt == request.time;
+      allow delete: if ownsDevice();
+    }
     match /companyVerifications/{uid} {
       // This projection contains only reviewed public identity, never the RUC/domain.
       allow get: if request.auth != null;

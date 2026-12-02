@@ -1,4 +1,4 @@
-import { importX509, jwtVerify } from "jose";
+import { importX509, jwtVerify } from "npm:jose@6.2.19";
 import { configuration, HttpError, identifier } from "./errors.ts";
 import { googleRequest, projectId } from "./google.ts";
 import { getDocument } from "./firestore.ts";

@@ -938,3 +938,12 @@ test('las notas de candidatos solo pertenecen al dueño de la oportunidad', asyn
   await assertFails(setDoc(doc(candidate, ...path), { ...note, ownerId: 'candidato' }));
   await assertFails(getDocs(collection(owner, ...app, 'notes')));
 });
+
+test('tokens de dispositivos son privados y solo el dueño modifica preferencias válidas', async () => {
+  const id = 'a'.repeat(64); const path = ['users', 'candidato', 'devices', id];
+  const data = { schemaVersion: 1, token: 'token-de-dispositivo-de-prueba', enabled: true, messages: true, statuses: false, platform: 'android', updatedAt: serverTimestamp() };
+  await assertSucceeds(setDoc(doc(user('candidato'), ...path), data));
+  await assertFails(getDoc(doc(user('otro'), ...path)));
+  await assertFails(setDoc(doc(user('otro'), ...path), data));
+  await assertFails(setDoc(doc(user('candidato'), ...path), { ...data, enabled: 'sí' }));
+});

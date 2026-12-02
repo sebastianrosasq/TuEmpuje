@@ -94,6 +94,16 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
     val preferences = LocalAppPreferences.current
     var showIntro by rememberSaveable { mutableStateOf(preferences?.introSeen != true) }
     val appContext = LocalContext.current.applicationContext
+    SideEffect { pe.tuempuje.app.notifications.NotificationEvents.attach(appContext) }
+    LaunchedEffect(services, model.userId, model.isGuest, preferences?.backgroundNotifications, preferences?.notifyMessages, preferences?.notifyStatuses) {
+        if (services != null && model.userId != null && !model.isGuest) {
+            try { kotlinx.coroutines.withTimeout(20_000) { pe.tuempuje.app.notifications.PushRegistration.sync(appContext, services, preferences?.backgroundNotifications == true, preferences?.notifyMessages != false, preferences?.notifyStatuses != false) } }
+            catch (_: kotlinx.coroutines.TimeoutCancellationException) { }
+            catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+            catch (_: Exception) { /* No interrumpe navegación; reintenta al refrescar el token o preferencias. */ }
+        }
+    }
+
     val followUpUid = model.userId?.takeUnless { model.isGuest }
     val followUpStatuses = model.applications.toMap()
     val followUpSubmitted = model.applicationSubmittedAt.toMap()

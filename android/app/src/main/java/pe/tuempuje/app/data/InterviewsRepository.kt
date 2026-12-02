@@ -50,6 +50,7 @@ internal class InterviewsRepository(private val services: FirebaseServices, priv
                 tx.set(app.collection("messages").document("interview-${value.id}"), mapOf("senderId" to uid, "text" to "Propuesta de entrevista · $date (hora de Perú)\n${value.mode}: ${value.place.ifBlank { value.meetingUrl }}\nDuración: ${value.durationMinutes} minutos. Revisa la tarjeta para responder.", "createdAt" to FieldValue.serverTimestamp()))
             }
         }.await()
+        services.auth.currentUser?.uid?.let { pe.tuempuje.app.notifications.NotificationEvents.enqueue(it, jobId, applicantId, "message", "interview-${value.id}"); pe.tuempuje.app.notifications.NotificationEvents.enqueue(it, jobId, applicantId, "status") }
     }
     suspend fun respond(id: String, accept: Boolean, note: String) {
         require(id.matches(Regex("[a-f0-9-]{36}")) && note.length <= 500)
@@ -67,5 +68,6 @@ internal class InterviewsRepository(private val services: FirebaseServices, priv
                 tx.set(app.collection("messages").document("interview-$id-$status"), mapOf("senderId" to uid, "text" to if (accept) "Entrevista aceptada. Puedes añadirla a tu calendario desde la tarjeta." else "Solicité otro horario para la entrevista. ${note.trim()}", "createdAt" to FieldValue.serverTimestamp()))
             }
         }.await()
+        pe.tuempuje.app.notifications.NotificationEvents.enqueue(uid, jobId, applicantId, "message", "interview-$id-${if (accept) "accepted" else "reschedule"}")
     }
 }

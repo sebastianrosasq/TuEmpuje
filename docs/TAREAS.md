@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 9.2 — Eventos verificados y notificaciones FCM
+
+Integrado en `codex/9.2`: token privado por dispositivo, preferencias por tipo, servicio FirebaseMessaging y avisos de datos sin contenido personal. El cliente comprueba destinatario/cuenta y deduplica; cola WorkManager persistente reintenta sin invalidar la acción principal. Envíos de mensajes/postulaciones/estados/entrevistas programan eventos; servidor consulta los registros reales, permisos/bloqueos y marcas de tiempo antes de enviar FCM. IDs deterministas, leases, cuota y registro de historial preparan 9.6. La primera respuesta empresarial se deriva de un mensaje confirmado, no del reloj del cliente.
+
+Tras el nuevo login, Google concedió los diez permisos inspeccionados. Se creó identidad dedicada y rol acotado; credenciales solo en archivo ignorado y secretos Supabase. La CLI exigió confirmación explícita para modificar el proyecto; el usuario aprobó secretos y auth-check/notify-event. Ambos endpoints se desplegaron. Primer despliegue falló por resolución de import jose; se fijó el import npm con versión y el despliegue terminó correctamente. Sin facturación ni borrado de datos.
+
+Deno check y compilación demo correctos; carga local de reglas correcta y casos de dispositivos añadidos, batería omitida por instrucción del usuario. Reglas nuevas aún sin desplegar; no se comprobaron tokens reales, entrega <10 s, revocación ni preferencias entre teléfonos. FCM no garantiza entrega inmediata; cola y deduplicación atenúan reintentos, no acreditan exactamente una entrega. 8.3 sigue preparado sin clave/modelo Gemini de servidor ni despliegue. Siguiente: 9.3, retirar consultas periódicas N+1.
+
 ## Paso 8.3 — Resumen de candidatos en servidor
 
 Preparado en `codex/8.3`: endpoint con propiedad comprobada antes/después de procesar, hasta diez candidaturas activas y ocho criterios confirmados; solo textos profesionales compartidos en la postulación, sin abrir perfil privado, notas ni PDF. Alias para el modelo, filtrado de datos personales detectables, citas completas contra fuentes, formato uniforme y sin puntajes/orden/selección automática. Cuota transaccional de diez solicitudes por día UTC y auditoría sin textos del CV. La UI selecciona candidatos y pide consentimiento; conserva revisión manual si el servicio no está disponible.

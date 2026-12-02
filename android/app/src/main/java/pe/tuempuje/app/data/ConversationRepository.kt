@@ -69,6 +69,7 @@ class ConversationRepository(private val firestore: FirebaseFirestore) : Convers
                 catch (_: Exception) { null }
             if (stored?.exists() != true || stored.getString("senderId") != uid) throw failure
         }
+        pe.tuempuje.app.notifications.NotificationEvents.enqueue(uid, jobId, applicantId, "message", messageId)
     }
 
     override suspend fun report(reportId: String, uid: String, jobId: String, applicantId: String, reason: String, details: String) {

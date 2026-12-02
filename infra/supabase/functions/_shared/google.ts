@@ -1,4 +1,4 @@
-import { importPKCS8, SignJWT } from "jose";
+import { importPKCS8, SignJWT } from "npm:jose@6.2.19";
 import { configuration, required } from "./errors.ts";
 
 type ServiceAccount = { project_id: string; client_email: string; private_key: string };

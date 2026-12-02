@@ -52,3 +52,5 @@ infra/hosting/public/.well-known/
 
 # Caché local de Firebase
 infra/.firebase/
+# Supabase CLI local deployment metadata
+infra/supabase/.temp/

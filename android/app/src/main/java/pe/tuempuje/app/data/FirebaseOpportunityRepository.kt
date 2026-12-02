@@ -277,6 +277,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             throw error
         }
         if (reapplying && previousCv.getString("provider") == "supabase") runCatching { cvStorage.revokeShare(previousCv.getString("storagePath").orEmpty()) }
+        pe.tuempuje.app.notifications.NotificationEvents.enqueue(command.applicantId, command.opportunityId, command.applicantId, "application")
     }
 
     override suspend fun edit(command: EditOpportunityCommand) {
@@ -358,6 +359,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             tx.update(job, mapOf("selectedCount" to selected + 1, "lastSelectedApplicantId" to applicantId))
             tx.update(application, mapOf("status" to "selected", "selectedAt" to FieldValue.serverTimestamp()))
         }.await()
+        pe.tuempuje.app.notifications.NotificationEvents.enqueue(ownerId, opportunityId, applicantId, "status")
     }
 
     override suspend fun withdraw(applicantId: String, opportunityId: String) {
@@ -383,6 +385,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             tx.update(application, mapOf("status" to "withdrawn", "withdrawnAt" to FieldValue.serverTimestamp()))
             tx.delete(application.collection("privateFiles").document("cv"))
         }.await()
+        pe.tuempuje.app.notifications.NotificationEvents.enqueue(applicantId, opportunityId, applicantId, "status")
     }
 
     override suspend fun changeStatus(ownerId: String, opportunityId: String, close: Boolean) {
@@ -417,6 +420,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             }
             tx.update(app, mapOf("status" to status, timestampField to FieldValue.serverTimestamp()))
         }.await()
+        pe.tuempuje.app.notifications.NotificationEvents.enqueue(ownerId, opportunityId, applicantId, "status")
     }
 
     override suspend fun cancelSelection(ownerId: String, opportunityId: String, applicantId: String) {
@@ -429,6 +433,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             tx.update(job, mapOf("selectedCount" to count - 1, "lastCancelledApplicantId" to applicantId))
             tx.update(application, mapOf("status" to "cancelled", "decisionAt" to FieldValue.serverTimestamp()))
         }.await()
+        pe.tuempuje.app.notifications.NotificationEvents.enqueue(ownerId, opportunityId, applicantId, "status")
     }
 
     override suspend fun completeCandidate(ownerId: String, opportunityId: String, applicantId: String) {
@@ -438,11 +443,13 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             check(tx.get(job).getString("ownerId") == ownerId && tx.get(application).getString("status") == "selected")
             tx.update(application, mapOf("status" to "completed", "completedAt" to FieldValue.serverTimestamp()))
         }.await()
+        pe.tuempuje.app.notifications.NotificationEvents.enqueue(ownerId, opportunityId, applicantId, "status")
     }
 
     override suspend fun confirmCompletedWork(applicantId: String, opportunityId: String) {
         val application = firestore.collection("opportunities").document(opportunityId).collection("applications").document(applicantId)
         check(application.get(Source.SERVER).await().getString("status") == "completed")
         application.update("workerConfirmedAt", FieldValue.serverTimestamp()).await()
+        pe.tuempuje.app.notifications.NotificationEvents.enqueue(applicantId, opportunityId, applicantId, "status")
     }
 }
