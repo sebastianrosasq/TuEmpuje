@@ -897,3 +897,20 @@ test('solo la empresa registra la primera vista y puede pasar a entrevista sin a
   await assertSucceeds(getDoc(doc(candidate, ...path)));
   await assertSucceeds(updateDoc(doc(candidate, ...path), { status: 'withdrawn', withdrawnAt: serverTimestamp() }));
 });
+
+test('agenda privada: proponer, aceptar y pedir otro horario sin acceso de terceros', async () => {
+  const owner = user('cliente'); const candidate = user('candidato');
+  const app = ['opportunities', 'oferta', 'applications', 'candidato'];
+  await assertSucceeds(setDoc(doc(candidate, ...app), application('candidato')));
+  const id = '12345678-1234-1234-1234-123456789012';
+  const proposal = { schemaVersion: 1, proposerId: 'cliente', startsAt: Timestamp.fromMillis(Date.now() + 86400000), durationMinutes: 30, mode: 'Presencial', place: 'Oficina acordada', meetingUrl: '', status: 'proposed', responseNote: '', createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+  const batch = writeBatch(owner);
+  batch.update(doc(owner, ...app), { status: 'interview', interviewAt: serverTimestamp(), currentInterviewId: id });
+  batch.set(doc(owner, ...app, 'interviews', id), proposal);
+  batch.set(doc(owner, ...app, 'messages', 'interview-' + id), { senderId: 'cliente', text: 'Propuesta de entrevista', createdAt: serverTimestamp() });
+  await assertSucceeds(batch.commit());
+  await assertFails(getDoc(doc(user('otro'), ...app, 'interviews', id)));
+  await assertSucceeds(updateDoc(doc(candidate, ...app, 'interviews', id), { status: 'accepted', responseBy: 'candidato', responseNote: '', respondedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(candidate, ...app, 'interviews', id), { status: 'reschedule', responseBy: 'candidato', responseNote: 'Disponible por la tarde', respondedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(owner, ...app, 'interviews', id), { startsAt: Timestamp.fromMillis(Date.now() + 172800000), updatedAt: serverTimestamp() }));
+});

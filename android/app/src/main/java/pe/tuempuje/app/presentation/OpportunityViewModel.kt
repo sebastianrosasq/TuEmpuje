@@ -57,6 +57,7 @@ class OpportunityViewModel(
     val applications = mutableStateMapOf<String, String>()
     val confirmedWork = mutableStateMapOf<String, Boolean>()
     val applicationSubmittedAt = mutableStateMapOf<String, Long>()
+    val applicationChangedAt = mutableStateMapOf<String, Long>()
     val applicationViewedAt = mutableStateMapOf<String, Long>()
     val applicationHasCv = mutableStateMapOf<String, Boolean>()
     val candidates = mutableStateListOf<Candidate>()
@@ -135,7 +136,7 @@ class OpportunityViewModel(
 
     private fun snapshotUiState() = OpportunityUiState(
         feed = opportunities.toList(), applications = applications.toMap(), confirmedWork = confirmedWork.toMap(),
-        applicationSubmittedAt = applicationSubmittedAt.toMap(), applicationHasCv = applicationHasCv.toMap(), applicationViewedAt = applicationViewedAt.toMap(),
+        applicationSubmittedAt = applicationSubmittedAt.toMap(), applicationHasCv = applicationHasCv.toMap(), applicationViewedAt = applicationViewedAt.toMap(), applicationChangedAt = applicationChangedAt.toMap(),
         candidates = candidates.toList(), publicReferences = publicReferences.toList(), currentReference = currentReference,
         referencesLoading = referencesLoading, referencesError = referencesError, userId = userId, isGuest = isGuest,
         profileReady = profileReady, applicationProfile = applicationProfile, profileLoaded = profileLoaded,
@@ -170,6 +171,7 @@ class OpportunityViewModel(
         opportunities.clear()
         applications.clear()
         confirmedWork.clear()
+        applicationChangedAt.clear()
         applicationViewedAt.clear()
         applicationSubmittedAt.clear()
         applicationHasCv.clear()
@@ -221,10 +223,11 @@ class OpportunityViewModel(
                 applicationsError = null
                 applications.clear()
                 confirmedWork.clear()
-                applicationViewedAt.clear()
+                applicationChangedAt.clear()
+        applicationViewedAt.clear()
         applicationSubmittedAt.clear()
                 applicationHasCv.clear()
-                applications.putAll(snapshot.statuses); confirmedWork.putAll(snapshot.confirmedWork); applicationSubmittedAt.putAll(snapshot.submittedAtSeconds); applicationHasCv.putAll(snapshot.cvAttached); applicationViewedAt.putAll(snapshot.viewedAtSeconds)
+                applications.putAll(snapshot.statuses); confirmedWork.putAll(snapshot.confirmedWork); applicationSubmittedAt.putAll(snapshot.submittedAtSeconds); applicationHasCv.putAll(snapshot.cvAttached); applicationViewedAt.putAll(snapshot.viewedAtSeconds); applicationChangedAt.putAll(snapshot.changedAtSeconds)
                 syncHistoryListeners(uid)
                 refreshItems()
                 }

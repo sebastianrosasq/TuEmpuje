@@ -97,10 +97,10 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
     val followUpUid = model.userId?.takeUnless { model.isGuest }
     val followUpStatuses = model.applications.toMap()
     val followUpSubmitted = model.applicationSubmittedAt.toMap()
-    val followUpViewed = model.applicationViewedAt.toMap()
-    LaunchedEffect(followUpUid, model.applicationsLoading, followUpStatuses, followUpSubmitted, followUpViewed) {
+    val followUpChanged = model.applicationChangedAt.toMap()
+    LaunchedEffect(followUpUid, model.applicationsLoading, followUpStatuses, followUpSubmitted, followUpChanged) {
         if (followUpUid == null || !model.applicationsLoading) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            pe.tuempuje.app.notifications.ApplicationFollowUp.sync(appContext, followUpUid, followUpStatuses, followUpSubmitted, followUpViewed)
+            pe.tuempuje.app.notifications.ApplicationFollowUp.sync(appContext, followUpUid, followUpStatuses, followUpSubmitted, followUpChanged)
         }
     }
 

@@ -100,6 +100,7 @@ internal class ApplyViewModel(private val uid: String, val opportunity: Opportun
         request = viewModelScope.launch {
             mutable.update { it.copy(busy = true, error = null) }
             try { block() }
+            catch (e: kotlinx.coroutines.TimeoutCancellationException) { mutable.update { it.copy(error = "La operación tardó demasiado. Puedes reintentar o continuar manualmente") } }
             catch (e: CancellationException) { throw e }
             catch (e: Exception) { mutable.update { it.copy(error = (e as? IllegalArgumentException)?.message ?: assistantErrorMessage(e)) } }
             finally { mutable.update { it.copy(busy = false) } }
@@ -146,9 +147,10 @@ internal class ApplyViewModel(private val uid: String, val opportunity: Opportun
             mutable.update { it.copy(sending = true, error = null) }
             try {
                 val answers = opportunity.screeningQuestions.map { ScreeningAnswer(it.id, s.answers[it.id].orEmpty().trim()) }
-                submit(ApplyToOpportunityCommand(uid, opportunity.id, cvBytes, answers, candidacy, profile))
+                kotlinx.coroutines.withTimeout(45_000) { submit(ApplyToOpportunityCommand(uid, opportunity.id, cvBytes, answers, candidacy, profile)) }
                 mutable.update { it.copy(sending = false, sent = true) }
-            } catch (e: CancellationException) { throw e }
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) { mutable.update { it.copy(sending = false, error = "No se confirmó el envío a tiempo. Revisa Actividad antes de volver a intentarlo") } }
+            catch (e: CancellationException) { throw e }
             catch (e: Exception) { mutable.update { it.copy(sending = false, error = (e as? IllegalArgumentException)?.message ?: "No se confirmó el envío. Revisa Actividad antes de volver a intentarlo") } }
         }
     }

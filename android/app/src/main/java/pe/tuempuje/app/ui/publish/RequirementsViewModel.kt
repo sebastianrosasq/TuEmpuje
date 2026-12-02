@@ -40,7 +40,8 @@ internal class RequirementsViewModel(private val gateway: RequirementsGateway?) 
             try {
                 val result = service.structureRequirements(input, withoutExperience)
                 mutable.value = RequirementsUiState(result, error = if (result.isEmpty()) "No se encontraron criterios explícitos. Puedes añadirlos manualmente" else null)
-            } catch (e: CancellationException) { throw e }
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) { mutable.update { it.copy(loading = false, error = "Empu tardó demasiado. Reintenta o añade los criterios manualmente") } }
+            catch (e: CancellationException) { throw e }
             catch (e: Exception) { mutable.update { it.copy(loading = false, error = assistantErrorMessage(e)) } }
         }
     }

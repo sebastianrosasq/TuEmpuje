@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 
 /** Local follow-up only: no background scans, and no claim that the employer has not replied. */
 internal object ApplicationFollowUp {
-    fun sync(context: Context, uid: String?, statuses: Map<String, String>, submitted: Map<String, Long>, viewed: Map<String, Long>) {
+    fun sync(context: Context, uid: String?, statuses: Map<String, String>, submitted: Map<String, Long>, changed: Map<String, Long>) {
         val prefs = context.getSharedPreferences("application_follow_up", Context.MODE_PRIVATE)
         val manager = WorkManager.getInstance(context)
         val previous = prefs.getString("activeUid", null)
@@ -37,7 +37,7 @@ internal object ApplicationFollowUp {
         known.filter { it.substringAfter("$uid/") !in current }.forEach { key -> manager.cancelUniqueWork(key); prefs.edit().remove(key).apply() }
         current.forEach { (id, status) ->
             val key = "$uid/$id"
-            val fingerprint = "$status/${submitted[id] ?: 0}/${viewed[id] ?: 0}"
+            val fingerprint = "$status/${submitted[id] ?: 0}/${changed[id] ?: 0}"
             if (prefs.getString(key, null) != fingerprint) {
                 val work = OneTimeWorkRequestBuilder<ApplicationFollowUpWorker>().setInitialDelay(7, TimeUnit.DAYS)
                     .setInputData(workDataOf("uid" to uid, "id" to id, "fingerprint" to fingerprint))

@@ -121,14 +121,15 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         firestore.collectionGroup("applications").whereEqualTo("applicantId", uid).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
             if (error != null) callback(Result.failure(error))
             else {
-                val statuses = linkedMapOf<String, String>(); val confirmations = linkedMapOf<String, Boolean>(); val submitted = linkedMapOf<String, Long>(); val cvs = linkedMapOf<String, Boolean>(); val viewed = linkedMapOf<String, Long>()
+                val statuses = linkedMapOf<String, String>(); val confirmations = linkedMapOf<String, Boolean>(); val submitted = linkedMapOf<String, Long>(); val cvs = linkedMapOf<String, Boolean>(); val viewed = linkedMapOf<String, Long>(); val changed = linkedMapOf<String, Long>()
                 snapshot?.documents.orEmpty().filterNot { it.metadata.hasPendingWrites() }.forEach { doc ->
                     val id = doc.reference.parent.parent?.id ?: return@forEach
                     statuses[id] = doc.getString("status").orEmpty(); confirmations[id] = doc.getTimestamp("workerConfirmedAt") != null
                     submitted[id] = doc.getTimestamp("createdAt")?.seconds ?: 0L
                     cvs[id] = doc.getBoolean("cvAttached") == true; viewed[id] = doc.getTimestamp("viewedAt")?.seconds ?: 0L
+                    changed[id] = listOf("createdAt", "viewedAt", "reviewedAt", "interviewAt", "selectedAt", "completedAt", "decisionAt", "withdrawnAt", "workerConfirmedAt").maxOf { doc.getTimestamp(it)?.seconds ?: 0L }
                 }
-                callback(Result.success(ApplicationSnapshot(statuses, confirmations, submitted, cvs, viewed)))
+                callback(Result.success(ApplicationSnapshot(statuses, confirmations, submitted, cvs, viewed, changed)))
             }
         },
     )
@@ -256,7 +257,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             }
         }
         val batch = firestore.batch()
-        if (reapplying) batch.update(ref, base + mapOf("withdrawnAt" to FieldValue.delete(), "selectedAt" to FieldValue.delete(), "completedAt" to FieldValue.delete(), "reviewedAt" to FieldValue.delete(), "decisionAt" to FieldValue.delete(), "viewedAt" to FieldValue.delete(), "interviewAt" to FieldValue.delete()) + if (command.candidacy == null) mapOf("candidacy" to FieldValue.delete()) else emptyMap())
+        if (reapplying) batch.update(ref, base + mapOf("withdrawnAt" to FieldValue.delete(), "selectedAt" to FieldValue.delete(), "completedAt" to FieldValue.delete(), "reviewedAt" to FieldValue.delete(), "decisionAt" to FieldValue.delete(), "viewedAt" to FieldValue.delete(), "interviewAt" to FieldValue.delete(), "currentInterviewId" to FieldValue.delete()) + if (command.candidacy == null) mapOf("candidacy" to FieldValue.delete()) else emptyMap())
         else batch.set(ref, base)
         val cvRef = ref.collection("privateFiles").document("cv")
         command.cv?.let { upload ->

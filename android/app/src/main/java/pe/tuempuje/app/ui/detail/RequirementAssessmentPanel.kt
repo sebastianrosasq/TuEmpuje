@@ -47,7 +47,8 @@ internal class RequirementAssessmentViewModel(repository: CareerRepository, uid:
             try {
                 val response = gateway.assessRequirements(requirements, sources)
                 if (revision == generation) mutable.update { it.copy(analyzing = false, assessments = response) }
-            } catch (e: CancellationException) { throw e }
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) { if (revision == generation) mutable.update { it.copy(analyzing = false, error = "Empu tardó demasiado. Puedes revisar los criterios manualmente") } }
+            catch (e: CancellationException) { throw e }
             catch (e: Exception) { if (revision == generation) mutable.update { it.copy(analyzing = false, error = assistantErrorMessage(e)) } }
         }
     }

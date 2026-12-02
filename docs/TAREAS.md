@@ -1,5 +1,15 @@
 # Estado de tareas
 
+## Paso 7.6 — Agenda de entrevistas dentro de la conversación
+
+Implementado localmente en `codex/7.6`: propuestas con fecha/hora de Perú, duración, lugar o enlace HTTPS; aceptación o solicitud de otro horario por la persona postulante. Nuevo horario sustituye la propuesta anterior y exige nueva aceptación, conservando historial. Invitación/respuesta y mensaje asociado se escriben en la misma transacción con IDs estables. Calendario se abre mediante ACTION_INSERT tras aceptación, sin permisos de lectura/escritura ni creación silenciosa.
+
+InterviewsRepository/InterviewViewModel separan datos y StateFlow de la pantalla. Reglas restringen a participantes, bloqueo, oferta disponible, estados válidos, autor de propuesta/respuesta y enlace entre agenda y postulación; terceros no leen. Cierre y retiro impiden responder propuestas anteriores. El recordatorio local incorpora el último cambio observado, incluida una nueva propuesta de entrevista.
+
+Se corrigió el manejo de TimeoutCancellationException en requisitos, evaluación y candidatura: un límite de espera ya no deja un indicador activo indefinidamente. Transacciones/envíos tienen espera acotada y mensajes que piden revisar el estado antes de reintentar, sin atribuir cancelación a una escritura remota incierta.
+
+Compilación demo y carga de reglas local correctas. Casos de agenda y permisos añadidos sin ejecutar batería. El aviso final de sustitución y bloqueo del botón mientras carga se incluyen en la próxima compilación. Sin despliegue ni prueba de agenda/calendario entre teléfonos. Faltan validación física y mediciones de calidad de IA de pasos anteriores; no se declaran logradas por compilar. Siguiente: fase 8, pipeline de candidatos.
+
 ## Paso 7.5 — Vista, entrevista y seguimiento local
 
 Implementado localmente en `codex/7.5`: tarjetas de candidatos se abren individualmente y registran viewedAt una sola vez mediante transacción; cargar la lista no marca a todas las personas como vistas. Actividad distingue «Vista por quien publica» de revisión/decisión. Nuevo estado entrevista actualizado en dominio, selección/rechazo/retiro, mensajes y acceso al CV para que no corte el recorrido. La primera lectura es inmutable; reenvío tras retiro reinicia el rastro de la nueva postulación.

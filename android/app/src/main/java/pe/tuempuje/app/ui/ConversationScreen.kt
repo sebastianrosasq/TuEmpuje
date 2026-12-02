@@ -131,6 +131,7 @@ fun ConversationScreen(services: FirebaseServices?, opportunity: Opportunity?, a
             }
             EmpuWalkIn(EmpuMood.MESSAGING, Modifier.size(48.dp))
         }
+        InterviewPanel(services, opportunity, applicantId, state.applicationStatus, state.canSend)
         error?.let { AppNotice(it, isError = true) }
         AppNotice("Por seguridad, no envíes contraseñas, códigos de verificación ni dinero para postular")
         if (blockError) {

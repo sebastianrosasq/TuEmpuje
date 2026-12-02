@@ -626,9 +626,9 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('phone', '').matches('9[0-9]{8}')
           && textWithin(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('skills', ''), 2, 500)
           && textWithin(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('availability', ''), 2, 200)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt', 'withdrawnAt', 'selectedAt', 'completedAt', 'reviewedAt', 'decisionAt', 'viewedAt', 'interviewAt', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'cvAttached', 'screeningQuestions', 'screeningAnswers', 'candidacy'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt', 'withdrawnAt', 'selectedAt', 'completedAt', 'reviewedAt', 'decisionAt', 'viewedAt', 'interviewAt', 'currentInterviewId', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'cvAttached', 'screeningQuestions', 'screeningAnswers', 'candidacy'])
           && request.resource.data.status == 'pending' && request.resource.data.createdAt == request.time
-          && !('withdrawnAt' in request.resource.data) && !('selectedAt' in request.resource.data) && !('completedAt' in request.resource.data) && !('reviewedAt' in request.resource.data) && !('decisionAt' in request.resource.data) && !('viewedAt' in request.resource.data) && !('interviewAt' in request.resource.data)
+          && !('withdrawnAt' in request.resource.data) && !('selectedAt' in request.resource.data) && !('completedAt' in request.resource.data) && !('reviewedAt' in request.resource.data) && !('decisionAt' in request.resource.data) && !('viewedAt' in request.resource.data) && !('interviewAt' in request.resource.data) && !('currentInterviewId' in request.resource.data)
           && request.resource.data.applicantName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
           && request.resource.data.applicantSkills == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('skills', '')
           && request.resource.data.applicantAvailability == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('availability', '')
@@ -640,6 +640,44 @@ service cloud.firestore {
           && (opportunity().data.get('cvRequired', false) != true || request.resource.data.cvAttached == true)
           && (!request.resource.data.cvAttached || existsAfter(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/privateFiles/cv));
         allow delete: if false;
+
+        match /interviews/{interviewId} {
+          function participants() { return signedIn() && active(request.auth.uid) && active(applicantId) && active(opportunity().data.ownerId)
+            && request.auth.uid in [applicantId, opportunity().data.ownerId]; }
+          function unblocked() { return !exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/blocks/$(applicantId))
+            && !exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/blocks/$(opportunity().data.ownerId)); }
+          function application() { return get(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)).data; }
+          function validProposal() {
+            let d = request.resource.data;
+            return interviewId.matches('[a-f0-9-]{36}') && d.keys().hasAll(['schemaVersion', 'proposerId', 'startsAt', 'durationMinutes', 'mode', 'place', 'meetingUrl', 'status', 'responseNote', 'createdAt', 'updatedAt'])
+              && d.keys().hasOnly(['schemaVersion', 'proposerId', 'startsAt', 'durationMinutes', 'mode', 'place', 'meetingUrl', 'status', 'responseNote', 'createdAt', 'updatedAt'])
+              && d.schemaVersion == 1 && d.proposerId == request.auth.uid && d.createdAt == request.time && d.updatedAt == request.time
+              && d.startsAt is timestamp && d.startsAt > request.time && d.startsAt < request.time + duration.value(365, 'd')
+              && d.durationMinutes is int && d.durationMinutes >= 15 && d.durationMinutes <= 240 && d.status == 'proposed' && d.responseNote == ''
+              && ((d.mode == 'Presencial' && meaningfulText(d.place, 5, 200) && d.meetingUrl == '')
+                || (d.mode == 'Videollamada' && d.place == '' && textWithin(d.meetingUrl, 10, 300) && d.meetingUrl.matches('https://[^/@ ]+(/[^ ]*)?')));
+          }
+          allow get: if participants();
+          allow list: if participants() && request.query.limit != null && request.query.limit <= 10;
+          allow create: if participants() && unblocked() && opportunity().data.status in ['published', 'closed'] && request.auth.uid == opportunity().data.ownerId && application().status in ['pending', 'reviewing', 'interview']
+            && getAfter(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)).data.currentInterviewId == interviewId && validProposal();
+          allow update: if participants() && unblocked() && opportunity().data.status in ['published', 'closed'] && request.auth.uid == applicantId && application().status == 'interview' && application().currentInterviewId == interviewId
+            && resource.data.status in ['proposed', 'accepted'] && resource.data.startsAt > request.time
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'responseNote', 'responseBy', 'respondedAt', 'updatedAt'])
+            && request.resource.data.status in ['accepted', 'reschedule'] && textWithin(request.resource.data.responseNote, 0, 500)
+            && request.resource.data.responseBy == request.auth.uid && request.resource.data.respondedAt == request.time && request.resource.data.updatedAt == request.time;
+          allow update: if participants() && unblocked() && request.auth.uid == opportunity().data.ownerId && resource.data.status in ['proposed', 'accepted', 'reschedule']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelledAt', 'updatedAt'])
+            && request.resource.data.status == 'cancelled' && request.resource.data.cancelledAt == request.time && request.resource.data.updatedAt == request.time;
+          allow delete: if false;
+        }
+        allow update: if signedIn() && active(request.auth.uid) && active(applicantId) && opportunity().data.ownerId == request.auth.uid
+          && resource.data.status in ['pending', 'reviewing', 'interview']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'interviewAt', 'currentInterviewId'])
+          && request.resource.data.status == 'interview' && request.resource.data.interviewAt == request.time
+          && request.resource.data.currentInterviewId.matches('[a-f0-9-]{36}')
+          && getAfter(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/interviews/$(request.resource.data.currentInterviewId)).data.proposerId == request.auth.uid
+          && getAfter(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/interviews/$(request.resource.data.currentInterviewId)).data.createdAt == request.time;
 
         match /blocks/{blockerId} {
           function applicationPath() {

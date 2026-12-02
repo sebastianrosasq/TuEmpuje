@@ -30,6 +30,7 @@ data class ApplicationSnapshot(
     /** Whether this application includes a PDF stored in its private record. */
     val cvAttached: Map<String, Boolean> = emptyMap(),
     val viewedAtSeconds: Map<String, Long> = emptyMap(),
+    val changedAtSeconds: Map<String, Long> = emptyMap(),
 )
 
 /** Contrato del dominio: no conoce Firebase, Retrofit ni componentes Android. */
