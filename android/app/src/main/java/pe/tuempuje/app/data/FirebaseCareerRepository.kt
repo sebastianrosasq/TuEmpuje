@@ -13,6 +13,32 @@ class FirebaseCareerRepository(private val auth: FirebaseAuth, private val db: F
         require(auth.currentUser?.let { it.uid == uid && !it.isAnonymous } == true) { "Inicia sesión con tu cuenta para actualizar el perfil" }
     }
     private fun collection(uid: String, name: String) = db.collection("users").document(uid).collection(name)
+    override suspend fun migrateLegacyProfile(uid: String) {
+        own(uid)
+        val marker = collection(uid, "careerMetadata").document("legacyMigration")
+        if (marker.get(Source.SERVER).await().exists()) return
+        val alreadyStructured = collection(uid, "experiences").limit(1).get(Source.SERVER).await().isEmpty.not()
+        val target = collection(uid, "experiences").document("legacy-experience")
+        val source = collection(uid, "evidence").document("legacy-experience-source")
+        db.runTransaction { tx ->
+            val previous = tx.get(marker)
+            val profile = tx.get(db.collection("users").document(uid))
+            val existing = tx.get(target)
+            val existingSource = tx.get(source)
+            if (!previous.exists()) {
+                val text = profile.getString("experience").orEmpty().trim()
+                val import = !alreadyStructured && !existing.exists() && text.isNotBlank()
+                if (import) {
+                    val hash = java.security.MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+                    val evidence = Evidence(source.id, EvidenceSource.DECLARED, "legacy-profile", text.take(1000), hash)
+                    val experience = Experience(target.id, "Experiencia declarada", tasks = text.chunked(500), evidenceIds = listOf(source.id), sourceId = "legacy-profile")
+                    tx.set(source, evidence.fields() + stamps(existingSource))
+                    tx.set(target, experience.fields() + stamps(existing))
+                }
+                tx.set(marker, mapOf("schemaVersion" to 1, "status" to if (import) "imported" else "preserved", "checkedAt" to FieldValue.serverTimestamp()))
+            }
+        }.await()
+    }
     private fun <T> observe(query: Query, decode: (DocumentSnapshot) -> T): Flow<List<T>> = callbackFlow {
         val listener = query.limit(100).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, failure ->
             if (failure != null) close(failure)

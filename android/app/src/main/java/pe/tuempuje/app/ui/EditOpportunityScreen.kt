@@ -23,7 +23,7 @@ import pe.tuempuje.app.ui.components.EmpuMood
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel, onBack: () -> Unit) {
-    if (opportunity == null || !opportunity.own || opportunity.status != "published") {
+    if (opportunity == null || !opportunity.own || opportunity.status !in setOf("published", "review")) {
         Column(Modifier.padding(24.dp)) { AppNotice("Esta publicación ya no está disponible"); TextButton(onClick = onBack) { Text("Volver") } }
         return
     }

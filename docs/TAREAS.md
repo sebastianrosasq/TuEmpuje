@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 4.3 — Compatibilidad del perfil anterior
+
+Implementado en `codex/4.3`: al abrir el perfil, CareerProfileViewModel inicia una migración idempotente y observa el perfil estructurado. Si no había experiencias, el texto antiguo se conserva como bloque DECLARED, dividido sin recorte en tareas, con fuente y hash. Los textos originales no se modifican. Marcador y documentos se escriben en transacción; no se reimporta al reabrir.
+
+La sección privada muestra procedencia y experiencias, inicialmente hasta tres para no llenar el perfil; permite expandir. Ante error se conserva el perfil anterior y hay reintento. Compilación demo correcta. Casos de marcador/permiso añadidos, sin ejecutar baterías por petición del usuario. Migración de cuenta antigua en servicio pendiente de despliegue y comprobación. Una carrera concurrente con una alta desde otro cliente podría conservar también el bloque heredado; IDs estables impiden duplicarlo por reintentos.
+
+Revisión adicional: se encontró una guarda heredada en EditOpportunityScreen que impedía entrar a editar una oferta review pese a mostrar el botón. Se ajustó al nuevo estado de 3.6; se compilará con el siguiente paso.
+
 ## Paso 4.2 — Modelos y repositorio estructurados
 
 Implementado en `codex/4.2`: entidades de dominio Experience, Education, Skill, Evidence y Requirement; CareerRepository y adaptador Firebase con observación Flow, cancelación de escuchas, transacciones y marcas de tiempo. Una aceptación puede guardar entidad y evidencias juntas. Las fechas desconocidas permanecen vacías.

@@ -794,3 +794,12 @@ test('requisitos solo del autor y confirmados, con lectura para postulantes', as
   await assertFails(setDoc(doc(user('otro'), 'opportunities', 'oferta', 'requirements', 'ajeno'), data));
   await assertFails(setDoc(doc(user('cliente'), 'opportunities', 'oferta', 'requirements', 'sin-confirmar'), { ...data, confirmedByPublisher: false }));
 });
+
+
+test('la migración se registra una sola vez sin permitir marcas ajenas', async () => {
+  const path = ['users', 'candidato', 'careerMetadata', 'legacyMigration'];
+  const marker = { schemaVersion: 1, status: 'imported', checkedAt: serverTimestamp() };
+  await assertFails(setDoc(doc(user('otro'), ...path), marker));
+  await assertSucceeds(setDoc(doc(user('candidato'), ...path), marker));
+  await assertFails(updateDoc(doc(user('candidato'), ...path), { status: 'preserved' }));
+});

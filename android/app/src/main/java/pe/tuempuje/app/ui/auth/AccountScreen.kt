@@ -314,6 +314,7 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
                     }
                 }
                 pdfMessage?.let { AppNotice(it) }
+                CareerProfilePanel(FirebaseServices(auth, firestore, BuildConfig.FIREBASE_LOCAL), state.uid!!)
             }
         }
         if (!authGate) {

@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import pe.tuempuje.app.domain.model.*
 
 interface CareerRepository {
+    suspend fun migrateLegacyProfile(uid: String)
     fun observe(uid: String): Flow<CareerProfile>
     fun observeRequirements(opportunityId: String): Flow<List<Requirement>>
     suspend fun saveExperience(uid: String, value: Experience, sources: List<Evidence> = emptyList())
