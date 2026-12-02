@@ -24,6 +24,7 @@ La documentación reúne las decisiones de producto y desarrollo necesarias para
 | [Benchmark y flujos](19-benchmark-y-flujos.md) | Comparación con portales de empleo, errores por apartado y flujos que debe tener la app |
 | [Funcionalidades faltantes](20-funcionalidades-faltantes.md) | Lo que no existe todavía y una app de empleo debería tener, con prioridad |
 | [Mercado peruano y brechas](21-mercado-peru-y-brechas.md) | Portales activos en Perú, cómo presentan ofertas, su IA y lo que nos falta |
+| [Evaluación de la IA de Empu](22-evaluacion-ia-empu.md) | Valor de cada función de IA, datos necesarios, arquitectura, riesgos y criterios de prueba |
 | [Guía de desarrollo](07-desarrollo.md) | Estructura y forma de organizar los cambios |
 | [Temas del curso](05-temas-del-curso.md) | Aplicación de los contenidos del semestre |
 
