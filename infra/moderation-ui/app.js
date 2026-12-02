@@ -1,10 +1,11 @@
 'use strict';
 const token = location.hash.slice(1);
-history.replaceState(null, '', '/');
+history.replaceState(null, '', location.pathname);
 const message = document.querySelector('#message');
 const refresh = document.querySelector('#refresh');
 const renderText = (tag, text) => { const node = document.createElement(tag); node.textContent = text || ''; return node; };
 async function api(url, options = {}) {
+  if (window.moderationApi) return window.moderationApi(url, options);
   const response = await fetch(url, { ...options, headers: { Authorization: `Bearer ${token}`, ...(options.headers || {}) } });
   const body = await response.json();
   if (!response.ok) throw new Error(body.error || 'No se pudo completar la solicitud');
@@ -25,7 +26,8 @@ function card(item, type) {
   const inputId = `operator-${type}-${item.id}`;
   const label = renderText('label', 'Nombre de quien revisa'); label.htmlFor = inputId;
   const operator = document.createElement('input'); operator.id = inputId; operator.maxLength = 100; operator.autocomplete = 'off';
-  box.append(label, operator);
+  if (!window.moderationApi) box.append(label, operator);
+  else operator.value = 'Equipo autorizado';
   const row = document.createElement('div'); row.className = 'actions';
   for (const [action, title] of (type === 'firstoffers' ? [['approve','Aprobar publicación'],['reject','Retirar publicación']] : type === 'companies' ? [['approve','Aprobar empresa'],['reject','Rechazar solicitud']] : type === 'reports' ? [['keep','Mantener oportunidad'],['remove','Retirar oportunidad']] : type === 'disputes' ? [['keep','Mantener referencia'],['hide','Ocultar referencia']] : [['review','Marcar como revisado']])) {
     const button = renderText('button', title); button.className = action === 'keep' ? 'secondary' : '';
@@ -55,4 +57,5 @@ async function load() {
   finally { refresh.disabled = false; }
 }
 refresh.addEventListener('click', load);
-if (token) load(); else message.textContent = 'Abre el enlace de sesión mostrado en la consola';
+window.moderationLoad = load;
+if (token || window.moderationApi) load(); else message.textContent = 'Abre el enlace de sesión mostrado en la consola';

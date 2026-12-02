@@ -428,3 +428,10 @@ El usuario descartó HTML, mercado, diferencial y resultados. Se entregó un nue
 - La app llama al servidor y limpia los datos locales/cierra sesión solo tras recibir confirmación. El diálogo explica irreversibilidad, conexión y recuperación de interrupciones.
 - `account-storage-locks.sql` aplicada; consulta de catálogo confirmó las dos políticas restrictivas. `delete-account` desplegada. `deno check` correcto; `compileDemoKotlin` BUILD SUCCESSFUL (21 s). No se eliminó ninguna cuenta ni se ejecutaron baterías por instrucción del usuario.
 - Riesgos: sin prueba destructiva E2E no se acredita ausencia de huérfanos. Reanudación requiere sesión/token válido; una interrupción prolongada tras eliminar la identidad puede requerir operación administrativa. La migración conserva un bloqueo técnico por UID para impedir acceso con JWT antiguos. Nuevos tipos de datos deberán incorporarse a la limpieza.
+
+## Paso 9.5 — Moderación en nube
+
+- Rama `codex/9.5`. Portadas las cinco colas y decisiones transaccionales al endpoint `moderation`, que comprueba un registro administrativo de moderadores y audita UID/decisión. La interfaz existente sigue funcionando localmente y tiene una entrada web con Firebase Auth de persistencia en memoria. Sin contraseñas ni tokens en URL.
+- Endpoint desplegado y Hosting publicado en `/moderacion/`. CORS limitado a los dos dominios Firebase del proyecto. Script `tools/grant-moderator.cjs --email=<responsable> --apply` permite autorizar una cuenta activa y verificada; sin `--apply` solo comprueba que existe. No se eligió una persona ni se concedieron privilegios automáticamente.
+- `deno check`, `node --check` y `compileDemoKotlin` correctos (5 s, sin cambios Android). No se procesó ningún caso real ni se ejecutaron baterías de pruebas.
+- Pendiente operativo: el usuario debe definir al responsable; sin su registro `moderators/{uid}` la API deniega el acceso incluso a una cuenta válida. No se declara comprobado reporte → decisión desde navegador.
