@@ -38,7 +38,7 @@ data class ConversationUiState(
     val blockReady: Boolean get() = blockedByMe != null && blockedByOther != null
     val canSend: Boolean get() = blockReady && !blockError && blockedByMe == false && blockedByOther == false &&
         !blockBusy && !statusLoading && statusError == null && opportunityAllowsMessages &&
-        applicationStatus in setOf("pending", "reviewing", "interview", "selected", "completed")
+        applicationStatus in setOf("pending", "reviewing", "shortlisted", "interview", "selected", "completed")
 }
 
 sealed interface ConversationEvent {

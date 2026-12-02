@@ -33,7 +33,7 @@ internal object ApplicationFollowUp {
         }
         if (uid == null) return
         val known = prefs.all.keys.filter { it.startsWith("$uid/") }.toSet()
-        val current = statuses.filterValues { it in setOf("pending", "reviewing", "interview") }
+        val current = statuses.filterValues { it in setOf("pending", "reviewing", "shortlisted", "interview") }
         known.filter { it.substringAfter("$uid/") !in current }.forEach { key -> manager.cancelUniqueWork(key); prefs.edit().remove(key).apply() }
         current.forEach { (id, status) ->
             val key = "$uid/$id"

@@ -431,7 +431,7 @@ class OpportunityViewModel(
     fun updateCandidateStatus(opportunityId: String, candidateId: String, status: String) {
         val uid = userId ?: return
         val useCase = manageOpportunity ?: return
-        if (find(opportunityId)?.own != true || status !in setOf("reviewing", "rejected", "interview")) return
+        if (find(opportunityId)?.own != true || status !in setOf("reviewing", "rejected", "interview", "shortlisted")) return
         operation("No se confirmó el cambio de la postulación, revisa la lista") {
             useCase.updateCandidate(uid, opportunityId, candidateId, status)
         }

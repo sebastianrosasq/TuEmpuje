@@ -37,7 +37,7 @@ internal class InterviewsRepository(private val services: FirebaseServices, priv
             val ownBlock = tx.get(app.collection("blocks").document(uid)); val otherBlock = tx.get(app.collection("blocks").document(applicantId))
             val previousId = application.getString("currentInterviewId")
             val previous = previousId?.takeIf { it.matches(Regex("[a-f0-9-]{36}")) }?.let { tx.get(app.collection("interviews").document(it)) }
-            require(parent.getString("ownerId") == uid && parent.getString("status") in setOf("published", "closed") && application.getString("status") in setOf("pending", "reviewing", "interview") && !ownBlock.exists() && !otherBlock.exists()) { "No puedes proponer una entrevista en esta conversación" }
+            require(parent.getString("ownerId") == uid && parent.getString("status") in setOf("published", "closed") && application.getString("status") in setOf("pending", "reviewing", "shortlisted", "interview") && !ownBlock.exists() && !otherBlock.exists()) { "No puedes proponer una entrevista en esta conversación" }
             if (existing.exists()) require(existing.getTimestamp("startsAt")?.toDate()?.time == value.startsAtMillis && existing.getLong("durationMinutes") == value.durationMinutes.toLong() &&
                 existing.getString("mode") == value.mode && existing.getString("place") == value.place.trim() && existing.getString("meetingUrl") == value.meetingUrl.trim()) { "La propuesta anterior ya se guardó con otros datos. Revisa la agenda y crea una nueva" }
             if (!existing.exists()) {

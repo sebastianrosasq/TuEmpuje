@@ -30,7 +30,7 @@ import java.util.UUID
 private val interviewZone = ZoneId.of("America/Lima")
 private fun interviewDate(value: Interview) = Instant.ofEpochMilli(value.startsAtMillis).atZone(interviewZone)
     .format(DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm", Locale.forLanguageTag("es-PE"))) + " · hora de Perú"
-private fun interviewLabel(status: String) = when (status) { "accepted" -> "Aceptada"; "reschedule" -> "Solicita otro horario"; "cancelled" -> "Sustituida por otra propuesta"; else -> "Pendiente de respuesta" }
+private fun interviewLabel(status: String) = when (status) { "accepted" -> "Aceptada"; "reschedule" -> "Solicita otro horario"; "cancelled" -> "Cancelada"; else -> "Pendiente de respuesta" }
 
 @Composable
 internal fun InterviewPanel(services: FirebaseServices, opportunity: Opportunity, applicantId: String, applicationStatus: String?, enabled: Boolean) {
@@ -49,13 +49,14 @@ internal fun InterviewPanel(services: FirebaseServices, opportunity: Opportunity
     val current = state.interviews.firstOrNull()
     Column {
         if (current != null) TextButton(onClick = { details = true }) { Text("Agenda · ${interviewLabel(current.status)}") }
-        if (owner && applicationStatus in setOf("pending", "reviewing", "interview")) TextButton(enabled = enabled && !state.busy && !state.loading, onClick = { model.edit(true) }) { Text(if (current == null) "Proponer entrevista" else "Proponer nuevo horario") }
+        if (owner && applicationStatus in setOf("pending", "reviewing", "shortlisted", "interview")) TextButton(enabled = enabled && !state.busy && !state.loading, onClick = { model.edit(true) }) { Text(if (current == null) "Proponer entrevista" else "Proponer nuevo horario") }
         if (state.error != null && !state.editing && state.responding == null) Text(state.error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
     }
     if (details && current != null) AlertDialog(onDismissRequest = { if (!state.busy) details = false }, title = { Text("Entrevista · ${interviewLabel(current.status)}") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(interviewDate(current)); Text("${current.durationMinutes} minutos · ${current.mode}")
             Text(current.place.ifBlank { current.meetingUrl })
+            Text("El calendario guarda una copia: actualízala manualmente si cambia o se cancela la entrevista.", style = MaterialTheme.typography.bodySmall)
             if (current.responseNote.isNotBlank()) Text("Disponibilidad propuesta: ${current.responseNote}")
             if (current.status == "accepted" && applicationStatus in setOf("interview", "selected") && current.startsAtMillis > System.currentTimeMillis()) OutlinedButton(onClick = {
                 try {

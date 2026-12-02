@@ -23,6 +23,7 @@ import pe.tuempuje.app.domain.repository.ApplicationSnapshot
 import pe.tuempuje.app.domain.model.ApplicationProfile
 import pe.tuempuje.app.domain.model.Candidate
 import pe.tuempuje.app.domain.model.Opportunity
+import pe.tuempuje.app.domain.model.canMoveCandidate
 import pe.tuempuje.app.auth.identityError
 import pe.tuempuje.app.domain.model.answerError
 
@@ -127,7 +128,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
                     statuses[id] = doc.getString("status").orEmpty(); confirmations[id] = doc.getTimestamp("workerConfirmedAt") != null
                     submitted[id] = doc.getTimestamp("createdAt")?.seconds ?: 0L
                     cvs[id] = doc.getBoolean("cvAttached") == true; viewed[id] = doc.getTimestamp("viewedAt")?.seconds ?: 0L
-                    changed[id] = listOf("createdAt", "viewedAt", "reviewedAt", "interviewAt", "selectedAt", "completedAt", "decisionAt", "withdrawnAt", "workerConfirmedAt").maxOf { doc.getTimestamp(it)?.seconds ?: 0L }
+                    changed[id] = listOf("createdAt", "viewedAt", "reviewedAt", "shortlistedAt", "interviewAt", "selectedAt", "completedAt", "decisionAt", "withdrawnAt", "workerConfirmedAt").maxOf { doc.getTimestamp(it)?.seconds ?: 0L }
                 }
                 callback(Result.success(ApplicationSnapshot(statuses, confirmations, submitted, cvs, viewed, changed)))
             }
@@ -257,7 +258,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             }
         }
         val batch = firestore.batch()
-        if (reapplying) batch.update(ref, base + mapOf("withdrawnAt" to FieldValue.delete(), "selectedAt" to FieldValue.delete(), "completedAt" to FieldValue.delete(), "reviewedAt" to FieldValue.delete(), "decisionAt" to FieldValue.delete(), "viewedAt" to FieldValue.delete(), "interviewAt" to FieldValue.delete(), "currentInterviewId" to FieldValue.delete()) + if (command.candidacy == null) mapOf("candidacy" to FieldValue.delete()) else emptyMap())
+        if (reapplying) batch.update(ref, base + mapOf("withdrawnAt" to FieldValue.delete(), "selectedAt" to FieldValue.delete(), "completedAt" to FieldValue.delete(), "reviewedAt" to FieldValue.delete(), "decisionAt" to FieldValue.delete(), "viewedAt" to FieldValue.delete(), "interviewAt" to FieldValue.delete(), "currentInterviewId" to FieldValue.delete(), "shortlistedAt" to FieldValue.delete()) + if (command.candidacy == null) mapOf("candidacy" to FieldValue.delete()) else emptyMap())
         else batch.set(ref, base)
         val cvRef = ref.collection("privateFiles").document("cv")
         command.cv?.let { upload ->
@@ -348,10 +349,13 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         val application = job.collection("applications").document(applicantId)
         firestore.runTransaction { tx ->
             val currentJob = tx.get(job); val currentApplication = tx.get(application)
+            val invitation = currentApplication.getString("currentInterviewId")?.takeIf { it.matches(Regex("[a-f0-9-]{36}")) }
+                ?.let { tx.get(application.collection("interviews").document(it)) }
             val selected = currentJob.getLong("selectedCount") ?: 0L
             val vacancies = currentJob.getLong("vacancies") ?: 0L
-            check(currentJob.getString("ownerId") == ownerId && currentJob.getString("status") in setOf("published", "closed") && selected < vacancies && currentApplication.getString("status") in setOf("pending", "reviewing", "interview"))
-            tx.update(job, "selectedCount", selected + 1)
+            check(currentJob.getString("ownerId") == ownerId && currentJob.getString("status") in setOf("published", "closed") && selected < vacancies && currentApplication.getString("status") in setOf("pending", "reviewing", "shortlisted", "interview"))
+            if (invitation?.exists() == true && invitation.getString("status") in setOf("proposed", "reschedule")) tx.update(invitation.reference, mapOf("status" to "cancelled", "updatedAt" to FieldValue.serverTimestamp(), "cancelledAt" to FieldValue.serverTimestamp()))
+            tx.update(job, mapOf("selectedCount" to selected + 1, "lastSelectedApplicantId" to applicantId))
             tx.update(application, mapOf("status" to "selected", "selectedAt" to FieldValue.serverTimestamp()))
         }.await()
     }
@@ -369,7 +373,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             val parent = tx.get(job); val current = tx.get(application)
             check(current.getString("applicantId") == applicantId)
             when (current.getString("status")) {
-                "pending", "reviewing", "interview" -> Unit
+                "pending", "reviewing", "shortlisted", "interview" -> Unit
                 "selected" -> {
                     val count = parent.getLong("selectedCount") ?: 0L
                     check(count > 0); tx.update(job, mapOf("selectedCount" to count - 1, "lastWithdrawnApplicantId" to applicantId))
@@ -398,11 +402,21 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         }.await()
     }
     override suspend fun updateCandidateStatus(ownerId: String, opportunityId: String, applicantId: String, status: String) {
-        require(status in setOf("reviewing", "rejected", "interview"))
+        require(status in setOf("reviewing", "shortlisted", "interview", "rejected"))
         val job = firestore.collection("opportunities").document(opportunityId)
-        check(job.get(Source.SERVER).await().getString("ownerId") == ownerId)
-        val timestampField = when (status) { "reviewing" -> "reviewedAt"; "interview" -> "interviewAt"; else -> "decisionAt" }
-        job.collection("applications").document(applicantId).update(mapOf("status" to status, timestampField to FieldValue.serverTimestamp())).await()
+        val app = job.collection("applications").document(applicantId)
+        firestore.runTransaction { tx ->
+            val opportunity = tx.get(job); val current = tx.get(app)
+            val interviewId = current.getString("currentInterviewId")?.takeIf { it.matches(Regex("[a-f0-9-]{36}")) }
+            val interview = interviewId?.let { tx.get(app.collection("interviews").document(it)) }
+            require(opportunity.getString("ownerId") == ownerId && services.auth.currentUser?.uid == ownerId && opportunity.getString("status") in setOf("published", "closed")) { "No puedes gestionar esta candidatura" }
+            require(canMoveCandidate(current.getString("status").orEmpty(), status)) { "La etapa cambió. Revisa el estado actual" }
+            val timestampField = when (status) { "reviewing" -> "reviewedAt"; "shortlisted" -> "shortlistedAt"; "interview" -> "interviewAt"; else -> "decisionAt" }
+            if (current.getString("status") == "interview" && status != "interview" && interview?.exists() == true && interview.getString("status") != "cancelled") {
+                tx.update(interview.reference, mapOf("status" to "cancelled", "updatedAt" to FieldValue.serverTimestamp(), "cancelledAt" to FieldValue.serverTimestamp()))
+            }
+            tx.update(app, mapOf("status" to status, timestampField to FieldValue.serverTimestamp()))
+        }.await()
     }
 
     override suspend fun cancelSelection(ownerId: String, opportunityId: String, applicantId: String) {

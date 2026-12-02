@@ -914,3 +914,13 @@ test('agenda privada: proponer, aceptar y pedir otro horario sin acceso de terce
   await assertSucceeds(updateDoc(doc(candidate, ...app, 'interviews', id), { status: 'reschedule', responseBy: 'candidato', responseNote: 'Disponible por la tarde', respondedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
   await assertFails(updateDoc(doc(owner, ...app, 'interviews', id), { startsAt: Timestamp.fromMillis(Date.now() + 172800000), updatedAt: serverTimestamp() }));
 });
+
+test('pipeline mantiene separadas revisión y preselección y el postulante no cambia su etapa', async () => {
+  const owner = user('cliente'); const candidate = user('candidato');
+  const path = ['opportunities', 'oferta', 'applications', 'candidato'];
+  await assertSucceeds(setDoc(doc(candidate, ...path), application('candidato')));
+  await assertFails(updateDoc(doc(candidate, ...path), { status: 'shortlisted', shortlistedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(owner, ...path), { status: 'shortlisted', shortlistedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(owner, ...path), { status: 'reviewing', reviewedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(owner, ...path), { status: 'completed', completedAt: serverTimestamp() }));
+});

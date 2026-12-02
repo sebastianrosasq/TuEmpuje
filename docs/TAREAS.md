@@ -1,5 +1,15 @@
 # Estado de tareas
 
+## Paso 8.1 — Pipeline de candidatos con etapas coherentes
+
+Implementado localmente en `codex/8.1`: pestañas con conteos para nuevas, revisión, preselección, entrevista, selección, finalizadas e historial cerrado. El menú «Cambiar etapa» evita acumular botones; rechazo conserva confirmación. Preselección es un estado distinto de revisión y no ocupa una vacante. Se actualizaron mensajes, CV, retiro, agenda, Actividad y seguimiento local para no romper esos recorridos. Solo se ofrecen transiciones válidas desde etapas activas; los cierres conservan historial.
+
+Cambiar desde entrevista a otra etapa cancela su propuesta activa en la misma transacción. Seleccionar cancela una invitación aún no aceptada; una entrevista aceptada conserva su agenda. La UI aclara que el calendario externo guarda una copia y no sincroniza cambios.
+
+Se encontró y corrigió un fallo previo: selectCandidate incrementaba selectedCount sin lastSelectedApplicantId, requerido por las reglas; ahora ambos se escriben con la selección en la misma transacción.
+
+Compilación demo correcta incluyendo menú y corrección de selección; carga local de reglas correcta. Casos de transiciones añadidos sin ejecutar batería. No se verificaron movimientos reales entre dos cuentas ni calendarios. Siguiente: 8.2, notas privadas, plantillas y estadísticas.
+
 ## Paso 7.6 — Agenda de entrevistas dentro de la conversación
 
 Implementado localmente en `codex/7.6`: propuestas con fecha/hora de Perú, duración, lugar o enlace HTTPS; aceptación o solicitud de otro horario por la persona postulante. Nuevo horario sustituye la propuesta anterior y exige nueva aceptación, conservando historial. Invitación/respuesta y mensaje asociado se escriben en la misma transacción con IDs estables. Calendario se abre mediante ACTION_INSERT tras aceptación, sin permisos de lectura/escritura ni creación silenciosa.

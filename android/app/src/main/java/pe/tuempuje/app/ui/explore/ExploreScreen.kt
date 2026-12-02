@@ -272,7 +272,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.nextStepItem(
 
 @Composable
 internal fun WorkerNextStep(state: OpportunityUiState, candidate: Opportunity?, onAccount: () -> Unit, onActivity: () -> Unit, open: (String) -> Unit) {
-    val active = state.applications.entries.firstOrNull { (_, status) -> status in setOf("pending", "reviewing", "interview", "selected") }
+    val active = state.applications.entries.firstOrNull { (_, status) -> status in setOf("pending", "reviewing", "shortlisted", "interview", "selected") }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("TU PRÓXIMO IMPULSO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)

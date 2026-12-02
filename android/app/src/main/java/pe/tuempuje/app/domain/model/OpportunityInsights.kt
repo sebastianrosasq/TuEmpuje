@@ -23,6 +23,7 @@ enum class ApplicationStage(val label: String) {
     SENT("Postulación enviada"),
     VIEWED("Vista por quien publica"),
     INTERVIEW("Entrevista"),
+    SHORTLISTED("Preseleccionada"),
     REVIEW("En revisión"),
     SELECTED("Seleccionada"),
     COMPLETED("Trabajo finalizado"),
@@ -34,6 +35,7 @@ enum class ApplicationStage(val label: String) {
 
 fun applicationStage(status: String, viewed: Boolean = false): ApplicationStage = when (status.lowercase(Locale.ROOT)) {
     "pending" -> if (viewed) ApplicationStage.VIEWED else ApplicationStage.SENT
+    "shortlisted" -> ApplicationStage.SHORTLISTED
     "interview" -> ApplicationStage.INTERVIEW
     "reviewing" -> ApplicationStage.REVIEW
     "selected" -> ApplicationStage.SELECTED

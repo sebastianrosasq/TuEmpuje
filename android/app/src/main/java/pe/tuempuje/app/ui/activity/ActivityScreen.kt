@@ -139,7 +139,7 @@ internal fun ApplicationPrivateNote(opportunityId: String, existing: String, onS
 internal fun ApplicationJourney(stage: pe.tuempuje.app.domain.model.ApplicationStage, submittedAtSeconds: Long, cvAttached: Boolean) {
     val completed = when (stage) {
         pe.tuempuje.app.domain.model.ApplicationStage.SENT -> 1
-        pe.tuempuje.app.domain.model.ApplicationStage.REVIEW, pe.tuempuje.app.domain.model.ApplicationStage.VIEWED -> 2
+        pe.tuempuje.app.domain.model.ApplicationStage.REVIEW, pe.tuempuje.app.domain.model.ApplicationStage.VIEWED, pe.tuempuje.app.domain.model.ApplicationStage.SHORTLISTED -> 2
         pe.tuempuje.app.domain.model.ApplicationStage.SELECTED, pe.tuempuje.app.domain.model.ApplicationStage.COMPLETED -> 4
         pe.tuempuje.app.domain.model.ApplicationStage.INTERVIEW -> 3
         else -> 0
@@ -151,6 +151,7 @@ internal fun ApplicationJourney(stage: pe.tuempuje.app.domain.model.ApplicationS
             val nextAction = when (stage) {
                 pe.tuempuje.app.domain.model.ApplicationStage.SENT -> "Siguiente paso: revisa si quien publicó actualiza el estado o te escribe."
                 pe.tuempuje.app.domain.model.ApplicationStage.VIEWED -> "Quien publica abrió tu candidatura; esto no significa que ya tomó una decisión."
+                pe.tuempuje.app.domain.model.ApplicationStage.SHORTLISTED -> "Tu candidatura fue preseleccionada. Revisa los mensajes para conocer los siguientes pasos."
                 pe.tuempuje.app.domain.model.ApplicationStage.INTERVIEW -> "Revisa los mensajes para coordinar o confirmar tu entrevista."
                 pe.tuempuje.app.domain.model.ApplicationStage.REVIEW -> "Siguiente paso: mantén disponible tu información y revisa los mensajes."
                 pe.tuempuje.app.domain.model.ApplicationStage.SELECTED -> "Siguiente paso: confirma por el chat los detalles antes de asistir."
