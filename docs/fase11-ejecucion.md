@@ -1,10 +1,12 @@
 # Ejecución de fase 11
 
-## Pausa y corrección visual obligatoria
+## Reanudación y corrección visual obligatoria
 
 El usuario rechazó el primer render vectorial simplificado y reiteró como modelo exacto `assets/empu/identidad-aprobada/referencia-definitiva-usuario.png` (ruta relativa a docs). Conservar el volumen suave, cuerpo, rostro, proporciones y gorra de ese archivo con sus vestimentas. El prototipo `../assets/empu-rive/` queda marcado RECHAZADO; no se integró en Android. Captura rechazada en `assets/empu/propuestas/vector-simplificado-rechazado.png`.
 
-Usuario pide guardar memoria y detenerse para cambiar de cuenta. No continuar hasta reanudación. Rive CLI y sesión ya funcionan; verify/inspect del prototipo pasaron, pero la aceptación visual falló. Sin .riv exportado, runtime Android, APK nueva ni fase concluida. Primero resolver fidelidad del arte, después seguir con animaciones.
+El usuario reanudó con «continua ya cambie de cuenta». El prototipo vectorial anterior sigue rechazado. Se preparó un proyecto independiente `../assets/empu-rive-fiel/` con arte raster por piezas y rostro vectorial articulado. La vectorización Quiver devolvió 403 de permisos y confirmó cero cobro; no se activaron pagos. El nuevo render conserva el volumen y la gorra en lugar de trazar de nuevo su silueta.
+
+Avance actual: tres atlas de paleta, ocho prendas, seis líneas de tiempo corporales y controles faciales para 16 expresiones. `verify` e `inspect` sin problemas; exportación `.riv` local correcta. El plan gratuito de Rive incorpora su pantalla de marca: no se ha eliminado ni contratado un plan. Runtime Compose 11.17.0 conectado con worker/archivo compartidos. Primera compilación Android correcta; revisión incremental en curso. Sin teléfono conectado, sin APK entregada y sin declarar fase completa. Las 32 acciones del catálogo NO están todas resueltas por estas seis líneas de tiempo.
 
 2 de diciembre de 2026. El usuario aprobó el repertorio y autorizó implementar la fase 11 con los últimos diseños. Sustituye la pausa anterior para investigación. Se conserva lo aprobado en `empu-repertorio-expresiones-y-animaciones.md`: identidad escalonada, gorra del logo, paletas y ropa por interfaz/tarea.
 

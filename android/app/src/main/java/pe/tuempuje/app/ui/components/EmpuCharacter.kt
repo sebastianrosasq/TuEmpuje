@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +66,15 @@ fun Empu(
     val scope = rememberCoroutineScope()
     val directorRef = LocalEmpuDirector.current
     var tapJob by remember { mutableStateOf<Job?>(null) }
+    var reacting by remember { mutableStateOf(false) }
+    val inTransition = LocalEmpuInTransition.current
+    LaunchedEffect(enabled, inTransition) {
+        if (!enabled || inTransition) {
+            tapJob?.cancel()
+            reacting = false
+            vertical.snapTo(0f); rotation.snapTo(0f); squash.snapTo(0f); sparkle.snapTo(0f)
+        }
+    }
 
     Box(
         modifier.aspectRatio(1f)
@@ -85,16 +95,18 @@ fun Empu(
             ) {
                 // Un resultado o una navegación en curso tienen prioridad sobre el saludo.
                 val director = directorRef
-                if (director != null && director.request(EmpuPriority.TOUCH, "toque", 520) == null) return@clickable
+                val cue = director?.request(EmpuPriority.TOUCH, "toque", 700)
+                if (director != null && cue == null) return@clickable
                 tapJob?.cancel()
                 tapJob = scope.launch {
+                    reacting = true
+                    try {
                     vertical.stop(); rotation.stop(); squash.stop(); sparkle.stop()
-                    vertical.snapTo(0f); rotation.snapTo(0f); squash.snapTo(0f); sparkle.snapTo(0f)
-                    squash.animateTo(1f, tween(90))
+                    squash.animateTo(1f, tween(80))
                     coroutineScope {
                         launch {
-                            vertical.animateTo(-25f, spring(stiffness = 420f, dampingRatio = .72f))
-                            vertical.animateTo(0f, spring(stiffness = 520f, dampingRatio = .56f))
+                            vertical.animateTo(-22f, tween(220, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                            vertical.animateTo(0f, tween(140, easing = androidx.compose.animation.core.FastOutSlowInEasing))
                         }
                         launch {
                             rotation.animateTo(8f, spring(stiffness = 500f, dampingRatio = .7f))
@@ -111,12 +123,15 @@ fun Empu(
                             sparkle.animateTo(0f, tween(260))
                         }
                     }
+                    } finally { reacting = false; director?.release(cue) }
                 }
             },
     ) {
-        EmpuFallback(mood, Modifier.matchParentSize(), accessory, walkPhase, wave)
-        if (sparkle.value > 0f) Canvas(Modifier.matchParentSize()) {
+        EmpuRiveArtwork(mood, accessory, Modifier.matchParentSize(), reacting)
+        // Read inside draw: particles never subscribe the composition to animation frames.
+        Canvas(Modifier.matchParentSize()) {
             val progress = sparkle.value.coerceIn(0f, 1f)
+            if (progress <= 0f) return@Canvas
             val center = Offset(size.width * .5f, size.height * .47f)
             drawCircle(
                 EmpuTeal.copy(alpha = progress * .22f),
@@ -124,8 +139,8 @@ fun Empu(
                 center = center,
                 style = Stroke(size.minDimension * .016f),
             )
-            repeat(12) { index ->
-                val angle = (index / 12f) * 2f * PI.toFloat() - PI.toFloat() / 2f
+            repeat(6) { index ->
+                val angle = (index / 6f) * 2f * PI.toFloat() - PI.toFloat() / 2f
                 val inner = size.minDimension * (.25f + .09f * progress)
                 val outer = inner + size.minDimension * (.035f + .045f * progress)
                 val start = Offset(center.x + cos(angle) * inner, center.y + sin(angle) * inner)

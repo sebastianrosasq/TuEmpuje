@@ -84,7 +84,7 @@ fun EmpuContextMoment(
     modifier: Modifier = Modifier,
     mood: EmpuMood = EmpuMood.HAPPY,
     accessory: EmpuAccessory = EmpuAccessory.WORK,
-    delayMillis: Long = 12_000,
+    delayMillis: Long = 3_500,
 ) {
     val bubble = rememberEmpuSuggestion(message, delayMillis)
     Box(modifier, contentAlignment = Alignment.BottomCenter) {
@@ -103,10 +103,10 @@ private fun rememberEmpuSuggestion(message: String, delayMillis: Long): Boolean 
     val director = LocalEmpuDirector.current
     val motion = preferences?.reduceMotion != true && ValueAnimator.areAnimatorsEnabled()
     var bubble by remember(message) { mutableStateOf(false) }
-    LaunchedEffect(message, preferences?.empuSuggestions, motion, director?.interruptions) {
+    LaunchedEffect(message, preferences?.empuSuggestions, motion, director?.interruptions, director?.screenVisits, director?.foreground) {
         bubble = false
-        if (preferences?.empuSuggestions != true || !motion) return@LaunchedEffect
-        delay(delayMillis)
+        if (preferences?.empuSuggestions != true || !motion || director?.foreground == false) return@LaunchedEffect
+        delay(delayMillis.coerceIn(3_000, 4_000))
         val cue = director?.claimSuggestion("sugerencia", 4_000)
         if (director != null && cue == null) return@LaunchedEffect
         bubble = true
@@ -122,7 +122,7 @@ fun EmpuHeroMoment(
     modifier: Modifier = Modifier,
     accessory: EmpuAccessory = EmpuAccessory.WORK,
 ) {
-    val bubble = rememberEmpuSuggestion(message, 12_500)
+    val bubble = rememberEmpuSuggestion(message, 3_500)
     Box(modifier, contentAlignment = Alignment.BottomCenter) {
         EmpuThoughtBubble(message, bubble, Modifier.align(Alignment.TopCenter))
         SharedEmpu(100.dp) { EmpuGreeting(it.align(Alignment.BottomCenter), accessory) }
@@ -153,29 +153,31 @@ fun EmpuEmptyScout(
         var bubble by remember { mutableStateOf(false) }
         val director = LocalEmpuDirector.current
         // Reinicia al interactuar: si Empu estaba visible se desvanece en su sitio, sin saltos.
-        LaunchedEffect(widthPx, motion, enabled, director?.interruptions) {
-            if (!motion || widthPx <= 0f) return@LaunchedEffect
+        LaunchedEffect(widthPx, motion, enabled, director?.interruptions, director?.screenVisits, director?.foreground) {
+            if (!motion) {
+                bubble = false; x.snapTo((widthPx - characterPx) / 2f); alpha.snapTo(1f)
+                return@LaunchedEffect
+            }
+            if (widthPx <= 0f) return@LaunchedEffect
             if (alpha.value > 0f) { bubble = false; alpha.animateTo(0f, tween(140, easing = EmpuEaseOut)) }
-            delay(1_800)
-            while (true) {
-                val cue = director?.request(EmpuPriority.CONTEXT, "exploracion", 7_000)
-                if (director != null && cue == null) { delay(4_000); continue }
+            if (director?.foreground == false) return@LaunchedEffect
+            delay(3_000)
+                val cue = director?.claimCameo()
+                if (director != null && cue == null) return@LaunchedEffect
                 try {
                     bubble = false; mood = EmpuMood.WALKING
                     x.snapTo(widthPx + characterPx); alpha.snapTo(0f)
-                    alpha.animateTo(1f, tween(180, easing = EmpuEaseOut))
-                    x.animateTo(widthPx * .54f, tween(980, easing = EmpuEaseMove))
-                    mood = EmpuMood.SEARCHING; delay(1_150)
+                    alpha.animateTo(1f, tween(120, easing = EmpuEaseOut))
+                    x.animateTo(widthPx * .54f, tween(700, easing = EmpuEaseMove))
+                    mood = EmpuMood.SEARCHING; delay(600)
                     mood = EmpuMood.THINKING
-                    bubble = preferences?.empuSuggestions != false && (director?.claimSuggestion("exploracion", 2_800) != null || director == null)
-                    delay(2_800); bubble = false
-                    mood = EmpuMood.HAPPY; delay(380)
+                    bubble = preferences?.empuSuggestions != false && (director?.claimSuggestion("exploracion", 1_200) != null || director == null)
+                    delay(1_200); bubble = false
+                    mood = EmpuMood.HAPPY; delay(200)
                     mood = EmpuMood.WALKING
-                    x.animateTo(-characterPx * 1.2f, tween(1_080, easing = EmpuEaseMove))
-                    alpha.animateTo(0f, tween(140, easing = EmpuEaseOut))
-                } finally { director?.release(cue) }
-                delay(12_000)
-            }
+                    x.animateTo(-characterPx * 1.2f, tween(800, easing = EmpuEaseMove))
+                    alpha.animateTo(0f, tween(120, easing = EmpuEaseOut))
+                } finally { bubble = false; director?.release(cue) }
         }
         Box(Modifier.fillMaxSize()) {
             Column(

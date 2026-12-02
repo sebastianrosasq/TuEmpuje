@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 11.1 — Canal Rive e identidad corregida (reanudado)
+
+2 de diciembre de 2026, rama `codex/11.1`. Nuevo proyecto `assets/empu-rive-fiel/`, independiente del vector rechazado. Arte por piezas generado con image_gen a partir de las referencias aprobadas: cuerpo/gorra/extremidades, tres paletas y ocho prendas. Rostro vectorial articulado, seis animaciones nativas y contrato de expresión. Fuente y prompts en su README. Quiver devolvió 403 y confirmó cero cobro; la alternativa conserva volumen mediante texturas. Exportación local Rive correcta con pantalla de marca del plan gratuito, sin compras ni publicación web.
+
+Android usa runtime 11.17.0, worker/archivo compartidos y fallback estático del diseño escalonado. Se retiró la llamada al personaje humano. Morfología facial se interpola hacia controles del rig, sin recomposición por cuadro de ese proceso. Director pausa al salir de primer plano, limita toque a 1,5 s y limita sugerencias/cameos a tres por sesión con 60 s entre apariciones; paseo de estado vacío dura menos de 4 s. Brillos leídos dentro de Canvas y reducidos a seis. No se tocaron servicios ni reglas.
+
+Verificación: Rive `verify` e `inspect` sin problemas; renders locales de base y chaleco inspeccionados. `compileDemoKotlin` correcto (2 min 32 s y, tras cancelaciones/mirada, 39 s). JDK usado: `C:/Users/basti/.jdks/jbr-21.0.11`; el JBR de Android Studio es Java 25 y no sirve para este Gradle. Baterías omitidas por petición del usuario. Sin dispositivo conectado, sin métricas Layout Inspector/frames, sin APK entregada. Riesgos: driver/TextureView y transición compartida necesitan revisión física; bordes y proporciones de prendas requieren revisión ampliada. Las 32 acciones no están completas; quedan props, más actuaciones contextuales y exportación PNG transparente. No declarar fase 11 cerrada.
+
 ## Paso 9.3 — Sin consultas periódicas N+1
 
 Implementado en `codex/9.3`: NotificationScheduler cancela el trabajo periódico anterior y conserva un worker compatible que finaliza sin consultar la red. Se retiraron lecturas de todas las postulaciones/ofertas/mensajes y frecuencia engañosa de 30/60 minutos en Ajustes. WorkManager permanece para eventos pendientes, registro de token, avisos recibidos y recordatorios locales, cada uno con finalidad acotada.

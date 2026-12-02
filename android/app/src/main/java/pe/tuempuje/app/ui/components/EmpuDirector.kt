@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -17,6 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 
 /**
  * Prioridad de las actuaciones de Empu. Una actuación solo puede reemplazar a otra de prioridad
@@ -34,7 +39,7 @@ data class EmpuCue(val id: Long, val priority: EmpuPriority, val source: String,
  * - Como máximo una sugerencia por visita de pantalla ([claimSuggestion]).
  * - Con movimiento reducido solo se aceptan resultados y toques, sin trayectorias largas.
  */
-class EmpuDirector(private val clock: () -> Long = System::currentTimeMillis) {
+class EmpuDirector(private val clock: () -> Long = android.os.SystemClock::elapsedRealtime) {
     var active by mutableStateOf<EmpuCue?>(null)
         private set
 
@@ -51,6 +56,11 @@ class EmpuDirector(private val clock: () -> Long = System::currentTimeMillis) {
     var awake by mutableStateOf(true)
         internal set
 
+    var foreground by mutableStateOf(true)
+        internal set
+    var gaze by mutableStateOf(Offset.Zero)
+        private set
+
     /** Cambia al entrar a otra pantalla; despierta el movimiento como una interacción. */
     var screenVisits by mutableIntStateOf(0)
         private set
@@ -60,14 +70,24 @@ class EmpuDirector(private val clock: () -> Long = System::currentTimeMillis) {
 
     private var nextId = 1L
     private var suggestionShown = false
+    private var cameoShown = false
+    private var greetingShown = false
+    private var suggestions = 0
+    private var cameos = 0
+    private var lastSuggestion: Long? = null
+    private var lastCameo: Long? = null
+    private var lastTouch: Long? = null
 
     private fun current(): EmpuCue? = active?.takeIf { it.untilMillis > clock() }
 
     /** Devuelve la actuación concedida o `null` si una de mayor prioridad sigue en curso. */
     fun request(priority: EmpuPriority, source: String, durationMillis: Long): EmpuCue? {
+        if (!foreground) return null
         if (reduceMotion && priority in setOf(EmpuPriority.IDLE, EmpuPriority.CONTEXT, EmpuPriority.NAVIGATION)) return null
+        if (priority == EmpuPriority.TOUCH && lastTouch?.let { clock() - it < 1_500 } == true) return null
         val running = current()
         if (running != null && running.priority > priority) return null
+        if (priority == EmpuPriority.TOUCH) lastTouch = clock()
         return EmpuCue(nextId++, priority, source, clock() + durationMillis).also { active = it }
     }
 
@@ -86,8 +106,33 @@ class EmpuDirector(private val clock: () -> Long = System::currentTimeMillis) {
 
     /** Solo la primera sugerencia de cada visita de pantalla se muestra. */
     fun claimSuggestion(source: String, durationMillis: Long): EmpuCue? {
-        if (suggestionShown) return null
-        return request(EmpuPriority.CONTEXT, source, durationMillis)?.also { suggestionShown = true }
+        if (!awake || suggestionShown || suggestions >= 3 || lastSuggestion?.let { clock() - it < 60_000 } == true) return null
+        val existing = current()?.takeIf { it.source == source && it.priority == EmpuPriority.CONTEXT }
+        return (existing ?: request(EmpuPriority.CONTEXT, source, durationMillis))?.also {
+            suggestionShown = true; suggestions++; lastSuggestion = clock()
+        }
+    }
+
+    fun claimCameo(): EmpuCue? {
+        if (!awake || cameoShown || cameos >= 3 || lastCameo?.let { clock() - it < 60_000 } == true) return null
+        return request(EmpuPriority.CONTEXT, "exploracion", 4_000)?.also {
+            cameoShown = true; cameos++; lastCameo = clock()
+        }
+    }
+
+    fun claimGreeting(): Boolean {
+        if (greetingShown || reduceMotion || !foreground) return false
+        greetingShown = true
+        return true
+    }
+
+    /** Geometry only: no field values or message content reaches the mascot. */
+    fun lookAt(point: Offset) {
+        gaze = Offset(point.x.coerceIn(-1f, 1f), point.y.coerceIn(-1f, 1f))
+    }
+
+    fun suspendMotion() {
+        foreground = false; awake = false; active = null; interruptions++
     }
 
     fun enterScreen(route: String?) {
@@ -95,8 +140,10 @@ class EmpuDirector(private val clock: () -> Long = System::currentTimeMillis) {
         if (next == screen) return
         screen = next
         suggestionShown = false
+        cameoShown = false
         screenVisits++
-        if ((current()?.priority ?: EmpuPriority.IDLE) <= EmpuPriority.CONTEXT) active = null
+        // An outcome from a former destination must not occupy the new screen.
+        active = null
     }
 }
 
@@ -114,9 +161,23 @@ const val AWAKE_WINDOW_MILLIS = 10_000L
 fun EmpuProvider(reduceMotion: Boolean = false, content: @Composable () -> Unit) {
     val director = remember { EmpuDirector() }
     director.reduceMotion = reduceMotion
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner, director) {
+        fun update() {
+            if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                director.foreground = true
+                director.interrupt()
+            } else director.suspendMotion()
+        }
+        val observer = LifecycleEventObserver { _, _ -> update() }
+        owner.lifecycle.addObserver(observer)
+        update()
+        onDispose { owner.lifecycle.removeObserver(observer); director.suspendMotion() }
+    }
     val imeVisible = WindowInsets.isImeVisible
     LaunchedEffect(imeVisible) { if (imeVisible) director.interrupt() }
-    LaunchedEffect(director.interruptions, director.screenVisits) {
+    LaunchedEffect(director.interruptions, director.screenVisits, director.foreground) {
+        if (!director.foreground) { director.awake = false; return@LaunchedEffect }
         director.awake = true
         kotlinx.coroutines.delay(AWAKE_WINDOW_MILLIS)
         director.awake = false
@@ -127,10 +188,18 @@ fun EmpuProvider(reduceMotion: Boolean = false, content: @Composable () -> Unit)
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
-                        if (event.type == PointerEventType.Press || event.type == PointerEventType.Scroll) director.interrupt()
+                        if (event.type == PointerEventType.Press || event.type == PointerEventType.Scroll) {
+                            director.interrupt()
+                            event.changes.firstOrNull()?.let { change ->
+                                if (size.width > 0 && size.height > 0) director.lookAt(Offset(
+                                    change.position.x / size.width * 2f - 1f,
+                                    change.position.y / size.height * 2f - 1f,
+                                ))
+                            }
+                        }
                     }
                 }
             },
-        ) { content() }
+        ) { EmpuArtworkProvider(content) }
     }
 }

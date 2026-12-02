@@ -4,7 +4,7 @@ Actualizado: 2 de diciembre de 2026. Léelo completo antes de cambiar código.
 
 ## Continuidad de trabajo
 
-**PAUSA EXPLÍCITA DEL USUARIO:** detenido para cambiar de cuenta. Guardar contexto no autoriza reanudar. Referencia definitiva y vector rechazado en docs/CONTINUIDAD.md; no integrar el prototipo Rive que el usuario rechazó.
+**REANUDADO por el usuario:** «continua ya cambie de cuenta». Retomar fase 11 desde la corrección del arte. Referencia definitiva y vector rechazado en docs/CONTINUIDAD.md; no integrar el prototipo Rive que el usuario rechazó.
 
 Para recuperar los pendientes que el usuario pidió recordar, leer `docs/26-pendientes-recordados.md` y contrastar cierres posteriores. Frases como «trae los pendientes» se refieren a esa lista. Guardarla no autoriza iniciar la fase 11.
 
