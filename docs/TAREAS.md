@@ -502,6 +502,8 @@ A pedido del usuario, seis conceptos más originales y no humanos con vestimenta
 
 ### Empu original — dirección elegida y propuesta refinada
 
+Propuesta de asignación por interfaz y tarea registrada en `vestuario/propuesta-asignacion-interfaces.md`, revisando Theme.kt y la colección guardada. Editorial/En marcha, Impulso/Tecnología, Pasaporte/Primer empleo; contextos como CV/bitácora/IA prevalecen. Sin implementación, generación nueva, pruebas ni compilación. La búsqueda del catálogo UX no dio guía específica verificable de mascotas; se documentó la recomendación como criterio propio, pendiente de acuerdo.
+
 Gorrita v2: usuario aprueba forma y pide mayor tamaño. Generada versión `empu-gorra-logo-v2-grande.png` con la copa y visera más grandes; prompt conservado, v1 intacta. Inspección visual del concepto, ojos descubiertos. Sin cambios Android, pruebas ni compilación; tamaño mayor pendiente de revisión.
 
 Accesorio pedido posteriormente: `vestuario/empu-gorra-logo-v1.png`, con gorra formada por cintas ascendentes del símbolo y visera clara. Referencias: base aprobada y SVG original renderizado con PyMuPDF a PNG; generación image_gen, prompt guardado. Inspección visual del concepto; bordes pendientes de producción y accesorio no aprobado aún. Sin cambios Android, rig, pruebas ni compilación.

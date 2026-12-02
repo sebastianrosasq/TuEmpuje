@@ -8,6 +8,8 @@ El usuario pide conservar el contexto, no mezclar iniciativas y mejorar sobre la
 
 ## Punto de reanudación
 
+- Definición solicitada ahora: vestuario por interfaz. Propuesta en `docs/assets/empu/vestuario/propuesta-asignacion-interfaces.md`: Editorial/En marcha, Impulso/Tecnología, Pasaporte/Primer empleo, con gorrita común y prioridad de la tarea concreta sobre la base. Propuesta pendiente de acuerdo, sin implementarla. Paleta y modo no cambian el cuerpo menta ni la identidad.
+
 - Último ajuste: forma de gorrita v1 aprobada, usuario pidió que sea mayor y más notoria. Guardada `docs/assets/empu/vestuario/empu-gorra-logo-v2-grande.png`; conserva cintas/visera y ojos descubiertos. Tamaño nuevo pendiente de revisión. V1 y base sin gorra conservadas; sin integración Android/Rive.
 
 - Accesorio nuevo solicitado: gorrita cuya forma use el logo de TuEmpuje, en `docs/assets/empu/vestuario/empu-gorra-logo-v1.png`. Se usó el SVG real rasterizado como referencia para image_gen. Mantiene base menta escalonada, sin cambiar identidad aprobada ni app. Accesorio pendiente de revisión; no confundir PNG con rig/animación.
