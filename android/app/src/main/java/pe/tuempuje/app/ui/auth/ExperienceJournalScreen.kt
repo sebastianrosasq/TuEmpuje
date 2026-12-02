@@ -38,6 +38,12 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
     val factory = remember(uid, firestore, appContext) { JournalViewModelFactory(firestore, uid, appContext) }
     val model: JournalViewModel = viewModel(key = "journal/$uid", factory = factory)
     val state by model.uiState.collectAsState()
+    val conversion: JournalExperienceViewModel = viewModel(key = "journal-conversion/$uid", factory = JournalExperienceFactory(
+        pe.tuempuje.app.data.FirebaseServices(com.google.firebase.auth.FirebaseAuth.getInstance(firestore.app), firestore, pe.tuempuje.app.BuildConfig.FIREBASE_LOCAL), uid))
+    val conversionState by conversion.state.collectAsState()
+    LaunchedEffect(conversionState.cvText) { conversionState.cvText?.let { conversion.clear(); onAddToCv(it) } }
+    JournalExperienceDialog(conversionState, conversion)
+
     fun event(value: JournalEvent) = model.onEvent(value)
     val entries = state.entries
     val loading = state.loading
@@ -119,7 +125,7 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
             item { OutlinedTextField(value = context, onValueChange = { event(JournalEvent.Change(JournalField.CONTEXT, it)) }, label = { Text("Lugar o contexto · opcional") }, placeholder = { Text("Tienda familiar, proyecto de clase…") }, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
             item { OutlinedTextField(value = period, onValueChange = { event(JournalEvent.Change(JournalField.PERIOD, it)) }, label = { Text("¿Cuándo fue? · opcional") }, placeholder = { Text("2025, durante tres meses…") }, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
             item { OutlinedTextField(value = description, onValueChange = { event(JournalEvent.Change(JournalField.DESCRIPTION, it)) }, label = { Text("¿Qué hiciste? · obligatorio") }, placeholder = { Text("Organicé productos y ayudé a atender clientes") }, supportingText = { Text("Cuéntalo con tus propias palabras, al menos 10 caracteres") }, minLines = 3, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
-            item { OutlinedTextField(value = learning, onValueChange = { event(JournalEvent.Change(JournalField.LEARNING, it)) }, label = { Text("¿Qué aprendiste o lograste? · opcional") }, placeholder = { Text("Aprendí a organizar pedidos") }, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(value = learning, onValueChange = { event(JournalEvent.Change(JournalField.LEARNING, it)) }, label = { Text("¿Qué resultado obtuviste y qué aprendiste? · opcional") }, placeholder = { Text("Aprendí a organizar pedidos") }, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
             item { OutlinedTextField(value = skills, onValueChange = { event(JournalEvent.Change(JournalField.SKILLS, it)) }, label = { Text("Habilidades · opcional") }, placeholder = { Text("Organización, atención al cliente") }, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
             item { Text("Puedes elegir solo las habilidades que realmente usaste", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             item { FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -158,7 +164,7 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
                         if (entry.skills.isNotBlank()) Text("Habilidades: ${entry.skills}", style = MaterialTheme.typography.labelLarge)
                         Text("Declarada por ti", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            TextButton(onClick = { onAddToCv(listOf(entry.title, listOf(entry.context, entry.period).filter { it.isNotBlank() }.joinToString(" · "), entry.description, entry.learning.takeIf { it.isNotBlank() }?.let { "Aprendizaje: $it" }.orEmpty(), entry.skills.takeIf { it.isNotBlank() }?.let { "Habilidades: $it" }.orEmpty()).filter { it.isNotBlank() }.joinToString("\n")) }) { Text("Añadir al CV") }
+                            TextButton(onClick = { conversion.propose(entry) }, enabled = !conversionState.loading && !conversionState.saving) { Text("Preparar experiencia para el CV") }
                             val firstSkill = entry.skills.split(',').firstOrNull { it.isNotBlank() }?.trim()
                             if (firstSkill != null) TextButton(onClick = { onSearchSkill(firstSkill) }) { Text("Buscar por habilidad") }
                             TextButton(onClick = { edit(entry) }) { Text("Editar") }
@@ -175,7 +181,7 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
                             Text("CONFIRMADO POR AMBAS PARTES", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             Text(work.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(work.publicBusinessName.ifBlank { work.organization }, style = MaterialTheme.typography.bodyMedium)
-                            TextButton(onClick = { onAddToCv(work.title + "\n" + work.publicBusinessName.ifBlank { work.organization }) }) { Text("Añadir al CV") }
+                            TextButton(onClick = { conversion.confirmed(work) }, enabled = !conversionState.saving) { Text("Añadir experiencia confirmada al CV") }
                         }
                     }
                 }

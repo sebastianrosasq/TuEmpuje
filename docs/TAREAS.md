@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 5.4 — Bitácora como experiencia útil
+
+Implementado en `codex/5.4`: estructuraJournalEntry reutiliza extracción con citas para proponer una experiencia con origen JOURNAL y referencia al registro. La conversión tiene un StateFlow propio (JournalExperienceViewModel), separado del CRUD y borrador de JournalViewModel. Muestra la propuesta, corrección y confirmación antes de guardar y abrir el CV. Hay opción inmediata «Usar mis textos sin IA» y respaldo manual al fallar el servicio.
+
+Trabajos completados/confirmados generan una propuesta CONFIRMED con título y organización del registro, sin copiar tareas previstas como hechos ejecutados. Las reglas contrastan estado completado y workerConfirmedAt al guardar. Se conservan periodos libres en el texto del CV sin inventar un mes estructurado. Habilidades y aprendizaje del registro permanecen en la bitácora y el texto del CV; no se convierten automáticamente en acreditaciones.
+
+Compilación demo correcta tras resolver una ambigüedad de imports entre el alias de datos y el modelo Opportunity. Sin baterías de pruebas ni comprobación del objetivo de dos minutos. Requiere despliegue de reglas para persistir; Gemini/dispositivo pendientes de revisión real. No se atribuye confirmación empresarial a cada detalle declarado por la persona.
+
 ## Paso 5.3 — Revisión y aceptación individual del CV
 
 Implementado en `codex/5.3`: ResumePdfImportPanel y ResumeImportViewModel sustituyen el envío directo del PDF con texto. Primero se extrae localmente, se muestra el texto minimizado editable y se exige consentimiento. El análisis produce tarjetas con cita, aceptar/corregir/descartar y guardado individual con evidencias en transacción. Las correcciones se marcan DECLARED; no se presentan como extracción literal. Nada no aceptado pasa al perfil.

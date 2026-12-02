@@ -33,6 +33,15 @@ interface AssistantGateway {
 class EmpuAssistant(private val services: FirebaseServices) : AssistantGateway, ProfileExtractionGateway {
     private val profileExtractor = FirebaseProfileExtractor(services)
     override suspend fun extractProfile(source: String) = profileExtractor.extractProfile(source)
+    suspend fun structureJournalEntry(entry: JournalEntry): pe.tuempuje.app.domain.model.ProfileProposalItem.Work? {
+        val source = listOf("Actividad: ${entry.title}", "Contexto: ${entry.context}", "Periodo: ${entry.period}",
+            "Lo que hice: ${entry.description}", "Resultado o aprendizaje: ${entry.learning}", "Habilidades declaradas: ${entry.skills}").joinToString("\n")
+        val item = extractProfile(source).items.filterIsInstance<pe.tuempuje.app.domain.model.ProfileProposalItem.Work>().firstOrNull() ?: return null
+        return item.copy(value = item.value.copy(id = "journal-${entry.id}", origin = pe.tuempuje.app.domain.model.CareerOrigin.JOURNAL, sourceId = entry.id),
+            evidence = item.evidence.copy(id = "journal-source-${entry.id}", sourceType = pe.tuempuje.app.domain.model.EvidenceSource.JOURNAL, sourceId = entry.id)).let {
+            it.copy(value = it.value.copy(evidenceIds = listOf(it.evidence.id)))
+        }
+    }
     override suspend fun reviewResumePdf(pdf: ByteArray, opportunityRequirements: String): ResumeSuggestion {
         require(!services.isLocal && services.auth.currentUser != null)
         require(pdf.size in 5..4_000_000 && pdf.copyOfRange(0, 5).contentEquals("%PDF-".toByteArray()))
