@@ -148,6 +148,50 @@ service cloud.firestore {
             && data.quote == get(/databases/$(database)/documents/workReferences/$(data.sourceId)).data.text));
     }
 
+    function detailsUrl(value, optional) {
+      return (optional && value == '') || (textWithin(value, 9, 500) && value.matches('https://[^/@\\s?#]+([/?#][^\\s]*)?'));
+    }
+    function detailsLanguage(row) {
+      return row is map && row.keys().hasOnly(['id', 'name', 'level']) && row.id.matches('[A-Za-z0-9_-]{1,160}')
+        && meaningfulText(row.name, 2, 80) && row.level in ['Sin indicar', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'Nativo'];
+    }
+    function detailsCertification(row) {
+      return row is map && row.keys().hasOnly(['id', 'title', 'issuer', 'year', 'url']) && row.id.matches('[A-Za-z0-9_-]{1,160}')
+        && meaningfulText(row.title, 2, 160) && textWithin(row.issuer, 0, 160)
+        && row.year is string && (row.year == '' || row.year.matches('[0-9]{4}')) && detailsUrl(row.url, true);
+    }
+    function detailsLink(row) {
+      return row is map && row.keys().hasOnly(['id', 'label', 'url']) && row.id.matches('[A-Za-z0-9_-]{1,160}')
+        && meaningfulText(row.label, 2, 80) && detailsUrl(row.url, false);
+    }
+    function detailsList(rows, kind) {
+      return rows is list && rows.size() <= 8
+        && (rows.size() <= 0 || (kind == 'language' ? detailsLanguage(rows[0]) : (kind == 'certification' ? detailsCertification(rows[0]) : detailsLink(rows[0]))))
+        && (rows.size() <= 1 || (kind == 'language' ? detailsLanguage(rows[1]) : (kind == 'certification' ? detailsCertification(rows[1]) : detailsLink(rows[1]))))
+        && (rows.size() <= 2 || (kind == 'language' ? detailsLanguage(rows[2]) : (kind == 'certification' ? detailsCertification(rows[2]) : detailsLink(rows[2]))))
+        && (rows.size() <= 3 || (kind == 'language' ? detailsLanguage(rows[3]) : (kind == 'certification' ? detailsCertification(rows[3]) : detailsLink(rows[3]))))
+        && (rows.size() <= 4 || (kind == 'language' ? detailsLanguage(rows[4]) : (kind == 'certification' ? detailsCertification(rows[4]) : detailsLink(rows[4]))))
+        && (rows.size() <= 5 || (kind == 'language' ? detailsLanguage(rows[5]) : (kind == 'certification' ? detailsCertification(rows[5]) : detailsLink(rows[5]))))
+        && (rows.size() <= 6 || (kind == 'language' ? detailsLanguage(rows[6]) : (kind == 'certification' ? detailsCertification(rows[6]) : detailsLink(rows[6]))))
+        && (rows.size() <= 7 || (kind == 'language' ? detailsLanguage(rows[7]) : (kind == 'certification' ? detailsCertification(rows[7]) : detailsLink(rows[7]))))
+        ;
+    }
+    match /users/{uid}/careerMetadata/details {
+      function ownsDetails() { return signedIn() && request.auth.uid == uid && active(uid); }
+      function validDetails() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['schemaVersion', 'updatedAt', 'languages', 'certifications', 'links', 'photoPath'])
+          && data.schemaVersion == 1 && data.updatedAt == request.time
+          && detailsList(data.languages, 'language') && detailsList(data.certifications, 'certification') && detailsList(data.links, 'link')
+          && data.photoPath is string && (data.photoPath == '' || (data.photoPath.split('/').size() == 2
+            && data.photoPath.split('/')[0] == uid && data.photoPath.split('/')[1].matches('[A-Za-z0-9-]{8,64}[.]jpg')));
+      }
+      allow get: if ownsDetails();
+      allow list: if false;
+      allow create, update: if ownsDetails() && validDetails();
+      allow delete: if ownsDetails();
+    }
+
     match /users/{uid}/careerMetadata/legacyMigration {
       allow get: if signedIn() && request.auth.uid == uid && active(uid);
       allow list, update, delete: if false;

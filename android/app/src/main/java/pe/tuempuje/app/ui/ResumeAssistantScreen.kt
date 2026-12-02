@@ -57,41 +57,43 @@ private sealed interface ImportedPdfPreview {
 }
 
 @Composable
-fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, opportunity: CvOpportunityContext? = null, journalEntry: String? = null, onJournalConsumed: () -> Unit = {}, onBack: () -> Unit) {
+fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, opportunity: CvOpportunityContext? = null, journalEntry: String? = null, onJournalConsumed: () -> Unit = {}, versionId: String? = null, onBack: () -> Unit) {
     val context = LocalContext.current
     val draftStore = remember(context) { ResumeDraftStore(context) }
     val uid = profile.uid.orEmpty()
-    val initial = remember(uid, opportunity?.id) {
-        draftStore.load(uid, opportunity?.id) ?: opportunity?.let { draftStore.load(uid, null)?.copy(goal = it.title) }
-            ?: ResumeDraft(goal = opportunity?.title.orEmpty(), skills = profile.skills, experience = profile.experience, education = profile.education)
+    val draftScopeId = versionId ?: opportunity?.id
+    val initial = remember(uid, draftScopeId) {
+        draftStore.load(uid, opportunity?.id, versionId) ?: opportunity?.let { draftStore.load(uid, null)?.copy(goal = it.title) }
+            ?: ResumeDraft(goal = opportunity?.title.orEmpty(), skills = profile.skills, experience = profile.experience, education = profile.education, portfolio = profile.portfolio)
     }
-    var step by rememberSaveable(uid, opportunity?.id) { mutableIntStateOf(0) }
-    var style by rememberSaveable(uid, opportunity?.id) { mutableStateOf(initial.style.takeIf { value -> ReferenceResumeTemplates.styles.any { it.name == value } } ?: ResumeStyle.CENTRADO.name) }
-    var goal by rememberSaveable(uid, opportunity?.id) { mutableStateOf(initial.goal) }
-    var summary by rememberSaveable(uid, opportunity?.id) { mutableStateOf(initial.summary) }
-    var skills by rememberSaveable(uid, opportunity?.id) { mutableStateOf(initial.skills) }
-    var experience by rememberSaveable(uid, opportunity?.id) { mutableStateOf(initial.experience) }
-    var education by rememberSaveable(uid, opportunity?.id) { mutableStateOf(initial.education) }
-    var instruction by rememberSaveable(uid, opportunity?.id) { mutableStateOf(initial.instruction) }
-    var languages by rememberSaveable(uid, opportunity?.id) { mutableStateOf(initial.languages) }
-    var references by rememberSaveable(uid, opportunity?.id) { mutableStateOf(initial.references) }
-    var photoUri by rememberSaveable(uid, opportunity?.id) { mutableStateOf(initial.photoUri) }
-    var answers by rememberSaveable(uid, opportunity?.id) { mutableStateOf(initial.answers) }
+    var step by rememberSaveable(uid, draftScopeId) { mutableIntStateOf(0) }
+    var style by rememberSaveable(uid, draftScopeId) { mutableStateOf(initial.style.takeIf { value -> ReferenceResumeTemplates.styles.any { it.name == value } } ?: ResumeStyle.CENTRADO.name) }
+    var goal by rememberSaveable(uid, draftScopeId) { mutableStateOf(initial.goal) }
+    var summary by rememberSaveable(uid, draftScopeId) { mutableStateOf(initial.summary) }
+    var skills by rememberSaveable(uid, draftScopeId) { mutableStateOf(initial.skills) }
+    var experience by rememberSaveable(uid, draftScopeId) { mutableStateOf(initial.experience) }
+    var education by rememberSaveable(uid, draftScopeId) { mutableStateOf(initial.education) }
+    var instruction by rememberSaveable(uid, draftScopeId) { mutableStateOf(initial.instruction) }
+    var languages by rememberSaveable(uid, draftScopeId) { mutableStateOf(initial.languages) }
+    var portfolioLinks by rememberSaveable(uid, draftScopeId) { mutableStateOf(initial.portfolio.ifBlank { profile.portfolio }) }
+    var references by rememberSaveable(uid, draftScopeId) { mutableStateOf(initial.references) }
+    var photoUri by rememberSaveable(uid, draftScopeId) { mutableStateOf(initial.photoUri) }
+    var answers by rememberSaveable(uid, draftScopeId) { mutableStateOf(initial.answers) }
     var questions by rememberSaveable(profile.uid) { mutableStateOf("") }
     var consent by rememberSaveable(profile.uid) { mutableStateOf(false) }
     var adult by rememberSaveable(profile.uid) { mutableStateOf(false) }
-    var selectedImport by rememberSaveable(profile.uid, opportunity?.id) { mutableStateOf<Uri?>(null) }
-    var previewPage by rememberSaveable(profile.uid, opportunity?.id) { mutableIntStateOf(0) }
+    var selectedImport by rememberSaveable(profile.uid, draftScopeId) { mutableStateOf<Uri?>(null) }
+    var previewPage by rememberSaveable(profile.uid, draftScopeId) { mutableIntStateOf(0) }
     var documentBusy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
-    var lastPdf by rememberSaveable(uid, opportunity?.id) { mutableStateOf<String?>(null) }
-    var exportedDraft by rememberSaveable(uid, opportunity?.id) { mutableStateOf<Int?>(null) }
+    var lastPdf by rememberSaveable(uid, draftScopeId) { mutableStateOf<String?>(null) }
+    var exportedDraft by rememberSaveable(uid, draftScopeId) { mutableStateOf<Int?>(null) }
     var confirmExit by remember { mutableStateOf(false) }
     var confirmEmpty by remember { mutableStateOf(false) }
     var confirmCopyToBase by remember { mutableStateOf(false) }
     val assistantViewModel: AssistantViewModel = viewModel(
-        key = "resume-assistant-${uid}-${opportunity?.id.orEmpty()}",
+        key = "resume-assistant-${uid}-${draftScopeId.orEmpty()}",
         factory = remember(services) { AssistantViewModelFactory(EmpuAssistant(services)) },
     )
     val assistantState by assistantViewModel.uiState.collectAsState()
@@ -150,15 +152,15 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) { ImportedPdfPreview.Error((e as? IllegalArgumentException)?.message ?: "No se pudo mostrar este PDF. Elige otro archivo") }
     }
-    val currentDraft = ResumeDraft(style, goal, summary, skills, experience, education, instruction, languages, references, photoUri, answers)
+    val currentDraft = ResumeDraft(style, goal, summary, skills, experience, education, instruction, languages, references, photoUri, answers, portfolioLinks)
     val latestDraft by rememberUpdatedState(currentDraft)
-    LaunchedEffect(uid, opportunity?.id, currentDraft) {
+    LaunchedEffect(uid, draftScopeId, currentDraft) {
         delay(350)
-        if (uid.isNotBlank() && services.auth.currentUser?.uid == uid) draftStore.saveInBackground(uid, opportunity?.id, currentDraft)
+        if (uid.isNotBlank() && services.auth.currentUser?.uid == uid) draftStore.saveInBackground(uid, opportunity?.id, currentDraft, versionId)
     }
-    DisposableEffect(uid, opportunity?.id) {
+    DisposableEffect(uid, draftScopeId) {
         onDispose {
-            if (uid.isNotBlank() && services.auth.currentUser?.uid == uid) draftStore.saveInBackground(uid, opportunity?.id, latestDraft)
+            if (uid.isNotBlank() && services.auth.currentUser?.uid == uid) draftStore.saveInBackground(uid, opportunity?.id, latestDraft, versionId)
         }
     }
     var pdfProfile by remember { mutableStateOf<AccountUiState?>(null) }
@@ -173,7 +175,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
             try {
                 withContext(Dispatchers.IO) { ResumePdf.write(context.contentResolver, uri, selected, ResumeStyle.valueOf(exported.style), exported.goal, exported.summary, exported.photoUri.takeIf { it.isNotBlank() }?.let(Uri::parse), exported.languages, exported.references) }
                 val retained = runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }.isSuccess
-                val remembered = retained && withContext(Dispatchers.IO) { draftStore.savePdfUri(uid, opportunity?.id, uri.toString()) }
+                val remembered = retained && withContext(Dispatchers.IO) { draftStore.savePdfUri(uid, opportunity?.id, uri.toString(), versionId) }
                 lastPdf = uri.toString()
                 exportedDraft = exported.hashCode()
                 message = if (remembered) "CV guardado. Ya puedes abrirlo o elegirlo al postular" else "CV guardado. Si lo adjuntas más tarde, vuelve a elegir el archivo"
@@ -206,7 +208,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
         dismissButton = { TextButton(onClick = { confirmExit = false }) { Text("Seguir editando") } })
     if (confirmEmpty) AlertDialog(onDismissRequest = { confirmEmpty = false }, title = { Text("¿Empezar desde cero?") },
         text = { Text("Se limpiarán las habilidades, proyectos y estudios de este borrador. Los datos de tu perfil seguirán guardados") },
-        confirmButton = { TextButton(onClick = { skills = ""; experience = ""; education = ""; summary = ""; instruction = ""; languages = ""; references = ""; answers = ""; questions = ""; confirmEmpty = false }) { Text("Limpiar borrador") } },
+        confirmButton = { TextButton(onClick = { skills = ""; experience = ""; education = ""; summary = ""; instruction = ""; languages = ""; references = ""; portfolioLinks = ""; answers = ""; questions = ""; confirmEmpty = false }) { Text("Limpiar borrador") } },
         dismissButton = { TextButton(onClick = { confirmEmpty = false }) { Text("Cancelar") } })
     if (confirmCopyToBase) AlertDialog(
         onDismissRequest = { confirmCopyToBase = false },
@@ -248,7 +250,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
         TextButton(enabled = !busy, onClick = ::back) { Text("Volver") }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Tu CV con Empu", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(versionId?.let { draftStore.versionName(uid, it) } ?: "Tu CV con Empu", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("Paso ${step + 1} de 3", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
             if (LocalAppPreferences.current?.showMascot != false) Empu(if (busy) EmpuMood.LOADING else EmpuMood.REVIEWING_CV, Modifier.size(104.dp), accessory = EmpuAccessory.WORK)
@@ -257,9 +259,9 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
         (error ?: assistantError)?.let { AppNotice(it, isError = true) }
         message?.let { AppNotice(it) }
         TextButton(enabled = !busy, onClick = {
-            val draft = ResumeDraft(style, goal, summary, skills, experience, education, instruction, languages, references, photoUri, answers)
+            val draft = ResumeDraft(style, goal, summary, skills, experience, education, instruction, languages, references, photoUri, answers, portfolioLinks)
             scope.launch {
-                val saved = withContext(Dispatchers.IO) { draftStore.save(uid, opportunity?.id, draft) }
+                val saved = withContext(Dispatchers.IO) { draftStore.save(uid, opportunity?.id, draft, versionId) }
                 if (saved) { message = "Borrador guardado en este dispositivo"; error = null }
                 else error = "No se pudo guardar el borrador en este dispositivo"
             }
@@ -334,6 +336,21 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
             OutlinedTextField(value = experience, onValueChange = { experience = it.take(2500) }, label = { Text("Proyectos o experiencia") }, minLines = 3, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = education, onValueChange = { education = it.take(1500) }, label = { Text("Estudios o cursos") }, minLines = 2, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = languages, onValueChange = { languages = it.take(800) }, label = { Text("Idiomas y nivel, opcional") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = portfolioLinks, onValueChange = { portfolioLinks = it.take(2000) }, label = { Text("Portafolio y enlaces profesionales · opcional") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+            CareerDetailsToCvAction(services, uid) { newLanguages, certificates, links ->
+                fun merge(previous: String, addition: String) = (previous.lines() + addition.lines()).map(String::trim).filter(String::isNotBlank).distinct().joinToString("\n")
+                val mergedLanguages = merge(languages, newLanguages)
+                val mergedEducation = merge(education, certificates)
+                val mergedLinks = merge(portfolioLinks, links)
+                if (mergedLanguages.length > 800 || mergedEducation.length > 1500 || mergedLinks.length > 2000) {
+                    error = "Selecciona menos datos o acorta el borrador antes de añadirlos. No se cambió tu contenido"
+                    false
+                } else {
+                    languages = mergedLanguages; education = mergedEducation; portfolioLinks = mergedLinks
+                    message = "Añadimos solo los datos seleccionados. Revísalos antes de exportar"
+                    true
+                }
+            }
             OutlinedTextField(value = references, onValueChange = { references = it.take(1000) }, label = { Text("Referencias, opcional") }, minLines = 2, modifier = Modifier.fillMaxWidth())
             OutlinedButton(onClick = { selectPhoto.launch(arrayOf("image/*")) }, enabled = !busy) { Text(if (photoUri.isBlank()) "Añadir foto opcional" else "Cambiar foto") }
             if (photoUri.isNotBlank()) TextButton(onClick = { photoUri = "" }) { Text("Quitar foto") }
@@ -364,7 +381,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
                 lastPdf?.takeIf { exportedDraft == currentDraft.hashCode() }, adult,
                 onBusy = { documentBusy = it }, onExperience = { experience = it })
             Text("Vista previa de la primera página", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            ResumeDocumentPreview(profile.copy(skills = skills, experience = experience, education = education), ResumeStyle.valueOf(style), goal, summary, photoUri, languages, references)
+            ResumeDocumentPreview(profile.copy(skills = skills, experience = experience, education = education, portfolio = portfolioLinks), ResumeStyle.valueOf(style), goal, summary, photoUri, languages, references)
             if (opportunity != null) OutlinedButton(
                 enabled = !busy,
                 onClick = { confirmCopyToBase = true },
@@ -376,7 +393,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
             }
             Button(enabled = !busy, onClick = {
                 error = null; message = null
-                pdfProfile = profile.copy(skills = skills, experience = experience, education = education)
+                pdfProfile = profile.copy(skills = skills, experience = experience, education = education, portfolio = portfolioLinks)
                 pendingPdfDraft = currentDraft
                 savePdf.launch("TuEmpuje-CV.pdf")
             }, modifier = Modifier.fillMaxWidth()) { Text("Guardar PDF") }

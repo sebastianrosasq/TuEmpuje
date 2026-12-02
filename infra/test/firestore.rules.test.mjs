@@ -814,3 +814,14 @@ test('condiciones estructuradas validan listas, meses y contradicciones', async 
   await assertFails(setDoc(doc(db, 'opportunities', 'contradiccion'), { ...data, noExperienceRequired: true }));
   await assertFails(setDoc(doc(db, 'opportunities', 'jornada-ajena'), { ...data, jornada: 'Cualquiera inventada' }));
 });
+
+
+test('los datos complementarios son privados y validan todos sus elementos', async () => {
+  const ref = doc(user('candidato'), 'users', 'candidato', 'careerMetadata', 'details');
+  const data = { schemaVersion: 1, updatedAt: serverTimestamp(), photoPath: '', languages: [{ id: 'idioma', name: 'Inglés', level: 'B1' }], certifications: [], links: [{ id: 'portafolio', label: 'Portafolio', url: 'https://example.com/portfolio' }] };
+  await assertSucceeds(setDoc(ref, data));
+  await assertFails(getDoc(doc(user('cliente'), 'users', 'candidato', 'careerMetadata', 'details')));
+  await assertFails(setDoc(ref, { ...data, languages: [...data.languages, { id: 'inventado', name: 'Idioma', level: 'Certificado automáticamente' }] }));
+  await assertFails(setDoc(ref, { ...data, links: [{ id: 'inseguro', label: 'Enlace', url: 'javascript:alert(1)' }] }));
+  await assertFails(setDoc(ref, { ...data, photoPath: 'otro/12345678.jpg' }));
+});

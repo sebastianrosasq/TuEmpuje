@@ -148,15 +148,24 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
             ResumeDraftStore(context).clearAccount(uid)
             context.getSharedPreferences("perfil_visual", android.content.Context.MODE_PRIVATE).edit().remove("photo/$uid").remove("color/$uid").apply()
             context.getSharedPreferences("avisos_estado", android.content.Context.MODE_PRIVATE).edit().remove(uid).apply()
+            context.getSharedPreferences("pending_profile_photos", android.content.Context.MODE_PRIVATE).edit().remove(uid).apply()
+            val photoRoot = java.io.File(context.filesDir, "private-profile-photos").canonicalFile
+            val photoDirectory = java.io.File(photoRoot, uid).canonicalFile
+            require(photoDirectory.parentFile == photoRoot) { "La ruta de la foto no es válida" }
+            if (photoDirectory.exists() && !photoDirectory.deleteRecursively()) error("No se pudo limpiar la foto local")
             val previews = java.io.File(context.cacheDir, "cv-preview")
             if (previews.exists() && !previews.deleteRecursively()) error("No se pudieron limpiar las vistas previas")
         }
     }
     var showCvAssistant by rememberSaveable(state.uid) { mutableStateOf(false) }
+    var showCareerDetails by rememberSaveable(state.uid) { mutableStateOf(false) }
+    var showCvLibrary by rememberSaveable(state.uid) { mutableStateOf(false) }
+    var activeCvVersionId by rememberSaveable(state.uid) { mutableStateOf<String?>(null) }
+
     var observedProfileRevision by rememberSaveable { mutableIntStateOf(profileHomeRevision) }
     LaunchedEffect(profileHomeRevision) {
         if (profileHomeRevision != observedProfileRevision) {
-            showCvAssistant = false; showExperience = false; showRecovery = false; showReports = false; showJournal = false; journalToCv = null
+            showCvAssistant = false; showCareerDetails = false; showCvLibrary = false; activeCvVersionId = null; showExperience = false; showRecovery = false; showReports = false; showJournal = false; journalToCv = null
             observedProfileRevision = profileHomeRevision
         }
     }
@@ -247,6 +256,23 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
         RecoveryScreen(state, account, onBack = { showRecovery = false; account.clearRecovery() })
         return
     }
+    if (showCareerDetails && state.uid != null && !isEmployer) {
+        CareerDetailsScreen(FirebaseServices(auth, firestore, BuildConfig.FIREBASE_LOCAL), state.uid!!) { showCareerDetails = false }
+        return
+    }
+    if (activeCvVersionId != null && state.uid != null && !isEmployer) {
+        ResumeAssistantScreen(state, FirebaseServices(auth, firestore, BuildConfig.FIREBASE_LOCAL), versionId = activeCvVersionId) {
+            activeCvVersionId = null; showCvLibrary = true
+        }
+        return
+    }
+    if (showCvLibrary && state.uid != null && !isEmployer) {
+        ResumeLibraryScreen(state, onBack = { showCvLibrary = false }, onOpen = { id ->
+            showCvLibrary = false
+            if (id == null) showCvAssistant = true else activeCvVersionId = id
+        })
+        return
+    }
     if ((showCvAssistant || cvOpportunity != null) && state.uid != null && !isEmployer) {
         ResumeAssistantScreen(state, FirebaseServices(auth, firestore, BuildConfig.FIREBASE_LOCAL), cvOpportunity, journalToCv, { journalToCv = null }) { showCvAssistant = false; onCvClosed() }
         return
@@ -305,7 +331,8 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
                     Column {
                         ProfileMenuRow("Mi impulso", "Convierte proyectos y experiencias en evidencia", Icons.Rounded.BookmarkBorder) { showJournal = true }
-                        ProfileMenuRow("Crear CV con Empu", "Elige un diseño y prepara tu currículum", Icons.Rounded.AutoAwesome) { showCvAssistant = true }
+                        ProfileMenuRow("Idiomas, certificaciones y enlaces", "Completa los datos que podrás elegir para tu CV", Icons.Rounded.Description) { showCareerDetails = true }
+                        ProfileMenuRow("Mis CV y Empu", "Crea versiones con nombre y prepara tu currículum", Icons.Rounded.AutoAwesome) { showCvLibrary = true }
                         ProfileMenuRow(if (pdfBusy) "Guardando CV…" else "Guardar CV de mi perfil", "Crea un PDF con tus datos", Icons.Rounded.Description, enabled = !state.loading && !pdfBusy) {
                             pdfMessage = null
                             pdfProfile = state

@@ -1,5 +1,15 @@
 # Estado de tareas
 
+## Paso 5.6 — Versiones de CV y perfil profesional
+
+Implementado localmente en `codex/5.6`: biblioteca de hasta veinte CV con nombre, crear desde base/perfil o vacío, renombrar, borrar y editar/exportar cada versión. Las claves de versiones son distintas de las ofertas y del CV base; borrado de cuenta limpia también nombres y referencias. ResumeLibraryViewModel y repositorio gestionan IO/estado, sin consultas desde la pantalla.
+
+Idiomas con nivel declarado, certificaciones con institución/año/enlace y enlaces profesionales se guardan en un documento privado separado mediante transacciones. Formularios permiten editar/quitar, conservan datos ante error y validan límites, URLs HTTPS sin credenciales y todos los elementos. El CV ofrece seleccionar qué incorporar; no copia todo automáticamente. Portafolio se conserva por borrador y se usa en vistas previas/PDF.
+
+Foto opcional: cliente de Supabase para bucket privado profile-photos, JPEG recodificado sin metadatos de origen y máximo 500 kB, solo UID autorizado. Se prepara SQL de bucket/políticas separado; no URLs públicas ni secretos en Android. Las rutas de operaciones sin confirmación quedan en una cola local de limpieza; las antiguas se retiran tras sustituirlas cuando se confirma. La eliminación automática de cuenta de fase 9 debe borrar todo el prefijo en este bucket y atender esa cola. La imagen local del CV sigue disponible sin sincronización.
+
+Compilación demo y arranque local de Firestore con las nuevas reglas correctos antes de la corrección final del guardado explícito de portafolio (se compilará con el siguiente paso). No se ejecutaron baterías de pruebas ni hubo despliegue. Bucket/políticas nuevos no activados; foto sincronizada no comprobada de extremo a extremo. Datos de perfil, versiones, exportación y permisos requieren comprobación física. Una operación entre Storage y Firestore no es atómica; las rutas pendientes se conservan para reconciliación, sin afirmar ausencia de huérfanos.
+
 ## Paso 5.5 — Revisión útil de calidad del CV
 
 Implementado en `codex/5.5`: inspectResumeQuality detecta secciones vacías, experiencias estructuradas sin resultados, estados de estudios desconocidos, posibles duplicados y PDF de más de dos páginas. El número de páginas se lee del PDF guardado solo si corresponde al borrador actual; no se infiere a partir de una captura.
