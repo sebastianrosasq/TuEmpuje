@@ -154,6 +154,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
                         district = doc.getString("applicantDistrict").orEmpty(),
                         education = doc.getString("applicantEducation").orEmpty(),
                         portfolio = doc.getString("applicantPortfolio").orEmpty(),
+                        presentation = doc.getString("candidacy.presentation").orEmpty(), availabilityConfirmed = doc.getBoolean("candidacy.availabilityConfirmed") == true,
                         confirmed = doc.getTimestamp("workerConfirmedAt") != null,
                         screeningQuestions = screeningQuestions(doc.get("screeningQuestions")), screeningAnswers = screeningAnswers(doc.get("screeningAnswers")),
                     )
@@ -201,10 +202,15 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
 
     override suspend fun apply(command: ApplyToOpportunityCommand) {
         require(services.auth.currentUser?.isEmailVerified == true) { "Verifica tu correo desde Perfil antes de continuar" }
-        if (command.cv == null) rest?.let { it.apply(command.opportunityId, command.screeningAnswers); return }
+        if (command.cv == null) rest?.let { it.apply(command.opportunityId, command.screeningAnswers, command.candidacy, command.expectedProfile); return }
         val profile = firestore.collection("users").document(command.applicantId).get(Source.SERVER).await()
         require(profile.exists() && profile.getString("accountType") == "person") { "Las postulaciones están disponibles para cuentas personales" }
         require(services.auth.currentUser?.uid == command.applicantId) { "Tu sesión cambió; vuelve a intentarlo" }
+        val expected = command.expectedProfile
+        if (expected != null) require(expected == ApplicationProfile(profile.getString("displayName").orEmpty(), profile.getString("skills").orEmpty(),
+            profile.getString("experience").orEmpty(), profile.getString("availability").orEmpty(), profile.getString("district").orEmpty(), profile.getString("education").orEmpty(), profile.getString("portfolio").orEmpty())) {
+            "Tu perfil cambió. Cierra y vuelve a abrir la postulación para revisar los datos actuales"
+        }
         val skills = profile.getString("skills").orEmpty()
         val availability = profile.getString("availability").orEmpty()
         require(skills.length >= 2 && availability.length >= 2) { "Completa tus habilidades y disponibilidad antes de postular" }
@@ -216,6 +222,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         val ref = opportunity.reference.collection("applications").document(command.applicantId)
         val existing = ref.get(Source.SERVER).await()
         val reapplying = existing.exists() && existing.getString("status") in setOf("withdrawn", "cancelled")
+        if (existing.exists() && command.candidacy != null && existing.get("candidacy.submissionId") == command.candidacy.submissionId) return
         require(!existing.exists() || reapplying) { "Ya postulaste a esta oportunidad" }
         val usePilotStorage = command.cv != null && command.cv.bytes.size > 700_000
         if (usePilotStorage) require(cvStorage.pilotEnabled()) {
@@ -233,7 +240,8 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             "applicantAvailability" to availability, "applicantExperience" to profile.getString("experience").orEmpty(),
             "applicantDistrict" to profile.getString("district").orEmpty(), "applicantEducation" to profile.getString("education").orEmpty(),
             "applicantPortfolio" to profile.getString("portfolio").orEmpty(), "status" to "pending", "createdAt" to FieldValue.serverTimestamp(), "cvAttached" to (command.cv != null),
-        )
+        ) + (command.candidacy?.let { value -> mapOf("candidacy" to mapOf("submissionId" to value.submissionId,
+            "presentation" to value.presentation, "availabilityConfirmed" to value.availabilityConfirmed, "reviewed" to value.reviewed, "cvLabel" to value.cvLabel, "reviewedConditions" to value.reviewedConditions)) } ?: emptyMap())
         val previousCv = ref.collection("privateFiles").document("cv").get(Source.SERVER).await()
         var remoteCv: SupabaseCvStorage.StoredCv? = null
         if (command.cv != null && usePilotStorage) {
@@ -246,7 +254,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             }
         }
         val batch = firestore.batch()
-        if (reapplying) batch.update(ref, base + mapOf("withdrawnAt" to FieldValue.delete(), "selectedAt" to FieldValue.delete(), "completedAt" to FieldValue.delete(), "reviewedAt" to FieldValue.delete(), "decisionAt" to FieldValue.delete()))
+        if (reapplying) batch.update(ref, base + mapOf("withdrawnAt" to FieldValue.delete(), "selectedAt" to FieldValue.delete(), "completedAt" to FieldValue.delete(), "reviewedAt" to FieldValue.delete(), "decisionAt" to FieldValue.delete()) + if (command.candidacy == null) mapOf("candidacy" to FieldValue.delete()) else emptyMap())
         else batch.set(ref, base)
         val cvRef = ref.collection("privateFiles").document("cv")
         command.cv?.let { upload ->

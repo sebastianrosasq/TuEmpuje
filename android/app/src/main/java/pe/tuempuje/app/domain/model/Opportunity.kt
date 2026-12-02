@@ -38,7 +38,7 @@ data class Opportunity(
 
 data class Candidate(
     val id: String, val name: String, val status: String, val skills: String = "", val experience: String = "",
-    val availability: String = "", val district: String = "", val education: String = "", val portfolio: String = "", val confirmed: Boolean = false, val screeningQuestions: List<ScreeningQuestion> = emptyList(), val screeningAnswers: List<ScreeningAnswer> = emptyList(),
+    val availability: String = "", val district: String = "", val education: String = "", val portfolio: String = "", val confirmed: Boolean = false, val screeningQuestions: List<ScreeningQuestion> = emptyList(), val screeningAnswers: List<ScreeningAnswer> = emptyList(), val presentation: String = "", val availabilityConfirmed: Boolean = false,
 )
 
 data class ApplicationProfile(

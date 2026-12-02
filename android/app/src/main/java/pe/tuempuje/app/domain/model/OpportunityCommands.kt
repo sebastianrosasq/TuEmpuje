@@ -22,4 +22,4 @@ data class OpportunityDraft(
 data class PublishOpportunityCommand(val ownerId: String, val draft: OpportunityDraft)
 data class EditOpportunityCommand(val ownerId: String, val opportunityId: String, val draft: OpportunityDraft, val deadlineChanged: Boolean)
 data class CvUpload(val bytes: ByteArray, val fileName: String)
-data class ApplyToOpportunityCommand(val applicantId: String, val opportunityId: String, val cv: CvUpload?, val screeningAnswers: List<ScreeningAnswer> = emptyList())
+data class ApplyToOpportunityCommand(val applicantId: String, val opportunityId: String, val cv: CvUpload?, val screeningAnswers: List<ScreeningAnswer> = emptyList(), val candidacy: Candidacy? = null, val expectedProfile: ApplicationProfile? = null)

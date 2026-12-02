@@ -159,6 +159,8 @@ internal fun CandidateCard(candidate: pe.tuempuje.app.data.Candidate, canManage:
             if (candidate.availability.isNotBlank()) DetailRow("Disponibilidad", candidate.availability)
             if (candidate.district.isNotBlank()) DetailRow("Distrito", candidate.district)
             if (candidate.education.isNotBlank()) DetailRow("Estudios o formación", candidate.education)
+            if (candidate.presentation.isNotBlank()) DetailRow("Presentación", candidate.presentation)
+            if (candidate.availabilityConfirmed) Text("Confirmó disponibilidad al postular", style = MaterialTheme.typography.labelLarge)
             candidate.screeningQuestions.forEach { question ->
                 val answer = candidate.screeningAnswers.firstOrNull { it.questionId == question.id }?.value.orEmpty()
                 DetailRow(question.prompt, answer.ifBlank { "No indicada" })

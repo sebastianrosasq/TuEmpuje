@@ -58,8 +58,6 @@ import pe.tuempuje.app.ui.profile.*
 
 @Composable
 internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel, onBack: () -> Unit, onCandidates: (String) -> Unit, onEdit: (String) -> Unit, onProfile: () -> Unit, onPrepareCv: (String) -> Unit, onChat: (String, String) -> Unit, onApplied: () -> Unit, onDuplicate: (String) -> Unit = {}, services: pe.tuempuje.app.data.FirebaseServices? = null) {
-    val answersModel: ScreeningAnswersViewModel = androidx.lifecycle.viewmodel.compose.viewModel(key = "answers/${opportunity?.id}/${model.userId}")
-    val screeningResponses by answersModel.answers.collectAsState()
     var confirmApplication by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmWithdraw by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmRemove by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
@@ -127,90 +125,8 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
         )
     }
     val context = LocalContext.current
-    val cvStore = remember(context) { ResumeDraftStore(context) }
-    val applicationScope = rememberCoroutineScope()
-    var selectedCv by rememberSaveable(opportunity?.id) { mutableStateOf<String?>(null) }
-    var selectedCvName by remember(opportunity?.id) { mutableStateOf<String?>(null) }
-    var cvError by rememberSaveable(opportunity?.id) { mutableStateOf<String?>(null) }
-    var cvPreviewError by rememberSaveable(opportunity?.id) { mutableStateOf<String?>(null) }
-    var cvBusy by remember { mutableStateOf(false) }
-    LaunchedEffect(selectedCv) {
-        val selected = selectedCv
-        selectedCvName = if (selected == null) null else withContext(Dispatchers.IO) {
-            runCatching {
-                context.contentResolver.query(Uri.parse(selected), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                    if (cursor.moveToFirst()) cursor.getString(0)?.take(100) else null
-                }
-            }.getOrNull()
-        }
-    }
-    val selectCv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) applicationScope.launch {
-            cvBusy = true; cvError = null; cvPreviewError = null
-            try {
-                withContext(Dispatchers.IO) { readApplicationCvPdf(context.contentResolver, uri) }
-                runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-                selectedCv = uri.toString()
-            } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { cvError = (e as? IllegalArgumentException)?.message ?: "No se pudo abrir el PDF. Elige otro archivo" }
-            finally { cvBusy = false }
-        }
-    }
-    if (confirmApplication && opportunity != null && !opportunity.own && model.profileAccountType == "person") {
-        AlertDialog(
-            onDismissRequest = { if (!cvBusy && !model.busy) confirmApplication = false },
-            icon = { Empu(EmpuMood.THINKING, Modifier.size(112.dp)) },
-            title = { Text("Confirmar postulación") },
-            text = {
-                val profile = model.applicationProfile
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Estos datos de tu perfil se compartirán con quien publicó ${opportunity.title}")
-                    DetailRow("Nombre", profile.name.ifBlank { "Sin registrar" })
-                    DetailRow("Habilidades", profile.skills.ifBlank { "Sin registrar" })
-                    DetailRow("Experiencia o proyectos", profile.experience.ifBlank { "Sin registrar" })
-                    DetailRow("Disponibilidad", profile.availability.ifBlank { "Sin registrar" })
-                    DetailRow("Distrito", profile.district.ifBlank { "Sin registrar" })
-                    DetailRow("Estudios", profile.education.ifBlank { "Sin registrar" })
-                    DetailRow("Portafolio", profile.portfolio.ifBlank { "Sin registrar" })
-                    ScreeningAnswersPanel(opportunity.screeningQuestions, screeningResponses, answersModel::answer)
-                    Text("CV opcional", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(if (selectedCv == null) "No has adjuntado un CV" else selectedCvName?.let { "Archivo: $it" } ?: "PDF seleccionado para esta oportunidad", style = MaterialTheme.typography.bodyMedium)
-                    OutlinedButton(enabled = !cvBusy && !model.busy, onClick = { selectCv.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth()) { Text(if (selectedCv == null) "Elegir CV en PDF" else "Cambiar CV") }
-                    if (selectedCv != null) {
-                        PdfPreviewCard(Uri.parse(selectedCv!!))
-                        TextButton(enabled = !cvBusy && !model.busy, onClick = {
-                            val selected = selectedCv ?: return@TextButton
-                            cvPreviewError = null
-                            try { context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(selected), "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
-                            catch (_: ActivityNotFoundException) { cvPreviewError = "No hay una aplicación para abrir PDF en este dispositivo" }
-                            catch (_: SecurityException) { cvError = "No se pudo abrir el archivo. Vuelve a elegirlo" }
-                        }) { Text("Revisar PDF") }
-                        TextButton(enabled = !cvBusy && !model.busy, onClick = { selectedCv = null; cvError = null; cvPreviewError = null }) { Text("Quitar CV") }
-                    }
-                    Text("Puedes adjuntar un PDF de hasta 5 MB. El almacenamiento ampliado solo está disponible para cuentas habilitadas del piloto; de otro modo se admite hasta 700 kB.", style = MaterialTheme.typography.bodySmall)
-                    Text("Los datos privados de tu cuenta no se comparten por separado", style = MaterialTheme.typography.bodySmall)
-                    cvError?.let { AppNotice(it, isError = true) }
-                    cvPreviewError?.let { AppNotice(it) }
-                    model.error?.let { AppNotice(it, isError = true) }
-                    if (cvBusy || model.busy) AppLoadingState("Preparando postulación")
-                }
-            },
-            confirmButton = { TextButton(onClick = {
-                cvBusy = true; cvError = null
-                applicationScope.launch {
-                    try {
-                        val cv = selectedCv?.let { selected ->
-                            val bytes = withContext(Dispatchers.IO) { readApplicationCvPdf(context.contentResolver, Uri.parse(selected)) }
-                            CvUpload(bytes, selectedCvName ?: "cv.pdf")
-                        }
-                        model.apply(opportunity.id, cv, answersModel.snapshot(opportunity.screeningQuestions)) { answersModel.reset(); confirmApplication = false; onApplied() }
-                    } catch (e: CancellationException) { throw e }
-                    catch (e: Exception) { cvError = (e as? IllegalArgumentException)?.message ?: "No se pudo abrir el CV. Vuelve a elegirlo" }
-                    finally { cvBusy = false }
-                }
-            }, enabled = !model.busy && !cvBusy && cvError == null && opportunity.screeningQuestions.all { it.answerError(screeningResponses[it.id].orEmpty()) == null }) { Text("Enviar postulación") } },
-            dismissButton = { TextButton(enabled = !cvBusy && !model.busy, onClick = { confirmApplication = false }) { Text("Cancelar") } },
-        )
+    if (confirmApplication && opportunity != null && !opportunity.own && model.profileAccountType == "person" && services != null) {
+        ApplyFlowDialog(services, opportunity, model.applicationProfile, onClose = { confirmApplication = false }, onSent = { confirmApplication = false; onApplied() })
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         TextButton(onClick = onBack, contentPadding = PaddingValues(0.dp)) {
@@ -328,8 +244,7 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
                         AppNotice("Completa tus habilidades y disponibilidad antes de postular")
                         OutlinedButton(onClick = onProfile, modifier = Modifier.fillMaxWidth()) { Text("Completar mi perfil") }
                     } else AppPrimaryButton(if (canReapply) "Volver a postular" else "Postular", onClick = {
-                        selectedCv = model.userId?.let { cvStore.loadPdfUri(it, opportunity.id) ?: cvStore.loadPdfUri(it, null) }
-                        cvError = null; cvPreviewError = null; model.clearError(); confirmApplication = true
+                        model.clearError(); confirmApplication = true
                     }, enabled = !model.busy)
                     OutlinedButton(onClick = { onPrepareCv(opportunity.id) }, modifier = Modifier.fillMaxWidth()) { Text("Preparar mi CV para esta oportunidad") }
                 }

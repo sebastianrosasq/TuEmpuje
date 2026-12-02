@@ -36,7 +36,7 @@ data class RemoteOpportunity(
 
 )
 
-data class ApplicationRequest(val screeningAnswers: List<pe.tuempuje.app.domain.model.ScreeningAnswer> = emptyList())
+data class ApplicationRequest(val screeningAnswers: List<pe.tuempuje.app.domain.model.ScreeningAnswer> = emptyList(), val candidacy: pe.tuempuje.app.domain.model.Candidacy? = null, val expectedProfile: pe.tuempuje.app.domain.model.ApplicationProfile? = null)
 
 interface OpportunitiesRestApi {
     @GET("opportunities") suspend fun list(@Header("Authorization") token: String): List<RemoteOpportunity>
@@ -53,7 +53,7 @@ class RetrofitOpportunitiesRepository(baseUrl: String, private val auth: Firebas
     suspend fun create(body: OpportunityRequest) = api.create(token(), body)
     suspend fun update(id: String, body: OpportunityRequest) = api.update(token(), id, body)
     suspend fun remove(id: String) = api.remove(token(), id)
-    suspend fun apply(id: String, answers: List<pe.tuempuje.app.domain.model.ScreeningAnswer> = emptyList()) = api.apply(token(), id, ApplicationRequest(answers))
+    suspend fun apply(id: String, answers: List<pe.tuempuje.app.domain.model.ScreeningAnswer> = emptyList(), candidacy: pe.tuempuje.app.domain.model.Candidacy? = null, profile: pe.tuempuje.app.domain.model.ApplicationProfile? = null) = api.apply(token(), id, ApplicationRequest(answers, candidacy, profile))
 }
 
 private fun String.ensureSlash() = if (endsWith('/')) this else "$this/"

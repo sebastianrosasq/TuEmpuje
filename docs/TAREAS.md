@@ -1,5 +1,15 @@
 # Estado de tareas
 
+## Paso 7.2 — Postulación guiada y candidatura revisada
+
+Implementado localmente en `codex/7.2`: ApplyViewModel/StateFlow y recorrido de seis pasos sustituyen el diálogo largo. Incluye encaje, biblioteca de CV o PDF del dispositivo con límite por cuenta/vista previa, propuesta por sección con aceptar/rechazar y copia PDF separada, presentación editable, preguntas, disponibilidad y revisión de lo que verá la empresa. Lectura/generación de PDF y envío están en repositorios; la pantalla observa y emite eventos. El envío no requiere IA. Cerrar con datos pide confirmación y libera bytes; los CV originales permanecen. No se incorpora aún un borrador persistente de toda la candidatura ante muerte del proceso.
+
+La adaptación usa fragmentos literales orientados a los requisitos y conserva oraciones/líneas completas para no extraer afirmaciones positivas de frases negativas. La presentación usa evidencias seleccionadas y texto de introducción fijo, sin reformulación semántica libre. Caché de fragmentos por usuario/fuente/objetivo evita repetir llamadas iguales. Se revisa cada resultado.
+
+La candidatura guarda presentación, confirmaciones y condiciones revisadas junto a la postulación. Reglas y servidor contrastan esas condiciones al escribir, impidiendo enviar una revisión antigua si cambian; el perfil se vuelve a contrastar. ID de envío permite reconocer un reintento ya guardado. Empresa ve presentación y respuestas, sin acceso al perfil privado completo. Los campos nuevos permanecen inmutables salvo una nueva postulación tras retiro permitido.
+
+Compilación demo correcta al cerrar; sintaxis Node y arranque/carga de reglas local correctos; ningún archivo de UI supera 500 líneas. Casos de reglas añadidos, sin ejecutar baterías por instrucción del usuario. No hubo despliegue, llamadas reales a IA, envío entre cuentas ni medición de tres minutos. No se acredita atomicidad entre Storage y Firestore; se conservan las compensaciones existentes de CV y el pendiente de cierre operativo. Siguiente: 7.3, atajo de postulación rápida; 7.4 completará pendientes y documentos exigidos.
+
 ## Paso 7.1 — Evaluación por requisito con evidencia
 
 Implementado localmente en `codex/7.1`: se retira el cálculo del porcentaje opaco y su presentación. Evaluación tipada por requisito confirmado; coincidencia literal de habilidades por reglas y relación opcional de evidencias con Empu, consentimiento, JSON estructurado, validación de citas/IDs, reintento de JSON y caché por UID/entrada. Los resultados incluyen procedencia y no se comparten con la empresa. Ante error se conservan criterios y recorrido manual. Fuentes revisadas acotadas a 48 fragmentos completos con aviso.

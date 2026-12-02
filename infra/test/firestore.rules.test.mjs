@@ -857,3 +857,15 @@ test('preguntas limitadas a tres y respuestas vinculadas a las preguntas publica
   await assertSucceeds(setDoc(target, { ...application('otro'), screeningQuestions: [q], screeningAnswers: [{ questionId: q.id, value: 'No' }] }));
   await assertFails(updateDoc(target, { screeningAnswers: [{ questionId: q.id, value: 'Sí' }] }));
 });
+
+const candidacySnapshot = () => { const job = opportunity('cliente'); return { submissionId: '12345678-1234-1234-1234-123456789012', presentation: 'Puedo apoyar con edición', availabilityConfirmed: true, reviewed: true, cvLabel: '',
+  reviewedConditions: { title: job.title, location: job.location, pay: job.pay, duration: job.duration, requirements: job.requirements, workMode: '', minimumEducation: '', jornada: '' } }; };
+test('la candidatura exige revisión y condiciones actuales y no puede editarse tras enviar', async () => {
+  const target = doc(user('otro'), 'opportunities', 'oferta', 'applications', 'otro');
+  const base = application('otro');
+  await assertFails(setDoc(target, { ...base, candidacy: { ...candidacySnapshot(), reviewed: false } }));
+  const changed = candidacySnapshot(); changed.reviewedConditions.pay = 'S/ 100 por jornada';
+  await assertFails(setDoc(target, { ...base, candidacy: changed }));
+  await assertSucceeds(setDoc(target, { ...base, candidacy: candidacySnapshot() }));
+  await assertFails(updateDoc(target, { 'candidacy.presentation': 'Otro texto' }));
+});

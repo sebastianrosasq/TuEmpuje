@@ -128,6 +128,13 @@ function createOpportunitiesService(db) {
       const [user, opportunity] = await Promise.all([profile(uid), db.collection('opportunities').doc(id).get()]);
       if (user.accountType !== 'person' || !opportunity.exists || opportunity.get('ownerId') === uid || opportunity.get('status') !== 'published') throw new Error('No puedes postular a esta oportunidad');
       if (!text(user.skills || '', 2, 500) || !text(user.availability || '', 2, 200)) throw new Error('Completa tus habilidades y disponibilidad antes de postular');
+      const candidacy = input.candidacy;
+      if (candidacy != null && (!/^[a-f0-9-]{36}$/.test(candidacy.submissionId || '') || typeof candidacy.presentation !== 'string' || candidacy.presentation.length > 1200 ||
+        candidacy.availabilityConfirmed !== true || candidacy.reviewed !== true || typeof candidacy.cvLabel !== 'string' || candidacy.cvLabel.length > 100)) throw new Error('Revisa los datos y confirma tu disponibilidad');
+      if (candidacy && ['title','location','pay','duration','requirements','workMode','minimumEducation','jornada'].some(key => candidacy.reviewedConditions?.[key] !== (opportunity.get(key) || ''))) throw new Error('La oferta cambió. Revisa nuevamente las condiciones');
+      const expected = input.expectedProfile;
+      if (expected && Object.entries({ name: 'displayName', skills: 'skills', experience: 'experience', availability: 'availability', district: 'district', education: 'education', portfolio: 'portfolio' })
+        .some(([key, field]) => expected[key] !== (user[field] || ''))) throw new Error('Tu perfil cambió. Vuelve a revisar la postulación');
       const questions = opportunity.get('screeningQuestions') || [];
       const answers = input.screeningAnswers || [];
       if (!Array.isArray(answers) || answers.length !== questions.length || answers.some((a, index) => {
@@ -139,11 +146,13 @@ function createOpportunitiesService(db) {
       const application = opportunity.ref.collection('applications').doc(uid);
       await db.runTransaction(async tx => {
         const current = await tx.get(application);
+        if (current.exists && candidacy && current.get('candidacy.submissionId') === candidacy.submissionId) return;
         if (current.exists && !['withdrawn', 'cancelled'].includes(current.get('status'))) throw new Error('Ya postulaste a esta oportunidad');
         const fresh = await tx.get(opportunity.ref);
         if (JSON.stringify(fresh.get('screeningQuestions') || []) !== JSON.stringify(questions)) throw new Error('Las preguntas cambiaron; recarga la oferta');
+        if (candidacy && ['title','location','pay','duration','requirements','workMode','minimumEducation','jornada'].some(key => candidacy.reviewedConditions?.[key] !== (fresh.get(key) || ''))) throw new Error('La oferta cambió. Revisa nuevamente las condiciones');
         if (fresh.get('selectedCount') >= fresh.get('vacancies')) throw new Error('Las vacantes ya están cubiertas');
-        tx.set(application, { screeningQuestions: questions, screeningAnswers: answers.map(({ questionId, value }) => ({ questionId, value })), applicantId: uid, applicantName: user.displayName, applicantSkills: user.skills, applicantExperience: user.experience || '', applicantAvailability: user.availability, applicantDistrict: user.district || '', applicantEducation: user.education || '', applicantPortfolio: user.portfolio || '', status: 'pending', cvAttached: false, createdAt: FieldValue.serverTimestamp() });
+        tx.set(application, { ...(candidacy ? { candidacy: { submissionId: candidacy.submissionId, presentation: candidacy.presentation, availabilityConfirmed: true, reviewed: true, cvLabel: candidacy.cvLabel, reviewedConditions: candidacy.reviewedConditions } } : {}), screeningQuestions: questions, screeningAnswers: answers.map(({ questionId, value }) => ({ questionId, value })), applicantId: uid, applicantName: user.displayName, applicantSkills: user.skills, applicantExperience: user.experience || '', applicantAvailability: user.availability, applicantDistrict: user.district || '', applicantEducation: user.education || '', applicantPortfolio: user.portfolio || '', status: 'pending', cvAttached: false, createdAt: FieldValue.serverTimestamp() });
       });
     },
   };

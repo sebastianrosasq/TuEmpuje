@@ -1,0 +1,119 @@
+package pe.tuempuje.app.ui.detail
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import pe.tuempuje.app.data.ApplicationCvGateway
+import pe.tuempuje.app.data.ApplicationCvChoice
+import pe.tuempuje.app.data.CandidacyAssistantGateway
+import pe.tuempuje.app.data.CvSectionChange
+import pe.tuempuje.app.data.assistantErrorMessage
+import pe.tuempuje.app.domain.model.*
+import pe.tuempuje.app.domain.repository.OpportunityRepository
+import pe.tuempuje.app.domain.usecase.ApplyToOpportunityUseCase
+import pe.tuempuje.app.profile.ResumeDraft
+import java.util.UUID
+
+internal enum class ApplyStep(val label: String) { MATCH("Encaje"), CV("Tu CV"), PRESENTATION("Presentación"), QUESTIONS("Preguntas"), AVAILABILITY("Disponibilidad"), REVIEW("Revisión") }
+internal data class ApplyUiState(val step: ApplyStep = ApplyStep.MATCH, val choices: List<ApplicationCvChoice> = emptyList(), val cv: ApplicationCvChoice? = null,
+    val limit: Int = 700_000, val presentation: String = "", val answers: Map<String, String> = emptyMap(), val availability: Boolean = false,
+    val reviewed: Boolean = false, val busy: Boolean = false, val sending: Boolean = false, val sent: Boolean = false, val error: String? = null,
+    val sectionChanges: List<CvSectionChange> = emptyList(), val selectedChanges: Set<String> = emptySet())
+
+internal class ApplyViewModel(private val uid: String, val opportunity: Opportunity, val profile: ApplicationProfile,
+    repository: OpportunityRepository, private val files: ApplicationCvGateway, private val assistant: CandidacyAssistantGateway) : ViewModel() {
+    private val mutable = MutableStateFlow(ApplyUiState())
+    val state = mutable.asStateFlow()
+    private val submit = ApplyToOpportunityUseCase(repository)
+    private var submissionId = UUID.randomUUID().toString()
+    private var request: Job? = null
+    private var cvBytes: CvUpload? = null
+    private var draft = ResumeDraft(goal = opportunity.title, skills = profile.skills, experience = profile.experience, education = profile.education, portfolio = profile.portfolio)
+    init {
+        viewModelScope.launch {
+            runCatching { files.limit() }.onSuccess { limit -> mutable.update { it.copy(limit = limit) } }
+            runCatching { files.available() }.onSuccess { choices -> mutable.update { it.copy(choices = choices) } }
+        }
+    }
+    fun back() { if (!mutable.value.busy && !mutable.value.sending) mutable.update { it.copy(step = ApplyStep.entries[(it.step.ordinal - 1).coerceAtLeast(0)], error = null) } }
+    fun next() {
+        if (mutable.value.busy || mutable.value.sending) return
+        val s = mutable.value
+        val problem = when (s.step) {
+            ApplyStep.QUESTIONS -> opportunity.screeningQuestions.firstNotNullOfOrNull { it.answerError(s.answers[it.id].orEmpty()) }
+            ApplyStep.AVAILABILITY -> if (!s.availability) "Confirma tu disponibilidad o vuelve para revisar las condiciones" else null
+            else -> null
+        }
+        if (problem != null) mutable.update { it.copy(error = problem) }
+        else mutable.update { it.copy(step = ApplyStep.entries[(it.step.ordinal + 1).coerceAtMost(ApplyStep.REVIEW.ordinal)], error = null) }
+    }
+    fun presentation(value: String) { mutable.update { it.copy(presentation = value.take(1200), reviewed = false) } }
+    fun answer(id: String, value: String) { mutable.update { it.copy(answers = it.answers + (id to value.take(500)), reviewed = false, error = null) } }
+    fun availability(value: Boolean) { mutable.update { it.copy(availability = value, reviewed = false) } }
+    fun reviewed(value: Boolean) { mutable.update { it.copy(reviewed = value) } }
+    fun removeCv() { if (!mutable.value.busy && !mutable.value.sending) { cvBytes = null; mutable.update { it.copy(cv = null, reviewed = false, error = null) } } }
+    fun choose(uri: String, choice: ApplicationCvChoice? = null) = operation {
+        val bytes = files.read(uri, choice?.name ?: "CV.pdf")
+        cvBytes = bytes
+        draft = choice?.draft?.copy(goal = opportunity.title) ?: ResumeDraft(goal = opportunity.title, skills = profile.skills, experience = profile.experience, education = profile.education, portfolio = profile.portfolio)
+        mutable.update { it.copy(cv = choice ?: ApplicationCvChoice("file/$uri", bytes.fileName, uri), reviewed = false) }
+    }
+    fun proposeSections() = operation {
+        val changes = assistant.adaptCvSections(draft, opportunity.requirements)
+        mutable.update { it.copy(sectionChanges = changes, selectedChanges = emptySet(), error = if (changes.isEmpty()) "No hay cambios útiles respaldados por tus textos. Puedes continuar con tu CV" else null) }
+    }
+    fun selectChange(field: String, selected: Boolean) { mutable.update { it.copy(selectedChanges = if (selected) it.selectedChanges + field else it.selectedChanges - field) } }
+    fun discardChanges() { mutable.update { it.copy(sectionChanges = emptyList(), selectedChanges = emptySet()) } }
+    fun acceptChanges() = operation {
+        var next = draft
+        mutable.value.sectionChanges.filter { it.field in mutable.value.selectedChanges }.forEach { change ->
+            next = when (change.field) { "skills" -> next.copy(skills = change.after); "experience" -> next.copy(experience = change.after); "education" -> next.copy(education = change.after); else -> next }
+        }
+        val file = files.adapt(next, profile)
+        cvBytes = files.read(file.uri, file.name)
+        draft = next
+        mutable.update { it.copy(cv = file, sectionChanges = emptyList(), selectedChanges = emptySet(), reviewed = false) }
+    }
+    fun proposePresentation() = operation {
+        val text = assistant.draftPresentation(draft, opportunity.requirements)
+        mutable.update { it.copy(presentation = text, reviewed = false) }
+    }
+    private fun operation(block: suspend () -> Unit) {
+        if (mutable.value.busy || mutable.value.sending) return
+        request = viewModelScope.launch {
+            mutable.update { it.copy(busy = true, error = null) }
+            try { block() }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) { mutable.update { it.copy(error = (e as? IllegalArgumentException)?.message ?: assistantErrorMessage(e)) } }
+            finally { mutable.update { it.copy(busy = false) } }
+        }
+    }
+    fun release() {
+        if (mutable.value.sending) return
+        request?.cancel(); cvBytes = null; submissionId = UUID.randomUUID().toString()
+        mutable.value = ApplyUiState(choices = mutable.value.choices, limit = mutable.value.limit)
+        draft = ResumeDraft(goal = opportunity.title, skills = profile.skills, experience = profile.experience, education = profile.education, portfolio = profile.portfolio)
+    }
+    fun send() {
+        if (mutable.value.sending || mutable.value.busy || mutable.value.sent) return
+        val s = mutable.value
+        val candidacy = Candidacy(submissionId, s.presentation.trim(), s.availability, s.reviewed, s.cv?.name.orEmpty().take(100), opportunity.candidacyConditions())
+        val questionError = opportunity.screeningQuestions.firstNotNullOfOrNull { it.answerError(s.answers[it.id].orEmpty()) }
+        val error = candidacy.validationError() ?: questionError
+        if (error != null) { mutable.update { it.copy(error = error) }; return }
+        viewModelScope.launch {
+            mutable.update { it.copy(sending = true, error = null) }
+            try {
+                val answers = opportunity.screeningQuestions.map { ScreeningAnswer(it.id, s.answers[it.id].orEmpty().trim()) }
+                submit(ApplyToOpportunityCommand(uid, opportunity.id, cvBytes, answers, candidacy, profile))
+                mutable.update { it.copy(sending = false, sent = true) }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { mutable.update { it.copy(sending = false, error = (e as? IllegalArgumentException)?.message ?: "No se confirmó el envío. Revisa Actividad antes de volver a intentarlo") } }
+        }
+    }
+}
