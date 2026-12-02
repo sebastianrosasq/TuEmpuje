@@ -17,7 +17,7 @@ internal data class OpportunityFilters(
     val noExperienceOnly: Boolean = false,
     val recentDays: Int = 0,
     val prioritizeInterests: Boolean = true,
-    val contractType: String = "", val jornada: String = "", val minimumEducation: String = "", val maxExperienceMonths: Int? = null,
+    val contractType: String = "", val jornada: String = "", val minimumEducation: String = "", val maxExperienceMonths: Int? = null, val inclusiveOnly: Boolean = false,
 )
 
 internal fun searchOpportunities(
@@ -29,7 +29,7 @@ internal fun searchOpportunities(
         val matchesMode = filters.mode.isBlank() || item.workMode == filters.mode ||
             (filters.mode == "Remoto" && item.workMode == null && item.location.contains("remoto", ignoreCase = true))
         val searchable = if (terms.isEmpty()) "" else normalizeSearch(listOf(item.title, item.organization, item.publicBusinessName, item.publicBusinessSector, item.category, item.location, item.description, item.requirements).joinToString(" "))
-        item.status == "published" && (item.applicationDeadlineSeconds == null || item.applicationDeadlineSeconds > nowSeconds) &&
+        (!filters.inclusiveOnly || item.inclusive) && item.status == "published" && (item.applicationDeadlineSeconds == null || item.applicationDeadlineSeconds > nowSeconds) &&
             (filters.contractType.isBlank() || item.contractType == filters.contractType) &&
             (filters.jornada.isBlank() || item.jornada == filters.jornada) &&
             (filters.minimumEducation.isBlank() || item.minimumEducation == filters.minimumEducation) &&

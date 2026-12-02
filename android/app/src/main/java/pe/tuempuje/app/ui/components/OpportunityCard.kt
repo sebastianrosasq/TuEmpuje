@@ -102,6 +102,7 @@ internal fun OpportunityCard(opportunity: Opportunity, modifier: Modifier = Modi
                     if (opportunity.urgent) AppMetricPill("Urgente · quien publica")
                 }
             }
+            if (opportunity.inclusive) Text("Inclusiva · ajustes por coordinar", style = MaterialTheme.typography.labelMedium, color = colors.primary)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PublisherMark(opportunity)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

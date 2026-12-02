@@ -17,11 +17,12 @@ data class SavedSearch(
     val alertEnabled: Boolean = true,
     /** Local acknowledgement only; it never includes CV or message content. */
     val lastViewedAtSeconds: Long = 0,
-    val contractType: String = "", val jornada: String = "", val minimumEducation: String = "", val maxExperienceMonths: Int? = null,
+    val contractType: String = "", val jornada: String = "", val minimumEducation: String = "", val maxExperienceMonths: Int? = null, val inclusiveOnly: Boolean = false,
 )
 
 internal fun SavedSearch.matches(opportunity: Opportunity, nowSeconds: Long): Boolean {
     if (opportunity.status != "published" || opportunity.applicationDeadlineSeconds?.let { it <= nowSeconds } == true) return false
+    if (inclusiveOnly && !opportunity.inclusive) return false
     if (contractType.isNotBlank() && contractType != opportunity.contractType) return false
     if (jornada.isNotBlank() && jornada != opportunity.jornada) return false
     if (minimumEducation.isNotBlank() && minimumEducation != opportunity.minimumEducation) return false

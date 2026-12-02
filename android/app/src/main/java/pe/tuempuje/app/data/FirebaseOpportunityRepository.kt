@@ -36,7 +36,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
 
     private fun OpportunityDraft.request() = OpportunityRequest(
         title.trim(), description.trim(), location.trim(), pay.trim(), duration.trim(), requirements.trim(),
-        vacancies, category.trim(), noExperienceRequired, workMode, includeBusiness, applicationDeadlineMillis, contractType, jornada, minimumEducation, experienceMonths, structuredRequirements, screeningQuestions, cvRequired, urgent,
+        vacancies, category.trim(), noExperienceRequired, workMode, includeBusiness, applicationDeadlineMillis, contractType, jornada, minimumEducation, experienceMonths, structuredRequirements, screeningQuestions, cvRequired, urgent, inclusive,
     )
 
     private fun DocumentSnapshot.toOpportunity(uid: String): Opportunity? {
@@ -47,7 +47,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             duration = getString("duration").orEmpty(), description = getString("description").orEmpty(), requirements = getString("requirements").orEmpty(),
             vacancies = (getLong("vacancies") ?: 1).toInt(), selectedCount = (getLong("selectedCount") ?: 0).toInt(), own = owner == uid,
             contractType = getString("contractType").orEmpty(), jornada = getString("jornada").orEmpty(), minimumEducation = getString("minimumEducation").orEmpty(), experienceMonths = getLong("experienceMonths")?.toInt(),
-            screeningQuestions = screeningQuestions(get("screeningQuestions")), cvRequired = getBoolean("cvRequired") == true, urgent = getBoolean("urgent") == true,
+            screeningQuestions = screeningQuestions(get("screeningQuestions")), cvRequired = getBoolean("cvRequired") == true, urgent = getBoolean("urgent") == true, inclusive = getBoolean("inclusive") == true,
             status = getString("status").orEmpty(), createdAtSeconds = getTimestamp("createdAt")?.seconds ?: 0L,
             noExperienceRequired = getBoolean("noExperienceRequired"), workMode = getString("workMode"),
             publicBusinessName = getString("publicBusinessName").orEmpty(), publicBusinessSector = getString("publicBusinessSector").orEmpty(),
@@ -104,7 +104,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             Opportunity(
                 id = item.id, ownerId = item.ownerId, title = item.title, organization = item.ownerName,
                 category = item.category, location = item.location, pay = item.pay, duration = item.duration,
-                description = item.description, requirements = item.requirements, vacancies = item.vacancies, screeningQuestions = item.screeningQuestions, cvRequired = item.cvRequired, urgent = item.urgent,
+                description = item.description, requirements = item.requirements, vacancies = item.vacancies, screeningQuestions = item.screeningQuestions, cvRequired = item.cvRequired, urgent = item.urgent, inclusive = item.inclusive,
                 selectedCount = item.selectedCount, own = item.ownerId == uid, status = item.status,
                 createdAtSeconds = created, noExperienceRequired = item.noExperienceRequired, workMode = item.workMode,
                 publicBusinessName = item.publicBusinessName, publicBusinessSector = item.publicBusinessSector,
@@ -189,7 +189,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         batch.set(ref, mapOf(
             "ownerId" to command.ownerId, "ownerName" to name, "title" to draft.title.trim(),
             "description" to draft.description.trim(), "location" to draft.location.trim(), "pay" to draft.pay.trim(),
-            "screeningQuestions" to draft.screeningQuestions.map { it.fields() }, "cvRequired" to draft.cvRequired, "urgent" to draft.urgent,
+            "screeningQuestions" to draft.screeningQuestions.map { it.fields() }, "cvRequired" to draft.cvRequired, "urgent" to draft.urgent, "inclusive" to draft.inclusive,
             "duration" to draft.duration.trim(), "requirements" to draft.requirements.trim(), "category" to draft.category.trim(),
             "contractType" to draft.contractType, "jornada" to draft.jornada, "minimumEducation" to draft.minimumEducation, "experienceMonths" to draft.experienceMonths,
             "noExperienceRequired" to draft.noExperienceRequired, "workMode" to draft.workMode, "vacancies" to draft.vacancies,
@@ -303,7 +303,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             "pay" to draft.pay.trim(), "duration" to draft.duration.trim(), "requirements" to draft.requirements.trim(),
             "vacancies" to draft.vacancies, "category" to draft.category.trim(), "noExperienceRequired" to draft.noExperienceRequired,
             "contractType" to draft.contractType, "jornada" to draft.jornada, "minimumEducation" to draft.minimumEducation, "experienceMonths" to draft.experienceMonths,
-            "urgent" to draft.urgent, "workMode" to draft.workMode, "updatedAt" to FieldValue.serverTimestamp(),
+            "urgent" to draft.urgent, "inclusive" to draft.inclusive, "workMode" to draft.workMode, "updatedAt" to FieldValue.serverTimestamp(),
         ) + business + if (command.deadlineChanged) mapOf("applicationDeadline" to (draft.applicationDeadlineMillis?.let { Timestamp(Date(it)) } ?: FieldValue.delete())) else emptyMap())
         }.await()
     }

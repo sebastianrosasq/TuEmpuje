@@ -998,3 +998,9 @@ test('CUL remains owner private and rejects oversized or invalid uploads', async
   await assertFails(setDoc(ref,{...data,size:700001}));
   await assertFails(setDoc(ref,{...data,contentType:'image/png'}));
 });
+
+test('inclusive declaration cannot be changed by an applicant or stored with a non boolean value', async () => {
+  await env.withSecurityRulesDisabled(async context => { await setDoc(doc(context.firestore(),'opportunities/inclusiva'),{...opportunity('cliente'),createdAt:Timestamp.now(),updatedAt:Timestamp.now()}); });
+  await assertFails(updateDoc(doc(user('trabajador'),'opportunities/inclusiva'),{inclusive:true,updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(doc(user('cliente'),'opportunities/inclusiva'),{inclusive:'certificada',updatedAt:serverTimestamp()}));
+});
