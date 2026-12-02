@@ -825,3 +825,22 @@ test('los datos complementarios son privados y validan todos sus elementos', asy
   await assertFails(setDoc(ref, { ...data, links: [{ id: 'inseguro', label: 'Enlace', url: 'javascript:alert(1)' }] }));
   await assertFails(setDoc(ref, { ...data, photoPath: 'otro/12345678.jpg' }));
 });
+
+const confirmedRequirement = () => ({ schemaVersion: 1, text: 'Puntualidad', kind: 'NICE', category: 'SKILL', evidenceExpected: '', sourceQuote: 'Puntualidad', confirmedByPublisher: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+test('los criterios confirmados se crean con su oferta en un lote y terceros no escriben', async () => {
+  const db = user('cliente');
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'opportunities', 'con-criterios'), opportunity('cliente'));
+  batch.set(doc(db, 'opportunities', 'con-criterios', 'requirements', 'puntualidad'), confirmedRequirement());
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(getDoc(doc(user('otro'), 'opportunities', 'con-criterios', 'requirements', 'puntualidad')));
+  await assertFails(setDoc(doc(user('otro'), 'opportunities', 'con-criterios', 'requirements', 'ajeno'), confirmedRequirement()));
+});
+test('no se aceptan propuestas de IA sin confirmar ni criterios sin actualizar su oferta', async () => {
+  const db = user('cliente');
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'opportunities', 'oferta'), { updatedAt: serverTimestamp() });
+  batch.set(doc(db, 'opportunities', 'oferta', 'requirements', 'sin-confirmar'), { ...confirmedRequirement(), confirmedByPublisher: false });
+  await assertFails(batch.commit());
+  await assertFails(setDoc(doc(db, 'opportunities', 'oferta', 'requirements', 'fuera-de-lote'), confirmedRequirement()));
+});

@@ -51,6 +51,14 @@ import pe.tuempuje.app.ui.profile.*
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewModel, onBack: () -> Unit, onAccount: () -> Unit, onPublished: () -> Unit) {
+    val criteriaModel: RequirementsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = remember(services) {
+        object : androidx.lifecycle.ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                RequirementsViewModel(services?.let { pe.tuempuje.app.data.EmpuAssistant(it) }) as T
+        }
+    })
+    val criteria by criteriaModel.state.collectAsState()
     var title by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var location by rememberSaveable { mutableStateOf("") }
@@ -69,6 +77,8 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
     var category by rememberSaveable { mutableStateOf("Ayudantía") }
     var noExperience by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var workMode by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(description, requirements, noExperience) { criteriaModel.sourceChanged("$description\n$requirements", noExperience == true) }
+    val effectiveRequirements = criteria.text.ifBlank { requirements }
     val includeBusiness = model.profileAccountType == "company"
     var pendingTemplate by remember { mutableStateOf<WorkTemplate?>(null) }
     var showError by rememberSaveable { mutableStateOf(false) }
@@ -91,7 +101,7 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
     val workErrors = listOf(
         title.trim().length !in 3..120,
         description.trim().length !in 10..3000,
-        requirements.trim().length !in 2..1500,
+        effectiveRequirements.trim().length !in 2..1500 || criteria.pending,
         noExperience == null,
         includeBusiness && model.profileOrganization.trim().length < 2,
     ).count { it }
@@ -168,7 +178,8 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
             text = { Text("La primera oferta de una cuenta pasa por revisión antes de mostrarse. Consulta su estado en Actividad.") },
             confirmButton = {
                 TextButton(enabled = !model.busy, onClick = {
-                    model.publish(title, description, location, compensation.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience == true, workMode.orEmpty(), includeBusiness, applicationDeadline?.let(::deadlineEndMillis), contractType, jornada, minimumEducation, experienceMonths) {
+                    model.publish(title, description, location, compensation.orEmpty(), schedule, effectiveRequirements, vacancies.toIntOrNull() ?: 0, category, noExperience == true, workMode.orEmpty(), includeBusiness, applicationDeadline?.let(::deadlineEndMillis), contractType, jornada, minimumEducation, experienceMonths, criteria.items) {
+                        criteriaModel.reset()
                         title = ""; description = ""; location = ""; payAmount = ""; payUnit = "Por tarea"; duration = ""; selectedDate = null; flexibleDate = false; requirements = ""; vacancies = "1"; category = "Ayudantía"
                         contractType = "Por coordinar"; jornada = "Por coordinar"; minimumEducation = "Por coordinar"; experienceMonths = null
                         noExperience = null; workMode = null; applicationDeadline = null; showError = false; confirmPublish = false; step = 0
@@ -369,7 +380,7 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
                     DetailRow("Tipo de trabajo", category)
                     DetailRow("Título", title.trim())
                     DetailRow("Tareas", description.trim())
-                    DetailRow("Conocimientos", requirements.trim())
+                    DetailRow("Conocimientos", effectiveRequirements.trim())
                     DetailRow("Experiencia previa", if (noExperience == true) "No es necesaria" else "Es necesaria")
                     if (includeBusiness) {
                         DetailRow("Negocio", model.profileOrganization)

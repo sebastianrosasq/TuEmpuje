@@ -10,6 +10,10 @@ private fun OpportunityDraft.validate() {
     require(listOf(title, description, location, pay, duration, requirements, category).none { it.isBlank() }) { "Completa los campos obligatorios" }
     require(pe.tuempuje.app.domain.model.EmploymentConditions.valid(contractType, jornada, minimumEducation, experienceMonths)) { "Revisa la vinculación, jornada, educación y experiencia" }
     require(!noExperienceRequired || experienceMonths == null || experienceMonths == 0) { "Sin experiencia no puede exigir meses de experiencia" }
+    require(structuredRequirements.size <= 8 && structuredRequirements.map { it.id }.distinct().size == structuredRequirements.size && structuredRequirements.all {
+        it.id.matches(Regex("[A-Za-z0-9_-]{1,160}")) && it.confirmedByPublisher && it.text.trim().length in 2..500 && it.evidenceExpected.length <= 500 && it.sourceQuote.length <= 1000 &&
+            !(noExperienceRequired && it.kind == pe.tuempuje.app.domain.model.RequirementKind.MUST && it.category == pe.tuempuje.app.domain.model.RequirementCategory.EXPERIENCE)
+    }) { "Confirma los requisitos y revisa que no contradigan la experiencia indicada" }
     require(vacancies in 1..99) { "Indica entre una y 99 vacantes" }
     require(workMode in setOf("Presencial", "Híbrido", "Remoto")) { "Selecciona una modalidad válida" }
 }

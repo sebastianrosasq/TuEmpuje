@@ -102,7 +102,14 @@ class FirebaseCareerRepository(private val auth: FirebaseAuth, private val db: F
         val uid = auth.currentUser?.uid ?: error("Inicia sesión")
         own(uid)
         val ref = db.collection("opportunities").document(opportunityId).collection("requirements").document(value.id)
-        db.runTransaction { tx -> val previous = tx.get(ref); tx.set(ref, value.fields() + stamps(previous)) }.await()
+        db.runTransaction { tx ->
+            val parent = ref.parent.parent!!
+            val opportunity = tx.get(parent)
+            val previous = tx.get(ref)
+            require(opportunity.getString("ownerId") == uid && opportunity.getString("status") in setOf("published", "review") && opportunity.getLong("selectedCount") == 0L) { "La oferta ya no admite cambios" }
+            tx.set(ref, value.fields() + stamps(previous))
+            tx.update(parent, "updatedAt", FieldValue.serverTimestamp())
+        }.await()
     }
     override suspend fun remove(uid: String, collection: String, id: String) {
         own(uid)

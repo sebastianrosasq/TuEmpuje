@@ -15,6 +15,7 @@ data class OpportunityDraft(
     val includeBusiness: Boolean,
     val applicationDeadlineMillis: Long?,
     val contractType: String = "", val jornada: String = "", val minimumEducation: String = "", val experienceMonths: Int? = null,
+    val structuredRequirements: List<Requirement> = emptyList(),
 )
 
 data class PublishOpportunityCommand(val ownerId: String, val draft: OpportunityDraft)

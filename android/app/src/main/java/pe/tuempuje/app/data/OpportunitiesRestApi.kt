@@ -19,6 +19,7 @@ data class OpportunityRequest(
     val includeBusiness: Boolean = false,
     val applicationDeadlineMillis: Long? = null,
     val contractType: String = "", val jornada: String = "", val minimumEducation: String = "", val experienceMonths: Int? = null,
+    val structuredRequirements: List<pe.tuempuje.app.domain.model.Requirement> = emptyList(),
 )
 
 data class RemoteOpportunity(

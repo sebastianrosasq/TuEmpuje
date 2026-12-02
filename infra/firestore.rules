@@ -223,6 +223,11 @@ service cloud.firestore {
         return signedIn() && active(request.auth.uid)
           && get(/databases/$(database)/documents/opportunities/$(opportunityId)).data.ownerId == request.auth.uid;
       }
+      function requirementWriter() {
+        let parent = getAfter(/databases/$(database)/documents/opportunities/$(opportunityId)).data;
+        return verifiedEmail() && active(request.auth.uid) && parent.ownerId == request.auth.uid
+          && parent.status in ['published', 'review'] && parent.selectedCount == 0 && parent.updatedAt == request.time;
+      }
       function validRequirement() {
         let data = request.resource.data;
         return requirementId.matches('[A-Za-z0-9_-]{1,160}') && careerBase(data)
@@ -234,9 +239,9 @@ service cloud.firestore {
       }
       allow read: if request.auth != null && (get(/databases/$(database)/documents/opportunities/$(opportunityId)).data.status == 'published'
         || requirementOwner() || (signedIn() && exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(request.auth.uid))));
-      allow create: if verifiedEmail() && requirementOwner() && validRequirement() && request.resource.data.createdAt == request.time;
-      allow update: if verifiedEmail() && requirementOwner() && validRequirement() && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if requirementOwner();
+      allow create: if requirementWriter() && validRequirement() && request.resource.data.createdAt == request.time;
+      allow update: if requirementWriter() && validRequirement() && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if requirementWriter();
     }
 
     match /companyVerifications/{uid} {

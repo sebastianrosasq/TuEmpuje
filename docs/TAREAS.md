@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 6.1 — Requisitos confirmados para publicar
+
+Implementado localmente en `codex/6.1`: Empu propone hasta ocho criterios con categoría, obligatoriedad y cita literal validada. RequirementsViewModel mantiene StateFlow, cancelación y revisión manual; cada criterio requiere confirmación o descarte y los cambios de fuente invalidan las confirmaciones. Publicar guarda oferta y criterios en un lote; detalle muestra los criterios confirmados. Sin IA sigue disponible la captura manual. No se transforma una tarea prevista en experiencia previa obligatoria.
+
+Dominio, escritura directa y DTO/API REST preparados conservan el contrato. Las reglas requieren propietario, correo verificado y actualización del padre en la misma operación; permiten crear padre e hijos juntos con getAfter. Cambiar tareas/requisitos/experiencia en una oferta existente retira sus criterios derivados para no comparar datos obsoletos; se avisa al editar. Conflictos por edición simultánea requieren recarga.
+
+Compilación `compileDemoKotlin` correcta, incluidas las últimas correcciones de portafolio del paso 5.6. Sintaxis Node y arranque/carga local de reglas correctos; se añadieron casos de permisos sin ejecutar la batería, conforme a la instrucción del usuario. No se desplegaron reglas ni API. Clasificación de 30 ofertas y meta del 85 %, respuesta real de Gemini y revisión visual en teléfono pendientes; no se acreditan por compilar. Siguiente paso: 6.2, preguntas de filtro.
+
 ## Paso 5.6 â€” Versiones de CV y perfil profesional
 
 Implementado localmente en `codex/5.6`: biblioteca de hasta veinte CV con nombre, crear desde base/perfil o vacÃ­o, renombrar, borrar y editar/exportar cada versiÃ³n. Las claves de versiones son distintas de las ofertas y del CV base; borrado de cuenta limpia tambiÃ©n nombres y referencias. ResumeLibraryViewModel y repositorio gestionan IO/estado, sin consultas desde la pantalla.

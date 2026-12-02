@@ -89,6 +89,7 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
         OutlinedTextField(title, { title = it.take(120) }, label = { Text("Título") }, modifier = Modifier.fillMaxWidth(), isError = attempted && title.trim().length !in 3..120)
         OutlinedTextField(description, { description = it.take(3000) }, label = { Text("Tareas") }, minLines = 3, modifier = Modifier.fillMaxWidth(), isError = attempted && description.trim().length !in 10..3000)
         OutlinedTextField(requirements, { requirements = it.take(1500) }, label = { Text("Conocimientos y requisitos") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+        Text("Si cambias tareas, requisitos o experiencia previa, se retirar�n los criterios estructurados anteriores para evitar comparaciones desactualizadas.", style = MaterialTheme.typography.bodySmall)
         Text("¿Necesita experiencia previa?", style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = noExperience == true, onClick = { noExperience = true }, label = { Text("No es necesaria") })

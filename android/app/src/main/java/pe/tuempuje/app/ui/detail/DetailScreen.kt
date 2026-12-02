@@ -284,6 +284,7 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
             Text("Conocimientos y requisitos", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             opportunity.noExperienceRequired?.let { Text(if (it) "No requiere experiencia previa" else "Requiere experiencia previa", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
             Text(opportunity.requirements, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ConfirmedRequirements(services, opportunity.id)
             if (!opportunity.own && model.profileAccountType == "person") {
                 val match = explainOpportunityMatch(opportunity, model.profileInterests, model.applicationProfile)
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {

@@ -22,6 +22,13 @@ function cleanOpportunity(input) {
     || (value.experienceMonths != null && (!Number.isInteger(value.experienceMonths) || value.experienceMonths < 0 || value.experienceMonths > 600))
     || (value.noExperienceRequired && value.experienceMonths != null && value.experienceMonths !== 0)) throw new Error('Revisa las condiciones estructuradas');
   if (value.applicationDeadlineMillis != null && (!Number.isFinite(value.applicationDeadlineMillis) || value.applicationDeadlineMillis < Date.now() - 86_400_000)) throw new Error('La fecha límite no es válida');
+  const criteria = input?.structuredRequirements ?? [];
+  if (!Array.isArray(criteria) || criteria.length > 8 || new Set(criteria.map(r => r?.id)).size !== criteria.length || criteria.some(r =>
+    !/^[A-Za-z0-9_-]{1,160}$/.test(r?.id || '') || r.confirmedByPublisher !== true || !text(r.text, 2, 500) ||
+    !['MUST', 'NICE'].includes(r.kind) || !['SKILL', 'EXPERIENCE', 'EDUCATION', 'AVAILABILITY', 'LOCATION', 'DOCUMENT'].includes(r.category) ||
+    typeof r.evidenceExpected !== 'string' || r.evidenceExpected.length > 500 || typeof r.sourceQuote !== 'string' || r.sourceQuote.length > 1000 ||
+    (value.noExperienceRequired && r.kind === 'MUST' && r.category === 'EXPERIENCE'))) throw new Error('Confirma los requisitos de la oportunidad');
+  value.structuredRequirements = criteria.map(({ id, text, kind, category, evidenceExpected, sourceQuote }) => ({ id, text, kind, category, evidenceExpected, sourceQuote, confirmedByPublisher: true }));
   return value;
 }
 
@@ -61,8 +68,9 @@ function createOpportunitiesService(db) {
       if (user.accountType === 'company' && !text(extra.publicBusinessName, 2, 100)) throw new Error('Completa el perfil de empresa antes de publicar');
       const trust = await db.collection('publisherTrust').doc(uid).get();
       const ref = db.collection('opportunities').doc();
-      const { applicationDeadlineMillis, includeBusiness, ...fields } = value;
-      await ref.set({
+      const { applicationDeadlineMillis, includeBusiness, structuredRequirements, ...fields } = value;
+      const batch = db.batch();
+      batch.set(ref, {
         ...fields, ...extra, ownerId: uid, ownerName: user.displayName, selectedCount: 0, status: trust.get('approved') === true ? 'published' : 'review',
         // La ruta REST conserva exactamente la misma semántica que la escritura
         // directa de Android. Una publicación propia nunca se vuelve externa por
@@ -71,6 +79,10 @@ function createOpportunitiesService(db) {
         createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
         applicationDeadline: Timestamp.fromMillis(applicationDeadlineMillis ?? Date.now() + 30 * 86_400_000),
       });
+      for (const { id, ...item } of structuredRequirements) batch.set(ref.collection('requirements').doc(id), {
+        ...item, schemaVersion: 1, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+      });
+      await batch.commit();
       return serialize(await ref.get());
     },
     async update(uid, id, input) {
@@ -78,14 +90,21 @@ function createOpportunitiesService(db) {
       const existing = await ref.get();
       if (!existing.exists || existing.get('ownerId') !== uid || !['published', 'review'].includes(existing.get('status')) || existing.get('selectedCount') !== 0) throw new Error('No puedes editar esta oportunidad');
       const value = cleanOpportunity(input);
-      const { applicationDeadlineMillis, includeBusiness, ...fields } = value;
+      const { applicationDeadlineMillis, includeBusiness, structuredRequirements, ...fields } = value;
       const user = await profile(uid);
       const business = includeBusiness && user.accountType === 'company' ? {
         publicBusinessName: user.organization || '', publicBusinessSector: user.businessSector || '', publicBusinessDescription: user.businessDescription || '',
       } : {
         publicBusinessName: FieldValue.delete(), publicBusinessSector: FieldValue.delete(), publicBusinessDescription: FieldValue.delete(),
       };
-      await ref.update({ ...fields, ...business, updatedAt: FieldValue.serverTimestamp(), ...(applicationDeadlineMillis ? { applicationDeadline: Timestamp.fromMillis(applicationDeadlineMillis) } : {}) });
+      const criteriaChanged = existing.get('description') !== fields.description || existing.get('requirements') !== fields.requirements || existing.get('noExperienceRequired') !== fields.noExperienceRequired;
+      const previousCriteria = criteriaChanged ? await ref.collection('requirements').get() : null;
+      await db.runTransaction(async tx => {
+        const fresh = await tx.get(ref);
+        if (!fresh.get('updatedAt')?.isEqual(existing.get('updatedAt'))) throw new Error('La oferta cambi�; recarga antes de guardar');
+        previousCriteria?.docs.forEach(row => tx.delete(row.ref));
+        tx.update(ref, { ...fields, ...business, updatedAt: FieldValue.serverTimestamp(), ...(applicationDeadlineMillis ? { applicationDeadline: Timestamp.fromMillis(applicationDeadlineMillis) } : {}) });
+      });
       return serialize(await ref.get());
     },
     async remove(uid, id) {

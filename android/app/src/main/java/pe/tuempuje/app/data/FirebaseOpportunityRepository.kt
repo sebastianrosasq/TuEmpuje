@@ -34,7 +34,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
 
     private fun OpportunityDraft.request() = OpportunityRequest(
         title.trim(), description.trim(), location.trim(), pay.trim(), duration.trim(), requirements.trim(),
-        vacancies, category.trim(), noExperienceRequired, workMode, includeBusiness, applicationDeadlineMillis, contractType, jornada, minimumEducation, experienceMonths,
+        vacancies, category.trim(), noExperienceRequired, workMode, includeBusiness, applicationDeadlineMillis, contractType, jornada, minimumEducation, experienceMonths, structuredRequirements,
     )
 
     private fun DocumentSnapshot.toOpportunity(uid: String): Opportunity? {
@@ -177,7 +177,9 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         } else emptyMap()
         val approvedPublisher = firestore.collection("publisherTrust").document(command.ownerId).get(Source.SERVER).await().getBoolean("approved") == true
         val draft = command.draft
-        firestore.collection("opportunities").document().set(mapOf(
+        val ref = firestore.collection("opportunities").document()
+        val batch = firestore.batch()
+        batch.set(ref, mapOf(
             "ownerId" to command.ownerId, "ownerName" to name, "title" to draft.title.trim(),
             "description" to draft.description.trim(), "location" to draft.location.trim(), "pay" to draft.pay.trim(),
             "duration" to draft.duration.trim(), "requirements" to draft.requirements.trim(), "category" to draft.category.trim(),
@@ -185,7 +187,12 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             "noExperienceRequired" to draft.noExperienceRequired, "workMode" to draft.workMode, "vacancies" to draft.vacancies,
             "selectedCount" to 0, "status" to if (approvedPublisher) "published" else "review", "sourceType" to "direct", "sourceLabel" to "TuEmpuje", "applyMode" to "internal",
             "createdAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp(),
-        ) + business + mapOf("applicationDeadline" to Timestamp(Date(draft.applicationDeadlineMillis ?: (System.currentTimeMillis() + 30L * 86_400_000))))).await()
+        ) + business + mapOf("applicationDeadline" to Timestamp(Date(draft.applicationDeadlineMillis ?: (System.currentTimeMillis() + 30L * 86_400_000)))))
+        draft.structuredRequirements.forEach { item ->
+            batch.set(ref.collection("requirements").document(item.id), item.fields() + mapOf("schemaVersion" to 1,
+                "createdAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp()))
+        }
+        batch.commit().await()
     }
 
     override suspend fun apply(command: ApplyToOpportunityCommand) {
@@ -261,13 +268,20 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             require(organization.length in 2..100) { "Completa el perfil de empresa antes de publicar" }
             mapOf("publicBusinessName" to organization, "publicBusinessSector" to profile.getString("businessSector").orEmpty(), "publicBusinessDescription" to profile.getString("businessDescription").orEmpty())
         } else mapOf("publicBusinessName" to FieldValue.delete(), "publicBusinessSector" to FieldValue.delete(), "publicBusinessDescription" to FieldValue.delete())
-        ref.update(mapOf(
+        val criteriaChanged = current.getString("description") != draft.description.trim() || current.getString("requirements") != draft.requirements.trim() || current.getBoolean("noExperienceRequired") != draft.noExperienceRequired
+        val previousCriteria = if (criteriaChanged) ref.collection("requirements").get(Source.SERVER).await().documents else emptyList()
+        firestore.runTransaction { tx ->
+        val fresh = tx.get(ref)
+        require(fresh.getTimestamp("updatedAt") == current.getTimestamp("updatedAt")) { "La oferta cambió; recarga antes de guardar" }
+        previousCriteria.forEach { tx.delete(it.reference) }
+        tx.update(ref, mapOf(
             "title" to draft.title.trim(), "description" to draft.description.trim(), "location" to draft.location.trim(),
             "pay" to draft.pay.trim(), "duration" to draft.duration.trim(), "requirements" to draft.requirements.trim(),
             "vacancies" to draft.vacancies, "category" to draft.category.trim(), "noExperienceRequired" to draft.noExperienceRequired,
             "contractType" to draft.contractType, "jornada" to draft.jornada, "minimumEducation" to draft.minimumEducation, "experienceMonths" to draft.experienceMonths,
             "workMode" to draft.workMode, "updatedAt" to FieldValue.serverTimestamp(),
-        ) + business + if (command.deadlineChanged) mapOf("applicationDeadline" to (draft.applicationDeadlineMillis?.let { Timestamp(Date(it)) } ?: FieldValue.delete())) else emptyMap()).await()
+        ) + business + if (command.deadlineChanged) mapOf("applicationDeadline" to (draft.applicationDeadlineMillis?.let { Timestamp(Date(it)) } ?: FieldValue.delete())) else emptyMap())
+        }.await()
     }
 
     override suspend fun remove(ownerId: String, opportunityId: String) {
