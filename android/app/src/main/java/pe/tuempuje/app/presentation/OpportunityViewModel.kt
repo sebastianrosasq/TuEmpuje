@@ -333,12 +333,12 @@ class OpportunityViewModel(
 
     fun clearError() { error = null }
 
-    fun publish(title: String, description: String, location: String, pay: String, duration: String, requirements: String, vacancies: Int, category: String, noExperienceRequired: Boolean, workMode: String, includeBusiness: Boolean, applicationDeadlineMillis: Long?, contractType: String = "", jornada: String = "", minimumEducation: String = "", experienceMonths: Int? = null, structuredRequirements: List<pe.tuempuje.app.domain.model.Requirement> = emptyList(), screeningQuestions: List<pe.tuempuje.app.domain.model.ScreeningQuestion> = emptyList(), cvRequired: Boolean = false, onSuccess: () -> Unit) {
+    fun publish(title: String, description: String, location: String, pay: String, duration: String, requirements: String, vacancies: Int, category: String, noExperienceRequired: Boolean, workMode: String, includeBusiness: Boolean, applicationDeadlineMillis: Long?, contractType: String = "", jornada: String = "", minimumEducation: String = "", experienceMonths: Int? = null, structuredRequirements: List<pe.tuempuje.app.domain.model.Requirement> = emptyList(), screeningQuestions: List<pe.tuempuje.app.domain.model.ScreeningQuestion> = emptyList(), cvRequired: Boolean = false, urgent: Boolean = false, onSuccess: () -> Unit) {
         if (profileAccountType !in listOf("person", "company")) { error = "Selecciona el tipo de cuenta antes de publicar"; return }
         val uid = userId ?: run { error = "Inicia sesión para publicar"; return }
         val useCase = publishOpportunity ?: return
         operation("No se confirmó la publicación, revisa tu actividad antes de intentarlo otra vez") {
-            useCase(PublishOpportunityCommand(uid, OpportunityDraft(title, description, location, pay, duration, requirements, vacancies, category, noExperienceRequired, workMode, includeBusiness, applicationDeadlineMillis ?: (System.currentTimeMillis() + 30L * 86_400_000), contractType, jornada, minimumEducation, if (noExperienceRequired) 0 else experienceMonths, structuredRequirements, screeningQuestions, cvRequired)))
+            useCase(PublishOpportunityCommand(uid, OpportunityDraft(title, description, location, pay, duration, requirements, vacancies, category, noExperienceRequired, workMode, includeBusiness, applicationDeadlineMillis ?: (System.currentTimeMillis() + 30L * 86_400_000), contractType, jornada, minimumEducation, if (noExperienceRequired) 0 else experienceMonths, structuredRequirements, screeningQuestions, cvRequired, urgent)))
             onSuccess()
         }
     }
@@ -457,14 +457,14 @@ class OpportunityViewModel(
     }
 
     fun editOpportunity(id: String, title: String, description: String, location: String, pay: String, duration: String,
-        requirements: String, vacancies: Int, category: String, noExperienceRequired: Boolean?, workMode: String?, includeBusiness: Boolean, applicationDeadlineMillis: Long?, deadlineChanged: Boolean, contractType: String = "", jornada: String = "", minimumEducation: String = "", experienceMonths: Int? = null, onSuccess: () -> Unit) {
+        requirements: String, vacancies: Int, category: String, noExperienceRequired: Boolean?, workMode: String?, includeBusiness: Boolean, applicationDeadlineMillis: Long?, deadlineChanged: Boolean, contractType: String = "", jornada: String = "", minimumEducation: String = "", experienceMonths: Int? = null, urgent: Boolean = false, onSuccess: () -> Unit) {
         val uid = userId ?: return
         val useCase = editOpportunityUseCase ?: return
         if (find(id)?.own != true) return
         operation("No se confirmó el cambio, revisa la publicación antes de reintentar") {
             useCase(EditOpportunityCommand(uid, id, OpportunityDraft(
                 title, description, location, pay, duration, requirements, vacancies, category,
-                noExperienceRequired ?: false, workMode ?: "Presencial", includeBusiness, applicationDeadlineMillis, contractType, jornada, minimumEducation, if (noExperienceRequired == true) 0 else experienceMonths,
+                noExperienceRequired ?: false, workMode ?: "Presencial", includeBusiness, applicationDeadlineMillis, contractType, jornada, minimumEducation, if (noExperienceRequired == true) 0 else experienceMonths, urgent = urgent,
             ), deadlineChanged))
             onSuccess()
         }

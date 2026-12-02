@@ -444,13 +444,14 @@ service cloud.firestore {
           'ownerId', 'title', 'description', 'location', 'pay', 'duration',
           'vacancies', 'status', 'createdAt', 'ownerName', 'category', 'requirements', 'selectedCount', 'noExperienceRequired', 'workMode', 'contractType', 'jornada', 'minimumEducation', 'experienceMonths',
           'publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription', 'applicationDeadline',
-          'sourceType', 'sourceLabel', 'applyMode', 'updatedAt', 'screeningQuestions', 'cvRequired'
+          'sourceType', 'sourceLabel', 'applyMode', 'updatedAt', 'screeningQuestions', 'cvRequired', 'urgent'
         ])
         && data.ownerId == request.auth.uid
         && data.ownerName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
         && textWithin(data.ownerName, 2, 80)
         && meaningfulText(data.category, 2, 40)
         && meaningfulText(data.requirements, 2, 1500)
+        && data.get('urgent', false) is bool
         && data.get('cvRequired', false) is bool
         && validScreeningQuestions(data.get('screeningQuestions', []))
         && validEmploymentConditions(data)
@@ -499,8 +500,9 @@ service cloud.firestore {
       allow update: if signedIn() && active(request.auth.uid)
         && resource.data.ownerId == request.auth.uid && resource.data.status in ['published', 'review']
         && resource.data.selectedCount == 0
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'location', 'pay', 'duration', 'requirements', 'category', 'vacancies', 'updatedAt', 'noExperienceRequired', 'workMode', 'contractType', 'jornada', 'minimumEducation', 'experienceMonths', 'publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription', 'applicationDeadline'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'location', 'pay', 'duration', 'requirements', 'category', 'vacancies', 'updatedAt', 'noExperienceRequired', 'workMode', 'contractType', 'jornada', 'minimumEducation', 'experienceMonths', 'publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription', 'applicationDeadline', 'urgent'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['applicationDeadline']) || !('applicationDeadline' in request.resource.data) || (request.resource.data.applicationDeadline is timestamp && request.resource.data.applicationDeadline > request.time))
+        && request.resource.data.get('urgent', false) is bool
         && validEmploymentConditions(request.resource.data)
         && (!('noExperienceRequired' in request.resource.data) || request.resource.data.noExperienceRequired is bool)
         && (!('workMode' in request.resource.data) || request.resource.data.workMode in ['Presencial', 'Híbrido', 'Remoto'])

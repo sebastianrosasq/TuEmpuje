@@ -981,3 +981,9 @@ test('company following is private and cannot be written by another account', as
   await assertFails(setDoc(doc(user('tercero'),'users/trabajador/following/otra'),{companyId:'otra',name:'Otra',createdAt:serverTimestamp()}));
   await assertSucceeds(deleteDoc(ref));
 });
+
+test('urgent flag must be boolean and can only be changed by the publisher', async () => {
+  await env.withSecurityRulesDisabled(async context => { await setDoc(doc(context.firestore(),'opportunities/urgente'),{...opportunity('cliente'),createdAt:Timestamp.now(),updatedAt:Timestamp.now()}); });
+  await assertFails(updateDoc(doc(user('trabajador'),'opportunities/urgente'),{urgent:true,updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(doc(user('cliente'),'opportunities/urgente'),{urgent:'yes',updatedAt:serverTimestamp()}));
+});

@@ -6,7 +6,7 @@ function text(value, min, max) {
 
 function cleanOpportunity(input) {
   const value = {
-    screeningQuestions: input?.screeningQuestions ?? [], cvRequired: input?.cvRequired === true,
+    screeningQuestions: input?.screeningQuestions ?? [], cvRequired: input?.cvRequired === true, urgent: input?.urgent === true,
     contractType: input?.contractType || '', jornada: input?.jornada || '', minimumEducation: input?.minimumEducation || '',
     experienceMonths: input?.experienceMonths == null ? null : Number(input.experienceMonths),
     title: input?.title?.trim(), description: input?.description?.trim(), location: input?.location?.trim(),

@@ -20,7 +20,7 @@ data class OpportunityRequest(
     val applicationDeadlineMillis: Long? = null,
     val contractType: String = "", val jornada: String = "", val minimumEducation: String = "", val experienceMonths: Int? = null,
     val structuredRequirements: List<pe.tuempuje.app.domain.model.Requirement> = emptyList(),
-    val screeningQuestions: List<pe.tuempuje.app.domain.model.ScreeningQuestion> = emptyList(), val cvRequired: Boolean = false,
+    val screeningQuestions: List<pe.tuempuje.app.domain.model.ScreeningQuestion> = emptyList(), val cvRequired: Boolean = false, val urgent: Boolean = false,
 )
 
 data class RemoteOpportunity(
@@ -29,7 +29,7 @@ data class RemoteOpportunity(
     val vacancies: Int = 0, val selectedCount: Int = 0, val status: String = "published", val noExperienceRequired: Boolean? = null, val workMode: String? = null,
     val publicBusinessName: String = "", val publicBusinessSector: String = "", val publicBusinessDescription: String = "",
     val createdAt: String? = null, val updatedAt: String? = null, val applicationDeadline: String? = null,
-    val screeningQuestions: List<pe.tuempuje.app.domain.model.ScreeningQuestion> = emptyList(), val cvRequired: Boolean = false,
+    val screeningQuestions: List<pe.tuempuje.app.domain.model.ScreeningQuestion> = emptyList(), val cvRequired: Boolean = false, val urgent: Boolean = false,
     val sourceType: String = "partner", val sourceLabel: String = "", val sourceUrl: String = "", val sourceId: String = "",
     val sourceFetchedAt: String? = null, val sourceValidThrough: String? = null, val applyMode: String = "external",
     val contractType: String = "", val jornada: String = "", val minimumEducation: String = "", val experienceMonths: Int? = null,

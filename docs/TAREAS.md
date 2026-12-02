@@ -454,3 +454,8 @@ El usuario descartó HTML, mercado, diferencial y resultados. Se entregó un nue
 - Ofertas ocultas en Room v6, con migración aditiva y opción de restaurarlas en Explorar. No altera postulaciones, mensajes ni la oferta original. Se limpian con los datos locales de la cuenta.
 - Similares por categoría, priorizando distrito declarado cuando se reconoce. Botón guarda una búsqueda reutilizando los avisos de primer plano, sin prometer alertas inmediatas. Sin GPS ni distancias inventadas.
 - Limpieza de cuenta extendida a seguimientos recibidos e índice preparado. Casos de reglas añadidos, batería omitida por instrucción del usuario. `compileDemoKotlin` correcto (59 s). Migración física y flujo entre dos cuentas no comprobados todavía.
+
+## Paso 10.3 — Etiquetas con significado
+
+- Rama `codex/10.3`. Nuevo durante las primeras 48 horas (sin aceptar fechas futuras). Urgente solo si quien publica lo marca; visible como declaración, sin elevar el orden de resultados. Campo en creación, revisión, edición, lectura directa/REST y guardados Room; una duplicación exige volver a declarar la urgencia.
+- Reglas validan booleano y permisos; casos agregados. Contrato del backend REST preparado actualizado, sin desplegar Functions ni activar Blaze. `node --check` correcto y `compileDemoKotlin` BUILD SUCCESSFUL (1 min 12 s). Baterías no ejecutadas y verificación visual pendiente.

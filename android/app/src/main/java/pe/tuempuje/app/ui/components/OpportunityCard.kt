@@ -96,6 +96,12 @@ internal fun OpportunityCard(opportunity: Opportunity, modifier: Modifier = Modi
                 }
                 InterfaceStyle.IMPULSO -> Unit
             }
+            if (state == OpportunityState.PUBLISHED && (opportunity.urgent || (opportunity.createdAtSeconds > 0 && nowSeconds - opportunity.createdAtSeconds in 0 until 172800))) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (opportunity.createdAtSeconds > 0 && nowSeconds - opportunity.createdAtSeconds in 0 until 172800) AppMetricPill("Nuevo")
+                    if (opportunity.urgent) AppMetricPill("Urgente · quien publica")
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PublisherMark(opportunity)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -27,6 +27,7 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
         Column(Modifier.padding(24.dp)) { AppNotice("Esta publicación ya no está disponible"); TextButton(onClick = onBack) { Text("Volver") } }
         return
     }
+    var urgent by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.urgent) }
     var contractType by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.contractType) }
     var jornada by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.jornada) }
     var minimumEducation by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.minimumEducation) }
@@ -57,7 +58,7 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
     val compensation = compensationForEdit(opportunity.pay, amount, unit, initialPay != null, initialUnit)
     val valid = title.trim().length in 3..120 && description.trim().length in 10..3000 && location.trim().length in 2..120 &&
         requirements.trim().length in 2..1500 && schedule.trim().length in 2..120 && vacancies.toIntOrNull() in 1..99 && compensation != null && (!includeBusiness || model.profileOrganization.trim().length >= 2) && (deadline == initialDeadline || deadline == null || deadline!! >= todayMillis)
-    val changed = contractType != opportunity.contractType || jornada != opportunity.jornada || minimumEducation != opportunity.minimumEducation || experienceMonths != opportunity.experienceMonths || title != opportunity.title || description != opportunity.description || location != opportunity.location ||
+    val changed = urgent != opportunity.urgent || contractType != opportunity.contractType || jornada != opportunity.jornada || minimumEducation != opportunity.minimumEducation || experienceMonths != opportunity.experienceMonths || title != opportunity.title || description != opportunity.description || location != opportunity.location ||
         schedule != opportunity.duration || requirements != opportunity.requirements || vacancies != opportunity.vacancies.toString() ||
         category != opportunity.category || amount != initialAmount || unit != initialUnit || noExperience != opportunity.noExperienceRequired || workMode != opportunity.workMode || includeBusiness != opportunity.publicBusinessName.isNotBlank() || deadline != initialDeadline
     val leave = { if (!model.busy) { if (changed) discard = true else onBack() } }
@@ -71,7 +72,7 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
             model.error?.let { AppNotice(it, isError = true) }
         } },
         confirmButton = { TextButton(enabled = !model.busy, onClick = {
-            model.editOpportunity(opportunity.id, title, description, location, compensation.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience, workMode, includeBusiness, deadline?.let(::deadlineEndMillis), deadline != initialDeadline, contractType, jornada, minimumEducation, experienceMonths) { confirm = false; onBack() }
+            model.editOpportunity(opportunity.id, title, description, location, compensation.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience, workMode, includeBusiness, deadline?.let(::deadlineEndMillis), deadline != initialDeadline, contractType, jornada, minimumEducation, experienceMonths, urgent) { confirm = false; onBack() }
         }) { Text("Guardar") } }, dismissButton = { TextButton(enabled = !model.busy, onClick = { confirm = false }) { Text("Revisar") } })
     if (showDeadlinePicker) {
         val selectable = remember(todayMillis) { object : SelectableDates { override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= todayMillis } }
@@ -133,6 +134,7 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
             }
         }
         OutlinedTextField(vacancies, { vacancies = it.filter(Char::isDigit).take(2) }, label = { Text("Vacantes") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+        Row { Checkbox(checked = urgent, onCheckedChange = { urgent = it }); Text("Oportunidad urgente") }
         AppPrimaryButton("Revisar cambios", enabled = !model.busy && opportunity.selectedCount == 0, onClick = { attempted = true; if (valid) confirm = true })
         if (opportunity.selectedCount > 0) AppNotice("La publicación tiene personas seleccionadas y no puede editarse")
     }
