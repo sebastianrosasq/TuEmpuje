@@ -161,14 +161,9 @@ fun SettingsScreen(preferences: AppPreferences, onTerms: () -> Unit = {}, onBack
                     PreferenceSwitch("Postulaciones", "Cambios y nuevas postulaciones", preferences.notifyStatuses, preferences::updateNotifyStatuses)
                     PreferenceSwitch("Búsquedas guardadas", "Nuevas oportunidades que coincidan con tus filtros guardados", preferences.notifySavedSearches, preferences::updateNotifySavedSearches)
                     Text("Frecuencia de revisión", style = MaterialTheme.typography.titleSmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(30 to "Cada 30 min", 60 to "Cada hora").forEach { (minutes, label) ->
-                            FilterChip(selected = preferences.notificationMinutes == minutes, onClick = { preferences.updateNotificationMinutes(minutes) }, label = { Text(label) })
-                        }
-                    }
                     if (!preferences.notifyMessages && !preferences.notifyStatuses && !preferences.notifySavedSearches) Text("Elige al menos un tipo de aviso", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text("Las revisiones requieren conexión y pueden demorarse por el ahorro de batería. La primera revisión establece una referencia", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Mensajes y postulaciones usan avisos del servidor y pueden demorarse por conexión o ahorro de batería. Las búsquedas guardadas se comprueban al actualizar Explorar; no consultamos colecciones completas en segundo plano.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (permissionDenied || (preferences.backgroundNotifications && !androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled())) {
                     Text("Activa las notificaciones en los ajustes del teléfono para recibir avisos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) } }) { Text("Abrir ajustes de notificaciones") }

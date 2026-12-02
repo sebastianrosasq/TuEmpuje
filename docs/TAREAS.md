@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 9.3 — Sin consultas periódicas N+1
+
+Implementado en `codex/9.3`: NotificationScheduler cancela el trabajo periódico anterior y conserva un worker compatible que finaliza sin consultar la red. Se retiraron lecturas de todas las postulaciones/ofertas/mensajes y frecuencia engañosa de 30/60 minutos en Ajustes. WorkManager permanece para eventos pendientes, registro de token, avisos recibidos y recordatorios locales, cada uno con finalidad acotada.
+
+Búsquedas guardadas reutilizan el feed que Explorar ya observó; comparan IDs localmente y avisan solo de nuevas coincidencias tras la primera referencia. No agregan consultas ni prometen búsqueda remota con la app cerrada. Ajustes explica esa diferencia.
+
+Compilación demo correcta, diff sin errores de espacios e inspección estática confirma que el antiguo worker ya no usa collectionGroup/Source.SERVER. Sin baterías ni mediciones de consumo/dispositivo. Registro de reglas y comprobación real push siguen pendientes. Siguiente: 9.4, eliminación automática reanudable.
+
 ## Paso 9.2 — Eventos verificados y notificaciones FCM
 
 Integrado en `codex/9.2`: token privado por dispositivo, preferencias por tipo, servicio FirebaseMessaging y avisos de datos sin contenido personal. El cliente comprueba destinatario/cuenta y deduplica; cola WorkManager persistente reintenta sin invalidar la acción principal. Envíos de mensajes/postulaciones/estados/entrevistas programan eventos; servidor consulta los registros reales, permisos/bloqueos y marcas de tiempo antes de enviar FCM. IDs deterministas, leases, cuota y registro de historial preparan 9.6. La primera respuesta empresarial se deriva de un mensaje confirmado, no del reloj del cliente.

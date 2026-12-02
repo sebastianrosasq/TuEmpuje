@@ -104,6 +104,12 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
         }
     }
 
+    val searchAlertFeed = model.opportunities.toList()
+    val searchAlertQueries = preferences?.savedSearches.orEmpty().toList()
+    LaunchedEffect(model.userId, model.isGuest, model.feedFromCache, model.loading, preferences?.savedLoading, searchAlertFeed, searchAlertQueries, preferences?.notifySavedSearches, preferences?.backgroundNotifications) {
+        if (!model.isGuest && !model.loading && !model.feedFromCache && preferences?.savedLoading == false)
+            pe.tuempuje.app.notifications.SavedSearchAlerts.observe(appContext, model.userId, preferences.backgroundNotifications && preferences.notifySavedSearches, searchAlertQueries, searchAlertFeed)
+    }
     val followUpUid = model.userId?.takeUnless { model.isGuest }
     val followUpStatuses = model.applications.toMap()
     val followUpSubmitted = model.applicationSubmittedAt.toMap()
