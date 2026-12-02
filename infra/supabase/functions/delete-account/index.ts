@@ -98,10 +98,10 @@ Deno.serve(endpoint(async (session, body) => {
       while (true) { const followers = await queryDocuments("following", "companyId", session.uid, 25, true); if (!followers.length) break; for (const row of followers) await deleteTree(row.path, deadline); }
       while (true) { const reviews = await queryDocuments("reviews", "authorId", session.uid, 25, true); if (!reviews.length) break; for (const review of reviews) await deleteTree(review.path, deadline); }
       await deleteTree(`companies/${session.uid}`, deadline);
-      for (const [collection, field] of [["workReferences", "workerId"], ["workReferences", "authorId"], ["reports", "reporterId"], ["conversationReports", "reporterId"], ["conversationReports", "applicantId"], ["assistantRequests", "ownerId"], ["notificationEvents", "senderId"], ["notificationEvents", "recipientId"], ["serverQuotas", "ownerId"]]) {
+      for (const [collection, field] of [["workReferences", "workerId"], ["workReferences", "authorId"], ["reports", "reporterId"], ["conversationReports", "reporterId"], ["conversationReports", "applicantId"], ["assistantRequests", "ownerId"], ["notificationEvents", "senderId"], ["notificationEvents", "recipientId"], ["serverQuotas", "ownerId"], ["moderationActions", "ownerId"], ["moderationActions", "operatorId"]]) {
         while (true) { const rows = await queryDocuments(collection, field, session.uid); if (!rows.length) break; for (const row of rows) await deleteRelated(row, deadline); }
       }
-      for (const collection of ["companyVerificationRequests", "companyVerifications", "publisherTrust", "deletionRequests"]) await deleteTree(`${collection}/${session.uid}`, deadline);
+      for (const collection of ["companyVerificationRequests", "companyVerifications", "publisherTrust", "deletionRequests", "moderators"]) await deleteTree(`${collection}/${session.uid}`, deadline);
       stage = 4; await commit([patchWrite(markerPath, { stage })]);
     }
     if (stage === 4) { await deleteTree(`users/${session.uid}`, deadline); stage = 5; await commit([patchWrite(markerPath, { stage })]); }

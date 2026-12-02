@@ -62,7 +62,7 @@ internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onA
     var selectedCategory by rememberSaveable { mutableStateOf("Todas") }
     var locationFilter by rememberSaveable { mutableStateOf("") }
     var modeFilter by rememberSaveable { mutableStateOf("") }
-    var onlyFollowing by rememberSaveable { mutableStateOf(false) }
+    var onlyFollowing by rememberSaveable(state.userId) { mutableStateOf(false) }
     var inclusiveOnly by rememberSaveable { mutableStateOf(false) }
     var availableOnly by rememberSaveable { mutableStateOf(false) }
     var noExperienceOnly by rememberSaveable { mutableStateOf(false) }
@@ -261,7 +261,7 @@ internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onA
             // «Tu próximo impulso» se intercala después de las primeras ofertas, sin taparlas.
             if (index == nextStepIndex) nextStepItem(state, opportunities, onAccount, onActivity, onPublish, open)
             item(key = opportunity.id) {
-                OpportunityCard(opportunity, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), availabilityConfirmed = !state.feedFromCache) { open(opportunity.id) }
+                OpportunityCard(opportunity, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), availabilityConfirmed = !state.feedFromCache, nowSeconds = searchTime) { open(opportunity.id) }
             }
         }
         if (opportunities.isNotEmpty() && opportunities.size <= nextStepIndex) nextStepItem(state, opportunities, onAccount, onActivity, onPublish, open)

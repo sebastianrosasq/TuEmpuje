@@ -61,7 +61,9 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
     val preferences = LocalAppPreferences.current
     val following = followingModel(services, model.userId)
     val followingState = following?.state?.collectAsState()?.value
-    var similarSaved by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
+    var similarRequested by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
+    val similarDistrict = opportunity?.let { pe.tuempuje.app.domain.model.opportunityDistrict(it.location).orEmpty() }.orEmpty()
+    val similarSaved = opportunity != null && preferences?.savedSearches.orEmpty().any { it.query.isBlank() && it.category == opportunity.category && it.location == similarDistrict && it.mode == opportunity.workMode.orEmpty() && it.onlyAvailable }
     var quickApplication by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmApplication by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmWithdraw by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
@@ -238,10 +240,10 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
                     followingState?.error?.let { Text(it); TextButton(onClick = following::retry) { Text("Actualizar seguimiento") } }
                 }
                 TextButton(onClick = { preferences?.hideOpportunity(opportunity.id); onBack() }) { Text("Ocultar esta oferta en Explorar") }
-                OutlinedButton(enabled = preferences != null && !similarSaved, onClick = {
+                OutlinedButton(enabled = preferences != null && !similarSaved && (!similarRequested || preferences.savedError != null), onClick = {
                     preferences?.saveSearch("Similares · ${opportunity.category}".take(42), "", opportunity.category, pe.tuempuje.app.domain.model.opportunityDistrict(opportunity.location).orEmpty(), opportunity.workMode.orEmpty(), true, false, 0)
-                    similarSaved = true
-                }) { Text(if (similarSaved) "Búsqueda de similares guardada" else "Avísame de oportunidades similares") }
+                    similarRequested = true
+                }) { Text(if (similarSaved) "Búsqueda de similares guardada" else if (similarRequested && preferences?.savedError == null) "Guardando búsqueda…" else "Avísame de oportunidades similares") }
                 if (similarSaved) Text("Se revisan al abrir Explorar. Activa los avisos de búsquedas en Ajustes; no son alertas instantáneas", style = MaterialTheme.typography.bodySmall)
                 preferences?.savedError?.let { AppNotice(it, isError = true) }
             }

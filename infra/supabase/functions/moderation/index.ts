@@ -62,6 +62,7 @@ Deno.serve(endpoint(async (session, body) => {
   writes.push(updateWrite(`moderationActions/${crypto.randomUUID()}`, {
     type: type === "conversations" ? "conversation" : type === "disputes" ? "reference" : type,
     reportId: id, ...(type === "disputes" ? { referenceId: id } : {}),
+    ...(type === "companies" ? { ownerId: id } : type === "firstoffers" ? { ownerId: row.data.ownerId } : {}),
     ...(row.data.opportunityId ? { opportunityId: row.data.opportunityId } : type === "firstoffers" ? { opportunityId: id } : {}),
     action: resolution, operatorId: session.uid, operator: String(moderator.data.name ?? "Equipo TuEmpuje").slice(0,100), createdAt: now,
   }, { exists: false }));

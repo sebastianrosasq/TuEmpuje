@@ -58,4 +58,4 @@ async function load() {
 }
 refresh.addEventListener('click', load);
 window.moderationLoad = load;
-if (token || window.moderationApi) load(); else message.textContent = 'Abre el enlace de sesión mostrado en la consola';
+if (token) load(); else if (!window.moderationApi) message.textContent = 'Abre el enlace de sesión mostrado en la consola';

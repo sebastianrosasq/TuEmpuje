@@ -45,13 +45,12 @@ import pe.tuempuje.app.ui.candidates.*
 import pe.tuempuje.app.ui.profile.*
 
 @Composable
-internal fun OpportunityCard(opportunity: Opportunity, modifier: Modifier = Modifier, status: String? = null, availabilityConfirmed: Boolean = true, onClick: (() -> Unit)?) {
+internal fun OpportunityCard(opportunity: Opportunity, modifier: Modifier = Modifier, status: String? = null, availabilityConfirmed: Boolean = true, nowSeconds: Long = Instant.now().epochSecond, onClick: (() -> Unit)?) {
     val preferences = LocalAppPreferences.current
     val interfaceStyle = preferences?.interfaceStyle ?: InterfaceStyle.IMPULSO
     val saved = opportunity.id in preferences?.savedIds.orEmpty()
     val colors = MaterialTheme.colorScheme
     val remaining = (opportunity.vacancies - opportunity.selectedCount).coerceAtLeast(0)
-    val nowSeconds = Instant.now().epochSecond
     val state = opportunity.lifecycle(nowSeconds)
     val availability = when {
         state != OpportunityState.PUBLISHED -> state.label
