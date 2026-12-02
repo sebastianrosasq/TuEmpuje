@@ -97,6 +97,8 @@ import pe.tuempuje.app.domain.model.Opportunity
 import pe.tuempuje.app.domain.model.explainOpportunityMatch
 import pe.tuempuje.app.domain.model.applicationStage
 import pe.tuempuje.app.presentation.OpportunityViewModel
+import pe.tuempuje.app.presentation.OpportunityUiState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pe.tuempuje.app.data.OpportunityFilters
 import pe.tuempuje.app.data.searchOpportunities
 import pe.tuempuje.app.data.matches
@@ -435,6 +437,7 @@ private fun DestinationSurface(content: @Composable () -> Unit) {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onAccount: () -> Unit, onPublish: () -> Unit, onActivity: () -> Unit, suggestedQuery: String? = null, onQueryConsumed: () -> Unit = {}, open: (String) -> Unit) {
+    val state by model.uiState.collectAsStateWithLifecycle()
     val preferences = LocalAppPreferences.current
     val reduceMotion = LocalAppPreferences.current?.reduceMotion == true
     val keyboard = LocalSoftwareKeyboardController.current
@@ -456,7 +459,7 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onAc
     LaunchedEffect(suggestedQuery) {
         if (!suggestedQuery.isNullOrBlank()) { clearFilters(); query = suggestedQuery.take(120); onQueryConsumed() }
     }
-    val availableItems = model.opportunities.toList()
+    val availableItems = state.feed.toList()
     val categories = remember(availableItems) { listOf("Todas") + availableItems.map { it.category }.distinct().sorted() }
     val interests = LocalAppPreferences.current?.interests.orEmpty()
     val activeFilters = listOf(selectedCategory != "Todas", locationFilter.isNotBlank(), modeFilter.isNotBlank(), availableOnly, noExperienceOnly, recentDays != 0).count { it }
@@ -464,7 +467,7 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onAc
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); searchTime = Instant.now().epochSecond } }
     val filters = OpportunityFilters(query, selectedCategory, locationFilter, modeFilter, availableOnly, noExperienceOnly, recentDays, prioritizeInterests)
     val opportunities = remember(availableItems, filters, interests, searchTime) { searchOpportunities(availableItems, filters, interests, searchTime) }
-    val canSaveCurrentSearch = model.userId != null && (listOf(query, locationFilter, modeFilter).any { it.isNotBlank() } || selectedCategory != "Todas" || availableOnly || noExperienceOnly || recentDays != 0)
+    val canSaveCurrentSearch = state.userId != null && (listOf(query, locationFilter, modeFilter).any { it.isNotBlank() } || selectedCategory != "Todas" || availableOnly || noExperienceOnly || recentDays != 0)
     if (saveSearchDialog) AlertDialog(
         onDismissRequest = { saveSearchDialog = false },
         title = { Text("Guardar esta búsqueda") },
@@ -478,7 +481,7 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onAc
         }) { Text("Guardar") } },
         dismissButton = { TextButton(onClick = { saveSearchDialog = false }) { Text("Cancelar") } },
     )
-    val heroVisible = preferences?.exploreHeroHidden != true && model.applications.isEmpty() && model.opportunities.none { it.own }
+    val heroVisible = preferences?.exploreHeroHidden != true && state.applications.isEmpty() && state.feed.none { it.own }
     val nextStepIndex = minOf(2, opportunities.size)
     LazyColumn(
         contentPadding = PaddingValues(start = AppSpacing.screen, end = AppSpacing.screen, top = 16.dp, bottom = 26.dp),
@@ -562,7 +565,7 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onAc
                 } }
             }
         }
-        if (model.userId != null && preferences?.savedSearches?.isNotEmpty() == true) item {
+        if (state.userId != null && preferences?.savedSearches?.isNotEmpty() == true) item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(preferences.savedSearches, key = { it.id }) { saved ->
                     var savedMenuExpanded by rememberSaveable(saved.id) { mutableStateOf(false) }
@@ -593,15 +596,15 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onAc
                 }
             }
         }
-        if (model.userId == null) {
+        if (state.userId == null) {
             item { AppEmptyState("Encuentra tu próxima oportunidad", "Inicia sesión para consultar publicaciones y participar", "Ir a mi cuenta", EmptyIllustration.Intro, showMascot = false, onAction = onAccount) }
         }
-        (model.feedError ?: model.error)?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = model::retry) { Text("Reintentar") } } }
+        (state.feedError ?: state.error)?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = model::retry) { Text("Reintentar") } } }
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Oportunidades", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    if (model.userId != null && !model.loading) Text(
+                    if (state.userId != null && !state.loading) Text(
                         "${opportunities.size} ${if (opportunities.size == 1) "resultado" else "resultados"}" + if (interests.isNotEmpty() && prioritizeInterests) " · primero tus intereses" else "",
                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -609,57 +612,57 @@ private fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onAc
                 if (canSaveCurrentSearch) TextButton(onClick = { savedSearchName = query.ifBlank { selectedCategory.takeIf { it != "Todas" } ?: "Mi búsqueda" }; saveSearchDialog = true }) { Text("Guardar búsqueda") }
             }
         }
-        if (model.loading && opportunities.isEmpty()) item { OpportunityLoadingState() }
-        if (model.userId != null && !model.loading && model.feedError == null && opportunities.isEmpty()) {
+        if (state.loading && opportunities.isEmpty()) item { OpportunityLoadingState() }
+        if (state.userId != null && !state.loading && state.feedError == null && opportunities.isEmpty()) {
             item {
-                if (model.opportunities.isEmpty()) AppEmptyState("Aún no hay oportunidades", "Cuando alguien publique una oportunidad aparecerá aquí", illustration = EmptyIllustration.Intro)
+                if (state.feed.isEmpty()) AppEmptyState("Aún no hay oportunidades", "Cuando alguien publique una oportunidad aparecerá aquí", illustration = EmptyIllustration.Intro)
                 else AppEmptyState("No encontramos coincidencias", "Prueba con otra palabra o cambia los filtros", "Limpiar filtros", EmptyIllustration.Search) { clearFilters() }
             }
         }
         opportunities.forEachIndexed { index, opportunity ->
             // «Tu próximo impulso» se intercala después de las primeras ofertas, sin taparlas.
-            if (index == nextStepIndex) nextStepItem(model, opportunities, onAccount, onActivity, onPublish, open)
+            if (index == nextStepIndex) nextStepItem(state, opportunities, onAccount, onActivity, onPublish, open)
             item(key = opportunity.id) {
-                OpportunityCard(opportunity, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), availabilityConfirmed = !model.feedFromCache) { open(opportunity.id) }
+                OpportunityCard(opportunity, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), availabilityConfirmed = !state.feedFromCache) { open(opportunity.id) }
             }
         }
-        if (opportunities.isNotEmpty() && opportunities.size <= nextStepIndex) nextStepItem(model, opportunities, onAccount, onActivity, onPublish, open)
-        if (model.userId != null && model.profileAccountType != "company") item {
+        if (opportunities.isNotEmpty() && opportunities.size <= nextStepIndex) nextStepItem(state, opportunities, onAccount, onActivity, onPublish, open)
+        if (state.userId != null && state.profileAccountType != "company") item {
             TextButton(onClick = onPublish, modifier = Modifier.fillMaxWidth()) { Text("¿Necesitas apoyo con algo? Publica una oportunidad") }
         }
     }
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.nextStepItem(
-    model: OpportunityViewModel, opportunities: List<Opportunity>, onAccount: () -> Unit, onActivity: () -> Unit, onPublish: () -> Unit, open: (String) -> Unit,
+    state: OpportunityUiState, opportunities: List<Opportunity>, onAccount: () -> Unit, onActivity: () -> Unit, onPublish: () -> Unit, open: (String) -> Unit,
 ) {
-    if (model.userId == null || model.loading) return
+    if (state.userId == null || state.loading) return
     item(key = "proximo-impulso") {
-        if (model.profileAccountType == "company") EmployerCommandCenter(model.opportunities.filter { it.own }, onPublish)
-        else WorkerNextStep(model, opportunities.firstOrNull { it.id !in model.applications && !it.own }, onAccount, onActivity, open)
+        if (state.profileAccountType == "company") EmployerCommandCenter(state.feed.filter { it.own }, onPublish)
+        else WorkerNextStep(state, opportunities.firstOrNull { it.id !in state.applications && !it.own }, onAccount, onActivity, open)
     }
 }
 
 @Composable
-private fun WorkerNextStep(model: OpportunityViewModel, candidate: Opportunity?, onAccount: () -> Unit, onActivity: () -> Unit, open: (String) -> Unit) {
-    val active = model.applications.entries.firstOrNull { (_, status) -> status in setOf("pending", "reviewing", "selected") }
+private fun WorkerNextStep(state: OpportunityUiState, candidate: Opportunity?, onAccount: () -> Unit, onActivity: () -> Unit, open: (String) -> Unit) {
+    val active = state.applications.entries.firstOrNull { (_, status) -> status in setOf("pending", "reviewing", "selected") }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("TU PRÓXIMO IMPULSO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             when {
-                !model.profileReady -> {
+                !state.profileReady -> {
                     Text("Completa tu perfil antes de postular", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text("Tus habilidades y disponibilidad permiten que las oportunidades se expliquen mejor para ti.", style = MaterialTheme.typography.bodySmall)
                     FilledTonalButton(onClick = onAccount, modifier = Modifier.fillMaxWidth()) { Text("Completar perfil") }
                 }
                 active != null -> {
-                    val job = model.find(active.key)
+                    val job = state.feed.firstOrNull { it.id == active.key }
                     Text("${applicationStage(active.value).label}: ${job?.title ?: "tu oportunidad"}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text("Revisa actividad y mensajes para responder a tiempo.", style = MaterialTheme.typography.bodySmall)
                     FilledTonalButton(onClick = onActivity, modifier = Modifier.fillMaxWidth()) { Text("Ver seguimiento") }
                 }
                 candidate != null -> {
-                    val match = explainOpportunityMatch(candidate, model.profileInterests, model.applicationProfile)
+                    val match = explainOpportunityMatch(candidate, state.profileInterests, state.applicationProfile)
                     Text(candidate.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(if (match.reasons.isNotEmpty()) match.reasons.first() else "Revisa sus condiciones y decide si quieres postular.", style = MaterialTheme.typography.bodySmall)
                     FilledTonalButton(onClick = { open(candidate.id) }, modifier = Modifier.fillMaxWidth()) { Text("Ver oportunidad") }
@@ -1882,21 +1885,22 @@ private fun DraftField(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ActivityScreen(model: OpportunityViewModel, activityRevision: Int, openDestination: (String) -> Unit, open: (String) -> Unit) {
+    val state by model.uiState.collectAsStateWithLifecycle()
     val reduceMotion = LocalAppPreferences.current?.reduceMotion == true
     val preferences = LocalAppPreferences.current
-    val myPosts = model.opportunities.filter { it.own }
-    val myApplications = model.opportunities.filter { it.id in model.applications }
-    val myExperiences = myApplications.filter { model.applications[it.id] == "completed" && model.confirmedWork[it.id] == true }
-    val isCompany = model.profileAccountType == "company"
+    val myPosts = state.feed.filter { it.own }
+    val myApplications = state.feed.filter { it.id in state.applications }
+    val myExperiences = myApplications.filter { state.applications[it.id] == "completed" && state.confirmedWork[it.id] == true }
+    val isCompany = state.profileAccountType == "company"
     // Solo se muestran las secciones que aplican a la cuenta: una persona sin publicaciones no ve «Publicaciones (0)».
     val showPosts = isCompany || myPosts.isNotEmpty()
     val showApplications = !isCompany || myApplications.isNotEmpty()
     var section by rememberSaveable(activityRevision) { mutableStateOf(if (showApplications && !isCompany) "Postulaciones" else "Publicaciones") }
     LazyColumn(contentPadding = PaddingValues(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { ScreenTitle("Tu actividad", "Qué pasó y cuál es tu siguiente paso", EmpuMood.IDLE, if (isCompany) EmpuAccessory.BUSINESS else EmpuAccessory.WORK) }
-        if (model.userId == null) item { AppEmptyState("Inicia sesión para ver tu actividad", "Tus publicaciones y postulaciones aparecerán aquí", "Ir a mi cuenta") { openDestination("perfil") } }
-        if (model.loading || model.applicationsLoading) item { AppLoadingState("Cargando actividad") }
-        (model.error ?: model.feedError ?: model.applicationsError ?: model.ownError)?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = model::retry) { Text("Reintentar") } } }
+        if (state.userId == null) item { AppEmptyState("Inicia sesión para ver tu actividad", "Tus publicaciones y postulaciones aparecerán aquí", "Ir a mi cuenta") { openDestination("perfil") } }
+        if (state.loading || state.applicationsLoading) item { AppLoadingState("Cargando actividad") }
+        (state.error ?: state.feedError ?: state.applicationsError ?: state.ownError)?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = model::retry) { Text("Reintentar") } } }
         item {
             // FlowRow en vez de una fila desplazable: ninguna sección queda cortada a la mitad.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1905,14 +1909,14 @@ private fun ActivityScreen(model: OpportunityViewModel, activityRevision: Int, o
                 if (!isCompany || myExperiences.isNotEmpty()) FilterChip(selected = section == "Experiencias", onClick = { section = "Experiencias" }, label = { Text("Experiencias (${myExperiences.size})") })
             }
         }
-        if (model.userId != null) item {
+        if (state.userId != null) item {
             Text(when (section) { "Publicaciones" -> "Oportunidades que publicaste"; "Experiencias" -> "Trabajos confirmados por ambas partes"; else -> "Oportunidades a las que postulaste" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         }
-        if (model.userId == null || (section == "Publicaciones" && model.ownError != null && myPosts.isEmpty()) || (section != "Publicaciones" && (model.applicationsLoading || model.applicationsError != null) && myApplications.isEmpty())) {
+        if (state.userId == null || (section == "Publicaciones" && state.ownError != null && myPosts.isEmpty()) || (section != "Publicaciones" && (state.applicationsLoading || state.applicationsError != null) && myApplications.isEmpty())) {
             Unit
         } else if (section == "Experiencias") {
             if (myExperiences.isEmpty()) item { AppEmptyState("Aún no hay experiencias confirmadas", "Cuando ambas partes confirmen un trabajo aparecerá aquí") }
-            items(myExperiences, key = { "experience-${it.id}" }) { item -> OpportunityCard(item, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), status = "Experiencia confirmada", availabilityConfirmed = !model.feedFromCache) { open(item.id) } }
+            items(myExperiences, key = { "experience-${it.id}" }) { item -> OpportunityCard(item, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), status = "Experiencia confirmada", availabilityConfirmed = !state.feedFromCache) { open(item.id) } }
         } else if (myPosts.isEmpty() && myApplications.isEmpty()) {
             item {
                 AnimatedContent(
@@ -1929,14 +1933,14 @@ private fun ActivityScreen(model: OpportunityViewModel, activityRevision: Int, o
             }
         } else if (section == "Publicaciones") {
             if (myPosts.isEmpty()) item { AppEmptyState("Aún no tienes publicaciones", "Crea una oportunidad para encontrar apoyo", "Crear publicación", EmptyIllustration.Posts) { openDestination("publicar") } }
-            items(myPosts, key = { "post-${it.id}" }) { item -> OpportunityCard(item, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), status = item.lifecycle(Instant.now().epochSecond).label, availabilityConfirmed = !model.feedFromCache) { open(item.id) } }
+            items(myPosts, key = { "post-${it.id}" }) { item -> OpportunityCard(item, modifier = if (reduceMotion) Modifier else Modifier.animateItem(), status = item.lifecycle(Instant.now().epochSecond).label, availabilityConfirmed = !state.feedFromCache) { open(item.id) } }
         } else {
             if (myApplications.isEmpty()) item { AppEmptyState("Aún no tienes postulaciones", "Explora las oportunidades y encuentra una para ti", "Explorar oportunidades", EmptyIllustration.Applications) { openDestination("explorar") } }
             items(myApplications, key = { "application-${it.id}" }) { item ->
-                val stage = applicationStage(model.applications[item.id].orEmpty())
+                val stage = applicationStage(state.applications[item.id].orEmpty())
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = if (reduceMotion) Modifier else Modifier.animateItem()) {
-                    ApplicationJourney(stage, model.applicationSubmittedAt[item.id] ?: 0L, model.applicationHasCv[item.id] == true)
-                    OpportunityCard(item, status = stage.label, availabilityConfirmed = !model.feedFromCache) { open(item.id) }
+                    ApplicationJourney(stage, state.applicationSubmittedAt[item.id] ?: 0L, state.applicationHasCv[item.id] == true)
+                    OpportunityCard(item, status = stage.label, availabilityConfirmed = !state.feedFromCache) { open(item.id) }
                     if (preferences != null) ApplicationPrivateNote(item.id, preferences.applicationNote(item.id), preferences::saveApplicationNote)
                 }
             }

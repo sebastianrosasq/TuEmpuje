@@ -1,5 +1,14 @@
 # Estado de tareas
 
+## Paso 2.3 — Estado único de oportunidades
+
+Implementado en `codex/2.3`: `OpportunityUiState` reúne feed, identidad/perfil, carga, errores, postulaciones, CV compartido, confirmaciones y candidatos/referencias. `snapshotFlow` proyecta los estados existentes y publica un StateFlow de solo lectura, sin reescribir las operaciones del repositorio. La observación es única y ávida durante la vida del ViewModel para actualizar también el cierre de sesión; no hay bucles ni emisiones por frame.
+
+- Explorar y Actividad observan cada una `uiState.collectAsStateWithLifecycle()`. Los ayudantes del próximo impulso reciben el mismo estado, sin leer mapas mutables independientes. Los eventos y comandos conservan sus métodos existentes.
+- Se añadió lifecycle-runtime-compose 2.9.0, alineado con la dependencia lifecycle-viewmodel-compose existente. Referencias técnicas: https://developer.android.com/develop/ui/compose/state y https://developer.android.com/develop/ui/compose/side-effects#snapshotFlow.
+- Cuatro pruebas del flujo con repositorio/sesión falsos: carga/datos/cache, colecciones anteriores sin mutaciones retroactivas, perfil y postulaciones con limpieza al cerrar sesión, recuperación de error y ausencia de sesión.
+- `testDebugUnitTest` y `compileDemoKotlin` en verde con JDK 21. Sin cambios de reglas. Sigue siendo una migración gradual: otros consumidores heredados conservan acceso a los campos actuales hasta su paso correspondiente. Prueba física pendiente de dispositivo.
+
 ## Paso 2.2 — InboxViewModel y JournalViewModel
 
 Implementado en `codex/2.2`. Bandeja y Bitácora ya no crean repositorios ni gestionan escuchas y operaciones Firestore desde Composables. Sus fábricas inyectan gateways y adaptadores de lectura/locales; las pantallas observan StateFlow y envían eventos, conservando la disposición y los textos.

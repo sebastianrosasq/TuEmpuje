@@ -55,7 +55,7 @@ Sustentación final: **jueves 3 de diciembre de 2026**, demo en dispositivo real
 - **MVVM + UDF**: UI observando **StateFlow**, ViewModel con estado y lógica, Repository aislando datos, corrutinas con `viewModelScope`. Penaliza lógica en Composables.
 - **IA integrada en el flujo principal** con datos reales, estados de carga y errores.
 
-T1 trasladó las llamadas de IA al AssistantViewModel. Los pasos 2.1–2.2 trasladaron las escuchas y operaciones de Conversación, Bandeja y Bitácora a ViewModels con StateFlow, gateways reemplazables y borradores con SavedStateHandle. OpportunityViewModel conserva mutableStateOf hasta 2.3. Consultar docs/TAREAS.md para las pruebas y límites reales de cada avance.
+T1 trasladó las llamadas de IA al AssistantViewModel. Los pasos 2.1–2.2 trasladaron Conversación, Bandeja y Bitácora a ViewModels con StateFlow. En 2.3 OpportunityViewModel conserva internamente los estados heredados, pero publica OpportunityUiState como StateFlow mediante snapshotFlow; Explorar y Actividad ya lo observan con ciclo de vida. Consultar docs/TAREAS.md para pruebas, límites y siguiente paso real, sin repetir esas migraciones.
 
 ## Reglas de trabajo
 

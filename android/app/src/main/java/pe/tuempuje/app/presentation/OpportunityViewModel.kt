@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -18,6 +19,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import pe.tuempuje.app.domain.model.ApplyToOpportunityCommand
@@ -120,6 +124,24 @@ class OpportunityViewModel(
         if (sessionRepository == null) error = "No se pudo conectar con tu cuenta"
         else sessionSubscription = sessionRepository.observeAuthState(::observeUser)
     }
+
+    // One snapshot projection, updated only when observed data changes, never per frame.
+    // Eager observation keeps a signed-out account from retaining stale replayed data.
+    val uiState: StateFlow<OpportunityUiState> = snapshotFlow { snapshotUiState() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, snapshotUiState())
+
+    private fun snapshotUiState() = OpportunityUiState(
+        feed = opportunities.toList(), applications = applications.toMap(), confirmedWork = confirmedWork.toMap(),
+        applicationSubmittedAt = applicationSubmittedAt.toMap(), applicationHasCv = applicationHasCv.toMap(),
+        candidates = candidates.toList(), publicReferences = publicReferences.toList(), currentReference = currentReference,
+        referencesLoading = referencesLoading, referencesError = referencesError, userId = userId,
+        profileReady = profileReady, applicationProfile = applicationProfile, profileLoaded = profileLoaded,
+        profileRole = profileRole, profileAccountType = profileAccountType, profileInterests = profileInterests.toSet(),
+        profileOrganization = profileOrganization, profileBusinessSector = profileBusinessSector, profileBusinessDescription = profileBusinessDescription,
+        loading = loading, candidatesLoading = candidatesLoading, applicationsLoading = applicationsLoading, busy = busy,
+        error = error, feedError = feedError, feedFromCache = feedFromCache,
+        applicationsError = applicationsError, ownError = ownError, candidateError = candidateError,
+    )
 
     private fun observeUser(uid: String?) {
         if (uid == userId && (opportunityListener != null || restFeedJob != null)) return
