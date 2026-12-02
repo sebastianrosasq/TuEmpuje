@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 2.4 — Separación de archivos de UI
+
+Implementado en `codex/2.4`, sin rediseño. TuEmpujeApp pasa de más de 2.000 líneas a 366; AccountScreen queda en 355. Explorar, portada, guardados, tarjeta, detalle, candidatos, referencias, publicación, actividad, perfil y formularios de cuenta están en sus carpetas respectivas.
+
+- Se trasladaron las declaraciones completas cambiando solo paquetes, imports y visibilidad private → internal. Comparación automatizada de cada declaración antes/después: cuerpos idénticos, exceptuando esa visibilidad. Se conserva `ui.publisherInitials` para no romper su uso existente.
+- Se revisaron todos los archivos `.kt` de UI: ninguno supera 500 líneas. El mayor de los archivos trasladados es PublishScreen, con 403 líneas.
+- Compilación demo correcta. La ejecución de pruebas que ya estaba en curso también terminó correctamente. Tras la instrucción posterior del usuario, no se lanzarán más baterías de pruebas; la comprobación física/manual queda a su cargo y se mantiene compilación. Sin cambios de reglas. Riesgo pendiente: revisar en teléfono las rutas completas tras la separación de paquetes.
+
 ## Paso 2.3 — Estado único de oportunidades
 
 Implementado en `codex/2.3`: `OpportunityUiState` reúne feed, identidad/perfil, carga, errores, postulaciones, CV compartido, confirmaciones y candidatos/referencias. `snapshotFlow` proyecta los estados existentes y publica un StateFlow de solo lectura, sin reescribir las operaciones del repositorio. La observación es única y ávida durante la vida del ViewModel para actualizar también el cierre de sesión; no hay bucles ni emisiones por frame.

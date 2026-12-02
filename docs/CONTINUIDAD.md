@@ -12,7 +12,8 @@ El usuario pide conservar el contexto, no mezclar iniciativas y mejorar sobre la
 - Base de 0.1: `ec88ed8` (`Refine master plan with how-to for each step and narrower scope`).
 - Instrucción más reciente: continuar el maestro hasta terminar sin pedir autorizaciones entre pasos; se asume también la ejecución técnica antes repartida con Claude. Se mantiene la prohibición de push/merge a main. No entregar APK hasta cerrar el maestro.
 - 0.1 guardado y limpio; 0.2 consolidó el historial en rama local sin modificar main. 0.3–0.4 pendientes de integración externa y 0.5 pendiente de teléfono (ADB: cero dispositivos autorizados). No se declararon completados. 0.6 comprobó el Empu actual del README.
-- Pasos 2.1–2.3 implementados y probados localmente: Conversación, Bandeja y Bitácora usan ViewModels; Explorar y Actividad observan OpportunityUiState mediante StateFlow. Siguiente paso: 2.4, dividir archivos de UI.
+- Pasos 2.1–2.4 implementados: ViewModels, OpportunityUiState y separación de UI (ningún archivo supera 500 líneas). Siguiente paso: 2.5, SettingsRepository y SavedRepository.
+- El usuario pidió omitir nuevas baterías de pruebas, que comprobará manualmente; mantener compilación y documentar lo no verificado. No confundir compilación con pruebas físicas. No pedir aprobación entre pasos.
 - Fase 1: completa por indicación del usuario. No reabrir entregables ni atribuir pruebas nuevas a su declaración.
 - T1 está implementada: `AssistantViewModel` expone `StateFlow<AssistantUiState>` con `Idle`, `Loading`, `Success` y `Error`, invoca `AssistantGateway` y recibe eventos.
 - `OpportunityAssistantDialog.kt` y `ResumeAssistantScreen.kt` observan el estado y envían eventos. Se comprobó su uso de `collectAsState` y `onEvent` en el código actual.
