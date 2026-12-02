@@ -13,3 +13,11 @@ El emblema generado en la gorra es orientativo: al construir el personaje debe i
 Una sola ilustración de cuerpo completo del MISMO Empu de referencia, saludando sobre fondo transparente, alta resolución y margen sin recortes. Refinamiento vectorial con volumen suave, sin fotorealismo ni plástico brillante. Cabeza completamente opaca sin tirantes/cuerpo visibles a través. Sombra bajo visera y mentón, brillos moderados en gorra y zapatos. Manos redondeadas con pulgar, articulaciones continuas. Camiseta marfil con cuello/mangas, tirantes definidos y bolsillo/cierre en mochila. Torso ligeramente mayor y piernas algo más largas, conservando cabeza grande. Cejas expresivas, ojos ovalados con brillo blanco, rubor suave y sonrisa segura. Contorno exterior fuerte y líneas interiores finas. Menta #4FE2AE a #0D9D78, crema #FFF6E4, azul #243946, contorno #101C25. Emblema pequeño de cintas ascendentes en gorra. Sin texto, interfaz, marcos, partículas ni otros personajes.
 
 Este PNG no sustituye el rig, el dibujo vectorial por capas, las expresiones ni las animaciones que habría que producir y verificar con Rive.
+
+## Exploración v2: siluetas no humanas
+
+El usuario pidió más originalidad y vestimentas creativas, permitiendo un personaje no humano. `empu-conceptos-no-humanos-v2.png` reúne seis alternativas generadas con image_gen integrado: Brote, Chispa, Colibrí, Vizcacha, Sillar y Cometa. Son propuestas; ninguna sustituye al Empu actual ni está aprobada como identidad final.
+
+Prompt de la lámina: seis personajes no humanos distintos en cuadrícula 3×2 sobre fondo marfil, ilustración vectorial con volumen suave, menta/crema/azul y acentos coral; cada uno con silueta, rostro integrado, vestimenta y accesorios propios. Brote con hojas/overol/pañuelo; Chispa de cinta/llama con chaleco; Colibrí andino con chaqueta y bolso para CV; Vizcacha con overol y bandana; piedra de sillar viva con delantal de trabajo y lista; Cometa viva con bufanda y bolso. Contornos claros, expresiones cálidas y anatomía preparable para rig 2D. Sin interfaz, fotos ni personaje humano repetido. Etiquetas cortas con sus nombres.
+
+Antes de producir el rig habrá que simplificar los detalles para tamaño pequeño y sustituir marcas generadas por los recursos reales que se aprueben. No hay archivo Rive ni animaciones derivadas de esta lámina todavía.

@@ -495,3 +495,7 @@ El usuario descartó HTML, mercado, diferencial y resultados. Se entregó un nue
 ## Paso 11.6 — Propuesta visual inicial para Rive
 
 El usuario eligió Rive y pidió ver las siete mejoras de diseño antes de aplicarlas. Generada referencia PNG transparente a partir de Empu actual; guardada en docs/assets/empu/propuestas/empu-rive-propuesta-v1.png, con alcance y prompt documentados. Imagen ilustrativa, no rig ni captura; el símbolo generado de la gorra se sustituirá por el SVG real si se construye. Sin cambios Android, integración, pruebas ni sobrescritura de poses actuales. Propuesta pendiente de revisión del usuario.
+
+### Exploración alternativa de Empu
+
+A pedido del usuario, seis conceptos más originales y no humanos con vestimentas distintas en docs/assets/empu/propuestas/empu-conceptos-no-humanos-v2.png. PNG conceptual generado con image_gen; prompt/dirección registrados en el README de propuestas. Sin elección definitiva, cambios Android, rig Rive ni pruebas nuevas.
