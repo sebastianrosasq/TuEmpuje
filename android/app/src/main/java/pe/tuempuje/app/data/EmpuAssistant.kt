@@ -24,8 +24,14 @@ internal fun assistantErrorMessage(error: Throwable): String {
 
 private val contactPattern = Regex("""[\w.+-]+@[\w-]+(\.[\w-]+)+|(https?://|www\.)\S+|(\+?51[\s-]?)?\b9\d{2}[\s-]?\d{3}[\s-]?\d{3}\b""", RegexOption.IGNORE_CASE)
 
-class EmpuAssistant(private val services: FirebaseServices) {
-    suspend fun reviewResumePdf(pdf: ByteArray, opportunityRequirements: String = ""): ResumeSuggestion {
+interface AssistantGateway {
+    suspend fun reviewResumePdf(pdf: ByteArray, opportunityRequirements: String = ""): ResumeSuggestion
+    suspend fun draftResume(goal: String, skills: String, experience: String, education: String, instruction: String, opportunityRequirements: String = "", answers: String = ""): ResumeSuggestion
+    suspend fun draftOpportunity(input: String, noExperienceRequired: Boolean? = null, category: String = "", taskDetails: String = ""): OpportunityDraft
+}
+
+class EmpuAssistant(private val services: FirebaseServices) : AssistantGateway {
+    override suspend fun reviewResumePdf(pdf: ByteArray, opportunityRequirements: String): ResumeSuggestion {
         require(!services.isLocal && services.auth.currentUser != null)
         require(pdf.size in 5..4_000_000 && pdf.copyOfRange(0, 5).contentEquals("%PDF-".toByteArray()))
         val schema = Schema.obj(mapOf("summary" to Schema.string(), "skills" to Schema.string(),
@@ -51,7 +57,7 @@ class EmpuAssistant(private val services: FirebaseServices) {
         return guardedResume(JSONObject(response.text ?: error("Respuesta vacía")), sources = null)
     }
 
-    suspend fun draftResume(goal: String, skills: String, experience: String, education: String, instruction: String, opportunityRequirements: String = "", answers: String = ""): ResumeSuggestion {
+    override suspend fun draftResume(goal: String, skills: String, experience: String, education: String, instruction: String, opportunityRequirements: String, answers: String): ResumeSuggestion {
         require(!services.isLocal && services.auth.currentUser != null)
         require(listOf(skills, experience, education).any { it.isNotBlank() })
         val schema = Schema.obj(mapOf("summary" to Schema.string(), "skills" to Schema.string(),
@@ -94,7 +100,7 @@ class EmpuAssistant(private val services: FirebaseServices) {
             field("education", 1500), field("questions", 800), removedFactsNotice(removed.distinct()))
     }
 
-    suspend fun draftOpportunity(input: String, noExperienceRequired: Boolean? = null, category: String = "", taskDetails: String = ""): OpportunityDraft {
+    override suspend fun draftOpportunity(input: String, noExperienceRequired: Boolean?, category: String, taskDetails: String): OpportunityDraft {
         require(!services.isLocal && services.auth.currentUser != null)
         require(input.trim().length in 10..2000)
         val schema = Schema.obj(mapOf(

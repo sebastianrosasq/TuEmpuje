@@ -29,17 +29,15 @@ import android.graphics.Color as AndroidColor
 import android.graphics.pdf.PdfRenderer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import pe.tuempuje.app.auth.AccountUiState
 import pe.tuempuje.app.data.EmpuAssistant
 import pe.tuempuje.app.data.FirebaseServices
-import pe.tuempuje.app.data.ResumeSuggestion
-import pe.tuempuje.app.data.assistantErrorMessage
 import pe.tuempuje.app.profile.ResumePdf
 import pe.tuempuje.app.profile.ResumeStyle
 import pe.tuempuje.app.profile.ResumeDraft
@@ -85,8 +83,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
     var pdfConsent by remember(profile.uid) { mutableStateOf(false) }
     var selectedImport by remember(profile.uid, opportunity?.id) { mutableStateOf<Uri?>(null) }
     var previewPage by remember(profile.uid, opportunity?.id) { mutableIntStateOf(0) }
-    var busy by remember { mutableStateOf(false) }
-    var suggestion by remember { mutableStateOf<ResumeSuggestion?>(null) }
+    var documentBusy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var lastPdf by rememberSaveable(uid, opportunity?.id) { mutableStateOf<String?>(null) }
@@ -94,6 +91,15 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
     var confirmExit by remember { mutableStateOf(false) }
     var confirmEmpty by remember { mutableStateOf(false) }
     var confirmCopyToBase by remember { mutableStateOf(false) }
+    val assistantViewModel: AssistantViewModel = viewModel(
+        key = "resume-assistant-${uid}-${opportunity?.id.orEmpty()}",
+        factory = remember(services) { AssistantViewModelFactory(EmpuAssistant(services)) },
+    )
+    val assistantState by assistantViewModel.uiState.collectAsState()
+    val assistantBusy = assistantState is AssistantUiState.Loading
+    val busy = documentBusy || assistantBusy
+    val assistantError = (assistantState as? AssistantUiState.Error)?.message
+    val suggestion = (((assistantState as? AssistantUiState.Success)?.result as? AssistantResult.Resume)?.suggestion)
     LaunchedEffect(journalEntry) {
         if (journalEntry != null) {
             val combined = listOf(experience.trim(), journalEntry.trim()).filter { it.isNotBlank() }.joinToString("\n\n")
@@ -165,7 +171,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
         pdfProfile = null
         pendingPdfDraft = null
         if (uri != null && selected != null && exported != null) scope.launch {
-            busy = true
+            documentBusy = true
             try {
                 withContext(Dispatchers.IO) { ResumePdf.write(context.contentResolver, uri, selected, ResumeStyle.valueOf(exported.style), exported.goal, exported.summary, exported.photoUri.takeIf { it.isNotBlank() }?.let(Uri::parse), exported.languages, exported.references) }
                 val retained = runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }.isSuccess
@@ -175,7 +181,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
                 message = if (remembered) "CV guardado. Ya puedes abrirlo o elegirlo al postular" else "CV guardado. Si lo adjuntas más tarde, vuelve a elegir el archivo"
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { error = "No se pudo guardar el CV. Inténtalo de nuevo" }
-            finally { busy = false }
+            finally { documentBusy = false }
         }
     }
     val selectPhoto = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -191,7 +197,10 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
             } else error = "No se pudo conservar el acceso a la foto. Elige otra imagen"
         }
     }
-    fun back() { if (step > 0) step-- else confirmExit = true }
+    fun back() {
+        assistantViewModel.onEvent(AssistantEvent.Clear)
+        if (step > 0) step-- else confirmExit = true
+    }
     BackHandler { if (!busy) back() }
     if (confirmExit) AlertDialog(onDismissRequest = { confirmExit = false }, title = { Text("¿Salir del creador de CV?") },
         text = { Text("Los cambios que no hayas guardado en este dispositivo se perderán") },
@@ -217,7 +226,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
         dismissButton = { TextButton(onClick = { confirmCopyToBase = false }) { Text("Cancelar") } },
     )
     suggestion?.let { draft ->
-        AlertDialog(onDismissRequest = { suggestion = null }, title = { Text("Propuesta de Empu") },
+        AlertDialog(onDismissRequest = { assistantViewModel.onEvent(AssistantEvent.Clear) }, title = { Text("Propuesta de Empu") },
             text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Comprueba que cada dato sea verdadero antes de usarlo")
                 if (draft.summary.isNotBlank()) Text("Perfil: ${draft.summary}")
@@ -233,9 +242,9 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
                 if (draft.experience.isNotBlank()) experience = draft.experience
                 if (draft.education.isNotBlank()) education = draft.education
                 questions = draft.questions
-                suggestion = null; step = 2
+                assistantViewModel.onEvent(AssistantEvent.Clear); step = 2
             }) { Text("Usar y editar") } },
-            dismissButton = { TextButton(onClick = { suggestion = null }) { Text("Descartar") } })
+            dismissButton = { TextButton(onClick = { assistantViewModel.onEvent(AssistantEvent.Clear) }) { Text("Descartar") } })
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         TextButton(enabled = !busy, onClick = ::back) { Text("Volver") }
@@ -247,7 +256,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
             if (LocalAppPreferences.current?.showMascot != false) Empu(if (busy) EmpuMood.LOADING else EmpuMood.REVIEWING_CV, Modifier.size(104.dp), accessory = EmpuAccessory.WORK)
         }
         LinearProgressIndicator(progress = { (step + 1) / 3f }, modifier = Modifier.fillMaxWidth())
-        error?.let { AppNotice(it, isError = true) }
+        (error ?: assistantError)?.let { AppNotice(it, isError = true) }
         message?.let { AppNotice(it) }
         TextButton(enabled = !busy, onClick = {
             val draft = ResumeDraft(style, goal, summary, skills, experience, education, instruction, languages, references, photoUri, answers)
@@ -309,16 +318,16 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
                         }
                         OutlinedButton(enabled = !busy && importedPreview is ImportedPdfPreview.Ready && pdfConsent && adult && !services.isLocal, onClick = {
                             val uri = selectedImport ?: return@OutlinedButton
-                            busy = true; error = null
+                            documentBusy = true; error = null
                             scope.launch {
                                 try {
                                     val pdf = withContext(Dispatchers.IO) { readCvForAnalysis(context.contentResolver, uri) }
-                                    suggestion = EmpuAssistant(services).reviewResumePdf(pdf, opportunity?.requirements.orEmpty())
-                                } catch (_: TimeoutCancellationException) { error = "La respuesta tardó demasiado. Puedes continuar manualmente" }
+                                    assistantViewModel.onEvent(AssistantEvent.ReviewResumePdf(pdf, opportunity?.requirements.orEmpty()))
+                                }
                                 catch (e: CancellationException) { throw e }
                                 catch (e: IllegalArgumentException) { error = e.message ?: "Selecciona un PDF válido" }
-                                catch (e: Exception) { error = assistantErrorMessage(e) }
-                                finally { busy = false }
+                                catch (_: Exception) { error = "No se pudo leer este PDF. Elige otro archivo" }
+                                finally { documentBusy = false }
                             }
                         }, modifier = Modifier.fillMaxWidth()) { Text("Analizar PDF con Empu") }
                         if (services.isLocal) Text("El análisis necesita conexión al servicio de IA. Puedes continuar manualmente", style = MaterialTheme.typography.bodySmall)
@@ -352,14 +361,8 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
             if (!consent || !adult || listOf(skills, experience, education).none { it.isNotBlank() }) Text("Para pedir sugerencias, completa al menos un campo y marca las dos casillas", style = MaterialTheme.typography.bodySmall)
             if (busy) AppLoadingState("Empu está preparando sugerencias")
             OutlinedButton(enabled = !busy && consent && adult && !services.isLocal && listOf(skills, experience, education).any { it.isNotBlank() }, onClick = {
-                busy = true; error = null
-                scope.launch {
-                    try { suggestion = EmpuAssistant(services).draftResume(goal, skills, experience, education, instruction, opportunity?.requirements.orEmpty(), answers) }
-                    catch (_: TimeoutCancellationException) { error = "La respuesta tardó demasiado. Puedes continuar manualmente" }
-                    catch (e: CancellationException) { throw e }
-                    catch (e: Exception) { error = assistantErrorMessage(e) }
-                    finally { busy = false }
-                }
+                error = null
+                assistantViewModel.onEvent(AssistantEvent.DraftResume(goal, skills, experience, education, instruction, opportunity?.requirements.orEmpty(), answers))
             }, modifier = Modifier.fillMaxWidth()) { Text("Pedir sugerencias a Empu") }
             Button(enabled = !busy, onClick = { step = 2 }, modifier = Modifier.fillMaxWidth()) { Text("Continuar sin IA") }
         } else {

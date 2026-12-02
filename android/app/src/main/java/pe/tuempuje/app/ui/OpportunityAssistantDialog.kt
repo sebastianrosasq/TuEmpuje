@@ -16,13 +16,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import pe.tuempuje.app.data.EmpuAssistant
 import pe.tuempuje.app.data.FirebaseServices
 import pe.tuempuje.app.data.OpportunityDraft
-import pe.tuempuje.app.data.assistantErrorMessage
 import pe.tuempuje.app.ui.components.AppLoadingState
 import pe.tuempuje.app.ui.components.AppNotice
 import pe.tuempuje.app.ui.components.Empu
@@ -66,9 +64,13 @@ internal fun OpportunityAssistantDialog(
     var requirements by rememberSaveable { mutableStateOf("") }
     var missing by rememberSaveable { mutableStateOf("") }
     var editingPreview by rememberSaveable { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
     var showValidation by remember { mutableStateOf(false) }
+    val assistantViewModel: AssistantViewModel = viewModel(
+        factory = remember(services) { AssistantViewModelFactory(services?.let(::EmpuAssistant)) },
+    )
+    val assistantState by assistantViewModel.uiState.collectAsState()
+    val busy = assistantState is AssistantUiState.Loading
+    val error = (assistantState as? AssistantUiState.Error)?.message
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
     val descriptionField = remember { BringIntoViewRequester() }
@@ -83,8 +85,25 @@ internal fun OpportunityAssistantDialog(
     val firstValid = input.trim().length >= 10 && noExperience != null
     val conditionsValid = assistantConditionsValid(mode, location, amount, payUnit, consent, adult)
     val previewValid = assistantReviewValid(title, tasks, requirements)
+    LaunchedEffect(assistantState) {
+        val draft = ((assistantState as? AssistantUiState.Success)?.result as? AssistantResult.Opportunity)?.draft
+            ?: return@LaunchedEffect
+        title = draft.title
+        tasks = draft.tasks
+        requirements = if (draft.requirements.isBlank() && noAdditionalRequirements) "Sin requisitos adicionales" else draft.requirements
+        missing = listOf(draft.notice, if (noAdditionalRequirements && draft.requirements.isBlank()) "" else draft.missing)
+            .filter { it.isNotBlank() }
+            .joinToString("\n")
+        step = 2
+        assistantViewModel.onEvent(AssistantEvent.Clear)
+    }
     AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
+        onDismissRequest = {
+            if (!busy) {
+                assistantViewModel.onEvent(AssistantEvent.Clear)
+                onDismiss()
+            }
+        },
         icon = { Empu(if (busy) EmpuMood.LOADING else if (step == 2) EmpuMood.SUCCESS else EmpuMood.WRITING, Modifier.size(96.dp)) },
         title = { Text(when (step) { 0 -> "Creemos tu oportunidad"; 1 -> "Solo faltan las condiciones"; else -> "Así se verá tu publicación" }) },
         text = {
@@ -183,24 +202,16 @@ internal fun OpportunityAssistantDialog(
                         }.bringIntoView()
                     }
                     if (conditionsValid) {
-                        busy = true; error = null; showValidation = false
-                        scope.launch {
-                            try {
-                                val draft = EmpuAssistant(requireNotNull(services)).draftOpportunity(input, noExperience, category, taskDetails)
-                                title = draft.title; tasks = draft.tasks
-                                requirements = if (draft.requirements.isBlank() && noAdditionalRequirements) "Sin requisitos adicionales" else draft.requirements
-                                missing = listOf(draft.notice, if (noAdditionalRequirements && draft.requirements.isBlank()) "" else draft.missing).filter { it.isNotBlank() }.joinToString("\n")
-                                step = 2
-                            } catch (_: TimeoutCancellationException) { error = "La respuesta tardó demasiado. Inténtalo otra vez o usa el formulario manual" }
-                            catch (e: CancellationException) { throw e }
-                            catch (e: Exception) { error = assistantErrorMessage(e) }
-                            finally { busy = false }
-                        }
+                        showValidation = false
+                        assistantViewModel.onEvent(AssistantEvent.DraftOpportunity(input, noExperience, category, taskDetails))
                     }
                 }) { Text("Crear vista previa") }
                 else -> Button(enabled = !busy, onClick = { showValidation = true; if (previewValid) onUse(AssistantOpportunity(OpportunityDraft(title, tasks, requirements, missing), category, mode, workLocation, amount, payUnit, noExperience == true, dateChoice, includeBusiness)) else editingPreview = true }) { Text("Revisar para publicar") }
             }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = { if (step > 0) { step--; showValidation = false; error = null } else onDismiss() }) { Text(if (step == 0) "Cerrar" else "Atrás") } },
+        dismissButton = { TextButton(enabled = !busy, onClick = {
+            assistantViewModel.onEvent(AssistantEvent.Clear)
+            if (step > 0) { step--; showValidation = false } else onDismiss()
+        }) { Text(if (step == 0) "Cerrar" else "Atrás") } },
     )
 }
