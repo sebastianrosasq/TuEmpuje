@@ -8,6 +8,8 @@ El usuario pide conservar el contexto, no mezclar iniciativas y mejorar sobre la
 
 ## Punto de reanudación
 
+- Último ajuste: forma de gorrita v1 aprobada, usuario pidió que sea mayor y más notoria. Guardada `docs/assets/empu/vestuario/empu-gorra-logo-v2-grande.png`; conserva cintas/visera y ojos descubiertos. Tamaño nuevo pendiente de revisión. V1 y base sin gorra conservadas; sin integración Android/Rive.
+
 - Accesorio nuevo solicitado: gorrita cuya forma use el logo de TuEmpuje, en `docs/assets/empu/vestuario/empu-gorra-logo-v1.png`. Se usó el SVG real rasterizado como referencia para image_gen. Mantiene base menta escalonada, sin cambiar identidad aprobada ni app. Accesorio pendiente de revisión; no confundir PNG con rig/animación.
 
 - Decisión más reciente: el usuario APROBÓ el modelo escalonado final y pidió conservar vestuario útil y explorar más. Referencia menta preservada en `docs/assets/empu/identidad-aprobada/empu-base-menta.png`; lámina previa conservada en `vestuario/referencias-conservadas-v1.png`. Nueva `vestuario/coleccion-vestuario-v1.png`: En marcha, Primer empleo, Creativo, Cafetería, Tecnología, Aprendiz, Logística y Organización. Identidad aprobada, nuevos conjuntos pendientes de revisión. Android/PNG canónicos anteriores sin cambios; sin rig ni animaciones nuevas.

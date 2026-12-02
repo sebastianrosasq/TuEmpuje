@@ -502,6 +502,8 @@ A pedido del usuario, seis conceptos más originales y no humanos con vestimenta
 
 ### Empu original — dirección elegida y propuesta refinada
 
+Gorrita v2: usuario aprueba forma y pide mayor tamaño. Generada versión `empu-gorra-logo-v2-grande.png` con la copa y visera más grandes; prompt conservado, v1 intacta. Inspección visual del concepto, ojos descubiertos. Sin cambios Android, pruebas ni compilación; tamaño mayor pendiente de revisión.
+
 Accesorio pedido posteriormente: `vestuario/empu-gorra-logo-v1.png`, con gorra formada por cintas ascendentes del símbolo y visera clara. Referencias: base aprobada y SVG original renderizado con PyMuPDF a PNG; generación image_gen, prompt guardado. Inspección visual del concepto; bordes pendientes de producción y accesorio no aprobado aún. Sin cambios Android, rig, pruebas ni compilación.
 
 Identidad aprobada por el usuario: Empu escalonado, referencia menta guardada en `identidad-aprobada/`. Preservadas referencias útiles En marcha y Primer empleo en `vestuario/`, y generada lámina con ocho conjuntos (dos conservados y seis nuevos), prompt completo, fuente de referencia de delantal y mapa de usos propuestos. Nuevos conjuntos no aprobados/implementados. Inspección visual: identidad constante y ropa inferior sin ocultar rostro/escalones. Sin cambios Android/Rive ni compilación/pruebas de app por ser diseño conceptual.
