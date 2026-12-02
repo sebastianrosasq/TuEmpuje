@@ -487,3 +487,7 @@ El usuario descartó HTML, mercado, diferencial y resultados. Se entregó un nue
 - Estado consolidado en docs/25-cierre-implementacion-fase10.md y docs/CONTINUIDAD.md. AGENTS.md conserva la orden vigente de detenerse antes de fase 11. Documentación de Storage actualizada para distinguir eliminación automática preparada de pruebas destructivas pendientes.
 - Herramienta administrativa de configuración Auth muestra solo booleanos; consulta real devolvió 403. No se cambió el proveedor anónimo. No existe una clave/modelo Gemini de servidor configurada en los archivos locales revisados; no se inventó una clave ni se reutilizó la API key pública de Firebase.
 - Sin push, merge, APK nueva ni cambios de Empu/fase 11. Baterías omitidas conforme al encargo, sin afirmar funcionamiento integral ni cero errores.
+
+## Lista de pendientes guardada a petición del usuario
+
+2 de diciembre de 2026. `docs/26-pendientes-recordados.md` conserva activaciones, cierres funcionales, fase 11, comprobaciones, entrega y trabajo posterior al maestro con IDs estables. AGENTS.md y CONTINUIDAD.md indican recuperarla cuando el usuario pida traer los pendientes. Solo documentación; sin cambios Android, servicios, pruebas ni inicio de fase 11.

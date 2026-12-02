@@ -8,6 +8,7 @@ El usuario pide conservar el contexto, no mezclar iniciativas y mejorar sobre la
 
 ## Punto de reanudación
 
+- Memoria solicitada por el usuario: `docs/26-pendientes-recordados.md` conserva la lista exacta de pendientes. Cuando pida «trae los pendientes» o equivalente, leerla y devolverla con su estado actualizado; no iniciar su ejecución solo por esta petición de guardado.
 - Rama vigente: `codex/10.6`. Implementación hasta la fase 10 cerrada; DETENERSE ANTES de la fase 11. El usuario dará sus indicaciones de Empu/diseño antes de empezarla.
 - Registro de cierre: `docs/25-cierre-implementacion-fase10.md`. Es la referencia de estado actual; los registros cronológicos de `docs/TAREAS.md` conservan pendientes de cada momento que pueden haber quedado resueltos después.
 - Fase 1 completa por indicación del usuario; no reabrir presentaciones. Sin push ni merge a main. Una rama por paso y commits en inglés. No entregar APK hasta cerrar el maestro, salvo nueva instrucción explícita.

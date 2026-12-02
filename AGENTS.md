@@ -4,6 +4,8 @@ Actualizado: 2 de diciembre de 2026. Léelo completo antes de cambiar código.
 
 ## Continuidad de trabajo
 
+Para recuperar los pendientes que el usuario pidió recordar, leer `docs/26-pendientes-recordados.md` y contrastar cierres posteriores. Frases como «trae los pendientes» se refieren a esa lista. Guardarla no autoriza iniciar la fase 11.
+
 Antes de retomar trabajo, leer `docs/CONTINUIDAD.md` y verificar rama, diferencias locales y archivos relacionados. Ese registro distingue decisiones aprobadas, propuestas y resultados comprobados; no reemplaza las instrucciones más recientes del usuario ni el código actual. Actualizarlo al cambiar el alcance o cerrar un avance. Mantener separadas las tareas de aplicación y las de presentación, y conservar como referencia lo que el usuario haya aprobado.
 
 ## Plan vigente y reparto

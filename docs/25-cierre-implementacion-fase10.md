@@ -2,6 +2,8 @@
 
 2 de diciembre de 2026. Rama `codex/10.6`. La fase 11 no se ha iniciado: el usuario dará indicaciones antes de modificar Empu y diseño.
 
+La lista de pendientes ampliada tras revisar las limitaciones funcionales del código se conserva en `docs/26-pendientes-recordados.md`, a petición del usuario. Este cierre de implementación no equivale a cumplir todos los criterios de aceptación del maestro.
+
 ## Qué se incorporó en el último bloque
 
 | Paso | Comportamiento incorporado |
