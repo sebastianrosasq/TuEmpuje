@@ -1,184 +1,152 @@
 # Plan maestro: lo que falta, lo que falla y lo que mejora
 
-Fecha: 2 de diciembre de 2026. Une en un solo orden de trabajo los documentos 15 a 22, los fallos medidos y las decisiones tomadas. Reemplaza el orden de los planes anteriores cuando se contradigan; los documentos originales conservan el detalle.
+Fecha: 2 de diciembre de 2026. Orden único de trabajo que une los documentos 15 a 22 y los fallos medidos. Cada paso indica **qué**, **cómo** (archivos y técnica), **quién** y **cuándo está terminado**.
 
-**Responsables:** **U** = usuario (cuentas, credenciales, decisiones, pruebas en teléfono) · **C** = Claude · **X** = Codex. Cada paso se cierra solo cuando cumple su criterio.
+**Responsables:** **U** = usuario · **C** = Claude · **X** = Codex.
+**Fuera de este plan** (por decisión del usuario): ofertas reales externas, escala y publicación en tiendas, y funciones posteriores (búsqueda conversacional, entrevistas, iPhone).
 
-**Referencias:** E# = errores del doc. 19 · P# = brechas del doc. 21 · C# = hallazgos críticos del doc. 17 · Fases IA = doc. 22 · E1–E13 de Empu = doc. 18.
+**Reglas para todos los pasos:** una rama por paso a partir de la rama integrada; commits en inglés; `./gradlew testDebugUnitTest` y `compileDemoKotlin` en verde; si se tocan reglas, `npm run test:rules`; nada entra a `main` sin aprobación del usuario.
 
 ---
 
-## Fase 0 — Ordenar el repositorio (antes de todo)
+## Fase 0 — Ordenar el repositorio
 
-| # | Paso | Resp. | Criterio de cierre |
-|---|---|---|---|
-| 0.1 | Revisar y hacer commit del trabajo pendiente de Codex (presentación, `docs/assets/empu/`, `tools/`, `.frontend-slides/`) o descartarlo | X + U | `git status` limpio |
-| 0.2 | Unir `codex/t1-assistant-viewmodel` → `v3/etapa-a` → `main` | C | Historial lineal; 79+ pruebas y lint en verde |
-| 0.3 | Subir `main` a GitHub, CI en verde, tag `v0.4.0-demo` | C (U aprueba) | CI verde; GitHub refleja la app real |
-| 0.4 | Borrar ramas ya unidas (`perf/apk-optimizada`, `plan/fases-1-a-10`) | C | Solo ramas activas |
-| 0.5 | Medición limpia de la Etapa A en el teléfono: frames en reposo, memoria, arranque y tiempo hasta contenido | C + U (sin tocar el teléfono 40 s) | < 5 fps en reposo; memoria ≈ 116 MB; si no, abrir tarea |
-| 0.6 | Reemplazar `docs/assets/empu.png` por el Empu actual en todo el repositorio y README | X | Ninguna referencia al Empu antiguo |
+| # | Qué | Cómo | Resp. | Terminado cuando |
+|---|---|---|---|---|
+| 0.1 | Guardar el trabajo pendiente de Codex | Revisar `git status`; commit separado para presentación (`.frontend-slides/`, `entregables/` fuera de git), imágenes de Empu (`docs/assets/empu/`), `tools/`, `AGENTS.md` y `docs/TAREAS.md`; descartar lo temporal | X + U | `git status` limpio |
+| 0.2 | Unir las ramas | `git switch v3/etapa-a && git merge --ff-only codex/t1-assistant-viewmodel`, luego `main` con `--ff-only`; si no es lineal, `merge` normal y resolver | C | Historial sin conflictos; pruebas en verde |
+| 0.3 | Subir a GitHub | `git push origin main` + tag `v0.4.0-demo`; revisar el CI con `gh run watch` | C (U aprueba) | CI en verde |
+| 0.4 | Limpiar ramas | `git branch -d perf/apk-optimizada plan/fases-1-a-10 v3/etapa-a codex/t1-assistant-viewmodel` (ya unidas) | C | Solo `main` y ramas activas |
+| 0.5 | Medir la Etapa A | Instalar `assembleDemo`; con el teléfono quieto 40 s: `adb shell dumpsys gfxinfo pe.tuempuje.app reset`, esperar 10 s, leer `Total frames rendered`; `dumpsys meminfo`; `am start-activity -W` ×5 | C + U | < 50 frames en 10 s en reposo; memoria ≈ 116 MB |
+| 0.6 | Empu actual en todo el repo | Reemplazar `docs/assets/empu.png` por la pose «saluda»; buscar referencias con `grep -rn "empu.png"` en README y docs | X | Ninguna referencia al Empu antiguo |
 
 ## Fase 1 — Entregables del curso
 
-Plazo del buzón de Canvas: disponible hasta el 2 de diciembre, 23:59.
-
-| # | Paso | Resp. | Criterio |
-|---|---|---|---|
-| 1.1 | README completo: nombre, slogan, descripción, stack y arquitectura, IA explicada, 3+ capturas reales, enlaces a YouTube y Vitrina | C/X + U (enlaces) | Cumple la lista mínima de la tarea |
-| 1.2 | Presentación final: contenido de la versión editorial + Barlow Black + entrada desde abajo + capturas en marco de teléfono + datos del mercado + QR; en Google Slides o PPTX con fuentes incrustadas | X + U | Revisada en la PC del auditorio o en Google Slides |
-| 1.3 | Ficha en Vitrina: título, frase, descripción ≥ 80 caracteres, categorías, tecnologías, GitHub, YouTube, 3+ capturas, equipo y Benjamín Pareja como asesor; enviar a revisión | U (C prepara textos) | Estado POR_REVISAR |
-| 1.4 | Video de YouTube de 3–5 min, narrado, con datos reales | U (C prepara guion) | Publicado y enlazado |
-| 1.5 | Guion y ensayo de la demo en vivo con un recorrido fijo y respaldo (datos móviles, capturas) | U + C | Recorrido completo sin fallos 2 veces seguidas |
-| 1.6 | Entrega en Canvas (capitán): integrantes con código y grupo + enlaces | U | Enviado |
+| # | Qué | Cómo | Resp. | Terminado cuando |
+|---|---|---|---|---|
+| 1.1 | README completo | Secciones: nombre y slogan, problema, descripción, stack y arquitectura (diagrama MVVM), IA (qué hace, contrato anti-invención, ViewModel), 3+ capturas en `docs/assets/capturas/`, enlaces a YouTube y Vitrina, cómo compilar (`assembleDemo`, archivos locales necesarios) | C/X + U (enlaces) | Cumple la lista mínima de la tarea |
+| 1.2 | Presentación final | Contenido de la versión editorial + Barlow Black en títulos, Barlow en texto, IBM Plex Mono en etiquetas; animación «aparecer desde abajo» en títulos (0,4–0,5 s); 3–4 capturas en marco de teléfono; lámina de datos del mercado; QR. En Google Slides (Barlow incluida) o PPTX con *Archivo → Opciones → Guardar → Incrustar fuentes* | X + U | Se ve igual en otra PC o en Google Slides |
+| 1.3 | Ficha en Vitrina | C redacta título, frase, descripción, categorías y tecnologías; U inicia sesión con @tecsup.edu.pe, sube 3+ capturas, registra al equipo y a Benjamín Pareja como asesor y envía a revisión | U (C prepara) | Estado POR_REVISAR |
+| 1.4 | Video de YouTube | C escribe un guion de 3–5 min (problema → demo → IA → cierre); U graba la pantalla del teléfono con `scrcpy` o la grabadora del sistema y narra | U (C prepara) | Publicado y enlazado |
+| 1.5 | Ensayo de la demo | Recorrido fijo: Explorar → detalle → Empu → postular con CV → mensaje → Mi impulso. Cuenta de prueba con datos listos, datos móviles de respaldo y capturas de reserva | U + C | 2 ensayos seguidos sin fallos |
+| 1.6 | Entrega en Canvas | Texto con `APELLIDOS, NOMBRES · CÓDIGO · GRUPO` de cada integrante + enlaces de Vitrina, GitHub y Slides | U | Enviado |
 
 ## Fase 2 — Arquitectura limpia (MVVM + UDF)
 
-| # | Paso | Resp. | Corrige | Criterio |
+| # | Qué | Cómo | Resp. | Terminado cuando |
 |---|---|---|---|---|
-| 2.1 | `ConversationViewModel` con StateFlow (mensajes, estado, bloqueos, bandeja de salida idempotente, reportes) | X | E9 | La pantalla no crea repositorios; pruebas del ViewModel |
-| 2.2 | `InboxViewModel` y `JournalViewModel` | X | E9 | Ídem |
-| 2.3 | `uiState: StateFlow<OpportunityUiState>` en `OpportunityViewModel`, usado en Explorar y Actividad | X | Rúbrica | Pantallas observan un único estado |
-| 2.4 | Dividir `TuEmpujeApp.kt` (2.000+ líneas) por pantalla | X | Doc. 17 §7 | Ningún archivo de UI > 500 líneas |
-| 2.5 | Separar `AppPreferences` en `SettingsRepository` (DataStore) y `SavedRepository` (Room) | X | Doc. 17 §7 | Preferencias y datos separados |
+| 2.1 | `ConversationViewModel` | Mover de `ui/ConversationScreen.kt` las escuchas de `ConversationRepository` (mensajes, estado, bloqueos), el envío con `MessageOutbox` y los reportes a un ViewModel con `StateFlow<ConversationUiState>` y eventos (`Send`, `Retry`, `Block`, `Report`). Repositorio inyectado por fábrica, como `AssistantViewModelFactory` | X | La pantalla no crea repositorios; pruebas con repositorio falso (envío, reintento idempotente, bloqueo) |
+| 2.2 | `InboxViewModel` y `JournalViewModel` | Igual que 2.1 para `ui/InboxScreen.kt` (escuchas por oportunidad) y `ui/auth/ExperienceJournalScreen.kt` (crear, editar, borrar) | X | Ídem |
+| 2.3 | Estado único de oportunidades | En `presentation/OpportunityViewModel.kt` agregar `data class OpportunityUiState(feed, loading, errors, applications…)` y `val uiState = snapshotFlow { … }.stateIn(viewModelScope, …)` sin reescribir la clase; Explorar y Actividad leen `uiState.collectAsStateWithLifecycle()` | X | Las dos pantallas observan un solo StateFlow |
+| 2.4 | Dividir `TuEmpujeApp.kt` | Mover cada pantalla privada a su archivo (`ui/explore/`, `ui/detail/`, `ui/publish/`, `ui/activity/`, `ui/candidates/`), solo cambiando ubicación y visibilidad a `internal` | X | Ningún archivo de UI > 500 líneas; sin cambios visibles |
+| 2.5 | Separar preferencias y datos | `AppPreferences` se divide en `SettingsRepository` (DataStore Preferences, migrando desde SharedPreferences con `SharedPreferencesMigration`) y `SavedRepository` (Room ya existente + búsquedas y notas) | X | Preferencias y datos en capas distintas; pruebas de migración |
 
 ## Fase 3 — Cuenta, acceso y confianza básica
 
-| # | Paso | Resp. | Corrige | Criterio |
+| # | Qué | Cómo | Resp. | Terminado cuando |
 |---|---|---|---|---|
-| 3.1 | Verificar correo al registrarse; pedirlo antes de postular o publicar | C/X | E1 | Cuenta sin verificar no postula ni publica |
-| 3.2 | Contraseña mínima de 8 caracteres; nacionalidad opcional | X | E8 | Reglas y pruebas actualizadas |
-| 3.3 | Ver ofertas sin cuenta (Firebase Anonymous Auth) y vincular al registrarse | C | E2 / C2 | Explorar funciona sin cuenta; los datos se conservan al vincular |
-| 3.4 | Registro en pasos: cuenta → verificación → términos → perfil mínimo (3 pantallas) | C | Doc. 19 §3.1 | De «Postular» a cuenta lista en < 3 min |
-| 3.5 | Perfil de quien publica con RUC o dominio opcional → insignia «Verificada» | C/X | E3 | La insignia solo aparece con evidencia |
-| 3.6 | Primera oferta de una cuenta nueva pasa por revisión antes de mostrarse | C | E3 | Reglas + pruebas; cola visible para moderación |
+| 3.1 | Verificar correo | Tras `createUserWithEmailAndPassword`, `user.sendEmailVerification()`; pantalla «Revisa tu correo» con reenviar y `user.reload()`. Reglas: `request.auth.token.email_verified == true` para crear postulaciones y oportunidades (las cuentas de Google ya vienen verificadas) | C/X | Una cuenta sin verificar no puede postular ni publicar; pruebas de reglas |
+| 3.2 | Contraseña y nacionalidad | `validateCredentials` exige 8+ caracteres; nacionalidad opcional en `AccountScreen` y en `validProfile` de las reglas | X | Pruebas unitarias y de reglas |
+| 3.3 | Ver ofertas sin cuenta | `signInAnonymously()` al abrir si no hay sesión; reglas permiten leer oportunidades publicadas a sesiones anónimas y nada más; al registrarse, `currentUser.linkWithCredential(...)` para conservar guardados | C | Explorar funciona sin registrarse; postular pide cuenta |
+| 3.4 | Registro en pasos | Al tocar «Postular» sin cuenta: crear cuenta → verificar correo → aceptar términos (`ConsentGate`) → perfil mínimo en 3 pantallas (nombre y celular · distrito e intereses · disponibilidad) → volver a la oferta | C | De «Postular» a cuenta lista en < 3 min |
+| 3.5 | Empresa verificada | Campo opcional RUC (11 dígitos, validación de formato y dígito verificador) o dominio de correo corporativo; `verificationStatus` lo cambia solo moderación (reglas lo bloquean para el usuario); insignia «Verificada» en la ficha | C/X | La insignia solo aparece con verificación aprobada |
+| 3.6 | Revisión de la primera oferta | Las oportunidades de cuentas sin ofertas aprobadas se crean con `status = "review"`; las reglas solo muestran `published`; moderación aprueba desde `infra/moderation-ui` | C | Primera oferta invisible hasta aprobar; pruebas de reglas |
 
 ## Fase 4 — Datos estructurados (base de la IA)
 
-**Puerta:** proponer el modelo y esperar aprobación del usuario antes de programar (AGENTS.md).
+**Puerta:** el usuario aprueba el modelo antes de programar.
 
-| # | Paso | Resp. | Criterio |
-|---|---|---|---|
-| 4.1 | Propuesta del modelo `Experience`, `Education`, `Skill`, `Evidence`, `Requirement` (doc. 22 §4.1) | C | **U aprueba** |
-| 4.2 | Implementar modelos, repositorios y reglas Firestore con pruebas | X | Reglas probadas en emulador |
-| 4.3 | Migrar los textos actuales del perfil sin perder datos; conservar la vista de texto por compatibilidad | X | 0 pérdida de datos en cuentas existentes |
-| 4.4 | Oferta con campos estructurados: tipo de contrato peruano, jornada, educación mínima, experiencia, vigencia (30 días por defecto) | X | P3, P4, E10; filtros nuevos en Explorar |
-
-## Fase 5 — Perfil inteligente (IA fase 1)
-
-| # | Paso | Resp. | Criterio |
-|---|---|---|---|
-| 5.1 | Extraer texto del PDF en el dispositivo y ocultar DNI, teléfono, correo y dirección antes de enviarlo | C | El modelo no recibe datos personales |
-| 5.2 | `extractProfile` con esquema estructurado y **cita obligatoria** por dato; validación de citas contra el texto | C | 0 datos sin cita válida; ≥ 90 % de experiencias bien extraídas (conjunto de 20 CV) |
-| 5.3 | Revisión por elemento: aceptar / corregir / descartar; origen visible («del CV», declarado) | C | Nada se guarda sin confirmar |
-| 5.4 | `structureJournalEntry`: preguntas guiadas de la bitácora → experiencia estructurada (declarada / confirmada) | C/X | Experiencia confirmada al CV en < 2 min |
-| 5.5 | Diagnóstico de calidad del CV (secciones vacías, verbos débiles, sin resultados, formato) | C | Sugerencias con hechos propios, sin inventar |
-| 5.6 | Gestor de CV (varios CV con nombre), foto opcional, idiomas, certificaciones y enlaces | X | Doc. 20 |
-
-## Fase 6 — Publicar con requisitos (IA fase 2)
-
-| # | Paso | Resp. | Criterio |
-|---|---|---|---|
-| 6.1 | `structureRequirements`: la descripción se convierte en requisitos obligatorios y deseables, confirmados por quien publica | C | ≥ 85 % de clasificación correcta (30 ofertas) |
-| 6.2 | Preguntas de filtro (hasta 3, prediseñadas o propias, con eliminatorias) | X | E5; respuestas visibles para la empresa |
-| 6.3 | Duplicar oferta y plantillas de oferta | X | Doc. 20 |
-
-## Fase 7 — Candidatura (IA fase 3 + flujo de postulación)
-
-| # | Paso | Resp. | Corrige | Criterio |
+| # | Qué | Cómo | Resp. | Terminado cuando |
 |---|---|---|---|---|
-| 7.1 | `assessRequirements`: reglas para campos estructurados + IA para texto libre; estados cumple / parcial / no indicado / incompatible; **eliminar el puntaje de hasta 92** | C | Doc. 22 | Nunca «no cumple» cuando el dato solo falta |
-| 7.2 | Flujo guiado: coincidencia → CV (elegir o adaptado por sección con diferencias) → presentación (IA editable) → preguntas de filtro → disponibilidad → «así te verá la empresa» → enviar | C | E4 | Postulación con presentación en < 3 min |
-| 7.3 | Atajo de postulación rápida si el perfil está completo y no hay preguntas | C | P9 | Un toque + confirmación |
-| 7.4 | Pendientes antes de enviar por reglas (falta CV, disponibilidad, respuestas) | X | — | Lista clara antes del envío |
-| 7.5 | Estados «Vista por la empresa» y «Entrevista»; recordatorio a los 7 días sin respuesta | X | E6 | Reglas + pruebas; aviso al cambiar |
-| 7.6 | Agenda de entrevistas: propuesta, aceptar o pedir otro horario, agregar al calendario | X | Doc. 20 | Flujo completo entre dos cuentas |
+| 4.1 | Proponer el modelo | Documento corto con `Experience`, `Education`, `Skill`, `Evidence`, `Requirement` (doc. 22 §4.1): campos, colección Firestore (`users/{uid}/experiences`, `opportunities/{id}/requirements`), quién lee y escribe, y origen de cada dato | C | **U aprueba** |
+| 4.2 | Implementar | Modelos en `domain/model/`, repositorios en `data/`, reglas en `infra/firestore.rules` con pruebas en `infra/test/` | X | Reglas probadas: dueño escribe, empresa receptora lee solo lo compartido |
+| 4.3 | Migrar el perfil actual | Al abrir el perfil, si existen textos y no hay experiencias, crear una `Experience` con origen `DECLARED` por bloque de texto, sin borrar los textos originales | X | 0 pérdida de datos; prueba con cuenta antigua |
+| 4.4 | Campos estructurados en ofertas | Agregar al formulario de publicar y al modelo: tipo de contrato (lista de modalidades peruanas), jornada, educación mínima, experiencia requerida y vigencia (30 días por defecto, renovable); filtros en Explorar | X | Filtros funcionando; ofertas vencidas fuera del listado |
+
+## Fase 5 — Perfil inteligente (IA)
+
+| # | Qué | Cómo | Resp. | Terminado cuando |
+|---|---|---|---|---|
+| 5.1 | Texto del PDF y datos personales ocultos | Extraer el texto en el teléfono con una biblioteca de PDF (evaluar `pdfbox-android` y su peso); reemplazar DNI, teléfonos, correos y direcciones con expresiones regulares antes de enviarlo. Si el PDF es una imagen, avisar y enviar el PDF con consentimiento explícito | C | El modelo no recibe datos personales (prueba con CV de ejemplo) |
+| 5.2 | `extractProfile` con citas | Nueva operación en `EmpuAssistant` con `Schema` estructurado: listas de experiencias, estudios y habilidades, cada una con `quote`. Validación en `AssistantContracts`: la cita debe aparecer en el texto normalizado (sin tildes ni espacios dobles); si no, se descarta. Aumentar `maxOutputTokens` o extraer por secciones | C | Conjunto de 20 CV: ≥ 90 % de experiencias bien extraídas y 0 datos sin cita |
+| 5.3 | Revisión por elemento | Pantalla con una tarjeta por dato propuesto (cita visible, origen «del CV») y botones Aceptar / Corregir / Descartar; solo lo aceptado se guarda como `Experience` / `Education` / `Skill` | C | Nada se guarda sin confirmar |
+| 5.4 | Bitácora → experiencia | En `JournalViewModel`, preguntas guiadas (qué hiciste, para quién, resultado, qué aprendiste) y `structureJournalEntry` que propone una `Experience` con origen `JOURNAL`; las confirmadas por la empresa pasan a `CONFIRMED` | C/X | Experiencia confirmada al CV en < 2 min |
+| 5.5 | Calidad del CV | Reglas para lo medible (secciones vacías, experiencias sin resultado, CV de más de 2 páginas) + IA para sugerir reformulaciones con hechos propios (validadas con citas) | C | Sugerencias sin hechos nuevos |
+| 5.6 | Perfil completo | Gestor de varios CV con nombre, foto opcional (subida a Supabase), idiomas con nivel, certificaciones y enlaces | X | Pantallas y reglas con pruebas |
+
+## Fase 6 — Publicar con requisitos
+
+| # | Qué | Cómo | Resp. | Terminado cuando |
+|---|---|---|---|---|
+| 6.1 | Requisitos estructurados | `structureRequirements` en `EmpuAssistant`: la descripción se convierte en requisitos obligatorios y deseables por categoría; quien publica los confirma o edita antes de publicar; se guardan en `opportunities/{id}/requirements` | C | 30 ofertas: ≥ 85 % bien clasificados |
+| 6.2 | Preguntas de filtro | Hasta 3 por oferta: sí/no, número o texto, con opción «eliminatoria»; prediseñadas (disponibilidad sábados, movilidad propia) o propias. Respuestas guardadas en la postulación; reglas validan formato | X | La empresa ve las respuestas; las eliminatorias separan postulaciones sin borrarlas |
+| 6.3 | Duplicar y plantillas | Botón «Duplicar» en el detalle propio (copia sin postulaciones) y plantillas por categoría en el formulario | X | Funciona entre dos cuentas de prueba |
+
+## Fase 7 — Candidatura
+
+| # | Qué | Cómo | Resp. | Terminado cuando |
+|---|---|---|---|---|
+| 7.1 | Coincidencia por requisito | `assessRequirements`: reglas para campos estructurados (distrito, modalidad, disponibilidad, educación, experiencia) e IA solo para requisitos de texto libre frente a evidencias; estados cumple / parcial / no indicado / incompatible. **Eliminar el puntaje de hasta 92** de `explainOpportunityMatch` | C | 40 pares perfil-oferta: nunca «no cumple» si el dato solo falta |
+| 7.2 | Postulación guiada | `ApplyViewModel` con `StateFlow` y pasos: coincidencia → CV (elegir o adaptado; `adaptCvSections` muestra cambios por sección con aceptar/rechazar) → presentación (`draftPresentation`, editable, validada con citas) → preguntas de filtro → disponibilidad → «así te verá la empresa» → enviar. Reemplaza el diálogo «Confirmar postulación» | C | Postulación con presentación en < 3 min; flujo manual si falla la IA |
+| 7.3 | Postulación rápida | Si el perfil está completo y la oferta no tiene preguntas: botón «Postulación rápida» que salta a la revisión final | C | Un toque + confirmación |
+| 7.4 | Pendientes antes de enviar | Reglas en `ApplyViewModel`: falta CV, disponibilidad, respuesta obligatoria o correo verificado | X | Lista clara antes del botón enviar |
+| 7.5 | Estados «Vista» y «Entrevista» | Al abrir una postulación, la empresa marca `viewedAt`; nuevo estado `interview`; reglas y `ApplicationStage` actualizados; recordatorio local a los 7 días sin cambios (WorkManager de una sola vez) | X | Pruebas de reglas y unitarias; aviso al cambiar |
+| 7.6 | Agenda de entrevistas | La empresa propone fecha, hora y lugar o enlace como mensaje especial; el postulante acepta o pide otro horario; «Agregar al calendario» con `Intent.ACTION_INSERT` de `CalendarContract` | X | Flujo completo entre dos cuentas |
 
 ## Fase 8 — Lado empresa
 
-| # | Paso | Resp. | Criterio |
-|---|---|---|---|
-| 8.1 | Pipeline por etapas (nuevos, preseleccionados, entrevista, seleccionados, descartados) | X | Doc. 20 |
-| 8.2 | Notas internas, plantillas de mensaje (citar, descartar con respeto), estadísticas de la oferta | X | Doc. 20 |
-| 8.3 | Resumen de candidatos en servidor: tabla requisito × candidato con evidencia; sin atributos protegidos, puntajes ni orden | C | Permisos verificados en servidor; uso registrado; 0 menciones de atributos protegidos |
+| # | Qué | Cómo | Resp. | Terminado cuando |
+|---|---|---|---|---|
+| 8.1 | Pipeline | `CandidatesScreen` con pestañas por etapa (nuevos, preseleccionados, entrevista, seleccionados, descartados); mover entre etapas actualiza el estado con las reglas existentes | X | Pruebas de reglas por transición |
+| 8.2 | Notas, plantillas y estadísticas | Notas internas en `opportunities/{id}/applications/{uid}/notes` (solo dueño de la oferta); plantillas de mensaje fijas; estadísticas con conteos (vistas, postulaciones, tiempo de respuesta) | X | La persona postulante no puede leer las notas (prueba de reglas) |
+| 8.3 | Resumen de candidatos con IA | Edge Function en Supabase: verifica el token de Firebase y que la persona sea dueña de la oferta, lee solo postulaciones autorizadas, arma la tabla requisito × candidato con evidencia, sin atributos protegidos, puntajes ni orden; registra cada solicitud y limita el uso diario | C | 0 menciones de atributos protegidos; mismo formato para todos; acceso denegado a terceros |
 
 ## Fase 9 — Servidor y avisos
 
-| # | Paso | Resp. | Corrige | Criterio |
+| # | Qué | Cómo | Resp. | Terminado cuando |
 |---|---|---|---|---|
-| 9.1 | Supabase Edge Functions con cuenta de servicio de permisos mínimos; verificación de tokens de Firebase | C | — | Rechaza llamadas sin sesión |
-| 9.2 | Notificaciones push (FCM) de mensajes y estados; preferencias por tipo | C | E7 / C1 | Aviso en < 10 s en el teléfono |
-| 9.3 | Retirar el servicio periódico con consultas N+1 | X | C4 | Sin lecturas de colecciones completas en segundo plano |
-| 9.4 | Eliminación de cuenta automática, incluidos los CV en Supabase | C | C8 | Prueba con cuenta completa sin datos huérfanos |
-| 9.5 | Cola de moderación en la nube con responsable y tiempos | C + U (responsable) | C8 | Reporte → decisión registrada |
-| 9.6 | Centro de notificaciones dentro de la app | X | Doc. 20 | Historial de avisos |
+| 9.1 | Base del servidor | Carpeta `infra/supabase/functions/`; cuenta de servicio de Firebase con permisos mínimos guardada como secreto (`supabase secrets set`); función común que verifica tokens de Firebase | C (U crea la cuenta de servicio) | Rechaza llamadas sin sesión |
+| 9.2 | Notificaciones push | La app guarda su token FCM en `users/{uid}/devices`; al enviar un mensaje o cambiar una postulación, la app llama a la función, que confirma el cambio en Firestore y envía el aviso con FCM HTTP v1. Respetar las preferencias por tipo | C | Aviso en < 10 s en el teléfono |
+| 9.3 | Quitar el servicio N+1 | Eliminar las consultas de `ActivityNotifications` que leen colecciones completas; dejar WorkManager solo como respaldo sin red | X | Sin lecturas de colecciones completas en segundo plano |
+| 9.4 | Eliminación automática | Portar `infra/functions/account-deletion.cjs` a una Edge Function e incluir el borrado de `application-cvs/{uid}/` en Supabase | C | Prueba con cuenta completa sin datos huérfanos |
+| 9.5 | Moderación en la nube | Desplegar la cola de `infra/moderation-ui` contra la función; responsable definido por el usuario | C + U | Reporte → decisión registrada |
+| 9.6 | Centro de notificaciones | Guardar cada aviso en `users/{uid}/notifications`; pantalla con historial y «marcar como leído» | X | Historial visible |
 
-## Fase 10 — Ofertas reales
+## Fase 10 — Confianza y señales de mercado
 
-| # | Paso | Resp. | Criterio |
-|---|---|---|---|
-| 10.1 | Crear cuentas de Careerjet (partner) y Jooble (API) y entregar las claves | **U** | Claves guardadas como secreto en Supabase |
-| 10.2 | Medir cuántas ofertas reales hay para Arequipa y Perú | C | Informe con volumen por fuente |
-| 10.3 | Importador diario: deduplicar, marcar vencidas, guardar como externas con origen visible | C/X | Sin duplicados; vencidas retiradas |
-| 10.4 | Postulación externa asistida: CV y presentación preparados, oferta abierta dentro de la app, registro y recordatorios | C | Seguimiento unificado en Actividad |
-| 10.5 | Compartir oferta por WhatsApp con App Links + vista web pública mínima | X | Un enlace abre el detalle |
-| 10.6 | Aliados locales que publican directo; «reclamar oferta» para convertir externas en internas | U + C | Primeros 3 aliados y 20 ofertas vigentes |
+| # | Qué | Cómo | Resp. | Terminado cuando |
+|---|---|---|---|---|
+| 10.1 | Valoraciones de empresa | Tras un trabajo completado, la persona califica (1–5 y 3 aspectos) en `companies/{id}/reviews`; promedio visible en la ficha; reglas: una valoración por trabajo confirmado | X | Pruebas de reglas |
+| 10.2 | Seguir, ocultar y similares | Seguir empresa (`users/{uid}/following`), ocultar aviso (local), «Avísame con similares» crea una búsqueda guardada, y ofertas similares por categoría y distrito | X | Funciona con dos cuentas |
+| 10.3 | Etiquetas | «Nuevo» (< 48 h) y «Urgente» (campo marcado por quien publica) en `OpportunityCard` | X | Visibles en Explorar |
+| 10.4 | Sueldos de referencia | Agregado por categoría y unidad de pago desde las ofertas publicadas (mínimo 5 para mostrar) | C | Solo aparece con datos suficientes |
+| 10.5 | Capacitación y CUL | Si un requisito queda «te falta», enlace a Capacita-T / Jóvenes Productivos; CUL opcional subido por la persona como señal de confianza | X | Enlaces y carga funcionando |
+| 10.6 | Inclusión | Campo «oferta inclusiva» al publicar y filtro en Explorar | X | Filtro funcionando |
 
-## Fase 11 — Confianza y señales de mercado
+## Fase 11 — Empu y diseño
 
-| # | Paso | Resp. | Ref. |
-|---|---|---|---|
-| 11.1 | Valoraciones y reseñas de empresa tras el proceso o el trabajo | X | P1 |
-| 11.2 | Seguir empresa, ocultar aviso, «avísame con similares», ofertas similares | X | P7, P8 |
-| 11.3 | Etiquetas «Urgente» y «Nuevo» | X | P6 |
-| 11.4 | Sueldos de referencia por tipo de trabajo (desde las ofertas) | C | P2 |
-| 11.5 | Enlaces a Capacita-T / Jóvenes Productivos para requisitos faltantes; CUL opcional como señal | X | P11, P12 |
-| 11.6 | Filtro e información de inclusión | X | P5 |
-
-## Fase 12 — Empu y diseño
-
-| # | Paso | Resp. | Ref. |
-|---|---|---|---|
-| 12.1 | Fluidez: animar al dibujar, reutilizar formas | C | Doc. 18 E1–E2 |
-| 12.2 | Cara expresiva: cejas, párpados, transición suave entre ánimos | C | Doc. 18 E3–E5 |
-| 12.3 | Comportamiento: mirada que sigue al dedo, poses con resortes, movimiento secundario, reacciones a hechos reales, reposo variado | C | Doc. 18 E6–E10 |
-| 12.4 | Exportación de poses de Empu en PNG transparente para documentos y presentaciones | X | — |
-| 12.5 | Microinteracciones (guardar, «Enviado ✓», háptica) y carga con esqueletos | X | Doc. 18 D2–D3 |
-| 12.6 | Ilustraciones en el estilo de Empu, tipografía de marca, iconos uniformes, modo oscuro afinado | U (estilo) + X | Doc. 18 V1–V4 |
-| 12.7 | Auditoría de cada pantalla con las skills `impeccable` y `ui-ux-pro-max`; captura de las 18 combinaciones; TalkBack y texto al 200 % | C + U | Doc. 17 §5 |
-
-## Fase 13 — Escala, calidad y publicación
-
-| # | Paso | Resp. | Ref. |
-|---|---|---|---|
-| 13.1 | Caché persistente de Firestore (con limpieza al cerrar sesión) y paginación del feed | X | C3 |
-| 13.2 | Textos en `strings.xml` | X | Doc. 17 §5 |
-| 13.3 | Pruebas Compose de 5 recorridos y capturas de referencia en CI | X | Doc. 17 §7 |
-| 13.4 | Sentry + JankStats | C | Doc. 17 §8.3 |
-| 13.5 | Baseline Profile propio con variante `benchmarkDemo` | C | Doc. 16 |
-| 13.6 | Proyecto Firebase de producción, clave de firma, Data Safety, política pública, inscripción ANPD | U + C | Doc. 17 §8.6–8.7 |
-| 13.7 | Prueba cerrada en Google Play: 12+ personas durante 14 días | U | Requisito de Play |
-
-## Fase 14 — Después
-
-Búsqueda conversacional, práctica de entrevistas con Empu, Kotlin Multiplatform etapa 1 (lógica compartida) y, con Mac disponible, app para iPhone.
-
-**No hacer:** sugerir mensajes con IA, IA en Actividad (usar reglas), pagos dentro de la app, scraping de portales.
+| # | Qué | Cómo | Resp. | Terminado cuando |
+|---|---|---|---|---|
+| 11.1 | Fluidez de Empu | En `ui/components/Empu.kt`, pasar las fases como lambdas leídas dentro del `Canvas` y reutilizar `Path` con `drawWithCache` | C | 0 recomposiciones por frame (Layout Inspector) |
+| 11.2 | Cara expresiva | Cejas con 5 posiciones, párpados animados (~120 ms) e interpolación de boca, ojos y cejas entre ánimos | C | Cada ánimo se reconoce en una captura |
+| 11.3 | Comportamiento | Mirada que sigue el toque (`pointerInput` → `EmpuDirector`), poses con resortes, movimiento secundario de gorra y mochila, reacciones a hechos reales vía `EmpuDirector`, reposo variado dentro de la ventana de 10 s | C | Criterios del doc. 18 §7 |
+| 11.4 | Poses exportables | Prueba de depuración que dibuja Empu con el mismo código y exporta PNG transparente (1024 px) en `docs/assets/empu/` | X | Poses actualizadas para documentos y presentaciones |
+| 11.5 | Microinteracciones y esqueletos | Rebote al guardar, «Enviado ✓» al postular, `HapticFeedback` en confirmaciones, tarjetas esqueleto en lugar del indicador de carga | X | Visible en las pantallas principales |
+| 11.6 | Identidad visual | U elige estilo; ilustraciones de estados vacíos en el trazo de Empu, tipografía de marca como fuente descargable, iconos Material Symbols Rounded, modo oscuro con más separación de superficies | U + X | Revisión visual aprobada |
+| 11.7 | Auditoría de pantallas | Pasar cada pantalla por las skills `impeccable` (audit/polish) y `ui-ux-pro-max` (guía de Jetpack Compose); capturas de las 18 combinaciones; prueba con TalkBack y texto al 200 % | C + U | Hallazgos corregidos y registrados |
 
 ---
 
-## Orden de ejecución y paralelismo
+## Orden y paralelismo
 
 ```
-Fase 0 ──► Fase 1 (entrega)
+Fase 0 ─► Fase 1 (entrega del curso)
    │
-   └──► Fase 2 (MVVM) ──► Fase 3 (cuenta) ──► Fase 4 (datos) ──► Fase 5 (perfil IA)
-                                                    │                 │
-                                                    └──► Fase 6 ──────┴──► Fase 7 (candidatura) ──► Fase 8 (empresa)
-   Fase 9 (servidor) en paralelo desde la Fase 3 ──────────────────────────► habilita 8.3, 9.2, 10.3
-   Fase 10 (ofertas) en cuanto haya claves
-   Fase 12 (Empu y diseño) en paralelo, sin tocar los mismos archivos que la fase activa
-   Fase 13 al final, antes de publicar
+   └─► Fase 2 (MVVM) ─► Fase 3 (cuenta) ─► Fase 4 (datos) ─► Fase 5 (perfil IA) ─┐
+                                               └─► Fase 6 (publicar) ────────────┴─► Fase 7 (candidatura) ─► Fase 8 (empresa)
+   Fase 9 (servidor) en paralelo desde la Fase 3; habilita 8.3 y 9.2
+   Fase 10 (confianza) después de la Fase 7
+   Fase 11 (Empu y diseño) en paralelo, sin tocar los archivos de la fase activa
 ```
 
-**Reparto sugerido:** Codex toma los pasos marcados **X** (refactors, campos, reglas, UI repetitiva). Claude toma los pasos **C** (IA, flujos nuevos, servidor, revisión de lo hecho por Codex). El usuario cubre los pasos **U** (cuentas, claves, aprobaciones y pruebas en teléfono). Ninguna rama se une a `main` sin pruebas en verde y aprobación del usuario.
+**Reparto:** Codex los pasos **X**, Claude los pasos **C** y la revisión del trabajo de Codex, y el usuario los pasos **U** (aprobaciones, cuentas y pruebas en el teléfono).
