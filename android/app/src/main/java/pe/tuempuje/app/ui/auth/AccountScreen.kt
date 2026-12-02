@@ -298,6 +298,7 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
         if (authGate && state.uid == null && auth.currentUser == null) TextButton(enabled = !state.loading, onClick = onChoosePurpose) { Text("Cambiar tipo de cuenta") }
         if (authGate && state.uid == null) TextButton(onClick = { showTerms = true }) { Text("Términos y servicios") }
         if (state.uid != null && !authGate) {
+            if (isEmployer) CompanyVerificationPanel(FirebaseServices(auth, firestore, BuildConfig.FIREBASE_LOCAL), state.uid!!)
             if (!isEmployer && !state.profileLoadFailed) {
                 Text("Perfil profesional", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("Prepara tu presentación para nuevas oportunidades", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

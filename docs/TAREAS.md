@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 3.5 — Verificación de empresas
+
+Implementado en `codex/3.5`: solicitud privada con RUC (formato/dígito verificador) o dominio del correo corporativo verificado. CompanyVerificationViewModel observa StateFlow y envía la solicitud mediante repositorio. El perfil permite solicitar y consultar el estado; la ficha de oferta muestra insignia solo con identidad pública aprobada cuyo nombre coincide con la empresa publicada.
+
+- Colecciones separadas: companyVerificationRequests contiene el dato privado; companyVerifications solo nombre y estado revisados. La app no puede escribir la proyección pública ni aprobar su solicitud. Las reglas restringen solicitante, tipo, longitud, empresa y correo. Casos de privacidad/autoaprobación añadidos.
+- Panel administrativo local ampliado con cola de empresas y aprobar/rechazar; decisión y auditoría en transacción. El equipo debe comprobar identidad y representación: un checksum o correo no prueba por sí solo la identidad empresarial. No se ha aprobado ninguna cuenta automáticamente.
+- Compilación demo correcta; comprobación de sintaxis Node correcta para panel, servidor y módulo. Sin baterías de pruebas por instrucción del usuario. Reglas sin desplegar, revisión real y distintivo entre cuentas pendientes de comprobación en servicio. El responsable humano de revisión sigue pendiente.
+
 ## Paso 3.4 — Registro y perfil mínimo guiados
 
 Implementado en `codex/3.4`: creación inicial con correo/contraseña, verificación y términos antes del perfil; tres pantallas para nombre/celular, distrito/intereses y disponibilidad o empresa. Las contraseñas permanecen solo en memoria. Disponibilidad usa opciones editables; errores visibles junto al paso, botón Atrás y borrador de presentación conservado con rememberSaveable. El ViewModel valida y guarda el perfil completo en una operación.

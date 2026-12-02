@@ -748,3 +748,15 @@ test('sesión anónima solo lee ofertas publicadas sin acceder a perfiles ni esc
   await assertFails(setDoc(doc(guest, 'opportunities', 'oferta', 'applications', 'visitante'), application('visitante')));
   await assertFails(setDoc(doc(guest, 'users', 'visitante'), profile('visitante')));
 });
+
+
+test('solo moderación concede verificación y la solicitud es privada', async () => {
+  const owner = user('cliente');
+  const request = doc(owner, 'companyVerificationRequests', 'cliente');
+  const value = { ownerId: 'cliente', organization: 'Empresa de prueba', kind: 'ruc', value: '20100047218', status: 'pending', requestedAt: serverTimestamp() };
+  await assertSucceeds(setDoc(request, value));
+  await assertSucceeds(getDoc(request));
+  await assertFails(getDoc(doc(user('otro'), 'companyVerificationRequests', 'cliente')));
+  await assertFails(updateDoc(request, { status: 'approved' }));
+  await assertFails(setDoc(doc(owner, 'companyVerifications', 'cliente'), { status: 'approved', organization: 'Empresa de prueba' }));
+});

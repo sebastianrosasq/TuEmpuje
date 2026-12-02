@@ -57,7 +57,7 @@ import pe.tuempuje.app.ui.candidates.*
 import pe.tuempuje.app.ui.profile.*
 
 @Composable
-internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel, onBack: () -> Unit, onCandidates: (String) -> Unit, onEdit: (String) -> Unit, onProfile: () -> Unit, onPrepareCv: (String) -> Unit, onChat: (String, String) -> Unit, onApplied: () -> Unit) {
+internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel, onBack: () -> Unit, onCandidates: (String) -> Unit, onEdit: (String) -> Unit, onProfile: () -> Unit, onPrepareCv: (String) -> Unit, onChat: (String, String) -> Unit, onApplied: () -> Unit, services: pe.tuempuje.app.data.FirebaseServices? = null) {
     var confirmApplication by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmWithdraw by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmRemove by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
@@ -302,6 +302,7 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
                             Text(if (opportunity.publicBusinessName.isBlank()) "Perfil personal" else "Perfil de negocio", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
+                    if (services != null && opportunity.publicBusinessName.isNotBlank()) pe.tuempuje.app.ui.auth.VerifiedCompanyBadge(services, opportunity.ownerId, opportunity.publicBusinessName)
                     if (opportunity.publicBusinessSector.isNotBlank()) DetailRow("Rubro", opportunity.publicBusinessSector)
                     if (opportunity.publicBusinessDescription.isNotBlank()) Text(opportunity.publicBusinessDescription, style = MaterialTheme.typography.bodyMedium)
                     Text("Datos declarados por quien publica. TuEmpuje no certifica identidad ni condiciones; confirma los detalles antes de compartir información.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

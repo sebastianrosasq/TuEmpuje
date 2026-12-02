@@ -99,3 +99,5 @@ async function main(args) {
 
 if (require.main === module) main(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1; });
 module.exports = { listOpenReports, resolveReport, listOpenDisputes, resolveDispute, listOpenConversationReports, resolveConversationReport };
+
+Object.assign(module.exports, require('./company-verification.cjs'));

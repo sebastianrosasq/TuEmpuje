@@ -62,6 +62,33 @@ service cloud.firestore {
         && (!('portfolio' in data) || textWithin(data.portfolio, 0, 500));
     }
 
+    match /companyVerifications/{uid} {
+      // This projection contains only reviewed public identity, never the RUC/domain.
+      allow get: if request.auth != null;
+      allow list, write: if false;
+    }
+
+    match /companyVerificationRequests/{uid} {
+      function validRequest() {
+        let data = request.resource.data;
+        let profile = get(/databases/$(database)/documents/users/$(uid)).data;
+        return data.keys().hasOnly(['ownerId', 'organization', 'kind', 'value', 'status', 'requestedAt'])
+          && data.keys().hasAll(['ownerId', 'organization', 'kind', 'value', 'status', 'requestedAt'])
+          && data.ownerId == uid && data.status == 'pending' && data.requestedAt == request.time
+          && profile.get('accountType', '') == 'company' && data.organization == profile.get('organization', '')
+          && textWithin(data.organization, 2, 100)
+          && ((data.kind == 'ruc' && data.value is string && data.value.matches('[0-9]{11}'))
+            || (data.kind == 'domain' && textWithin(data.value, 3, 253)
+              && data.value.matches('[a-z0-9.-]+')
+              && request.auth.token.email.split('@')[1].lower() == data.value));
+      }
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, delete: if false;
+      allow create: if verifiedEmail() && active(uid) && request.auth.uid == uid && validRequest();
+      allow update: if verifiedEmail() && active(uid) && request.auth.uid == uid
+        && resource.data.status != 'pending' && validRequest();
+    }
+
     match /deletionRequests/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list, update, delete: if false;

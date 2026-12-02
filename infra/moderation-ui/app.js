@@ -14,6 +14,7 @@ function card(item, type) {
   const box = document.createElement('article'); box.className = 'card';
   box.append(renderText('h3', type === 'disputes' ? 'Reporte de referencia' : (item.reason || 'Reporte')));
   box.append(renderText('p', item.details || 'Sin detalles'));
+  if (type === 'companies') box.append(renderText('p', `${item.organization || ''} · ${item.kind || ''}: ${item.value || ''}`));
   if (item.context) {
     box.append(renderText('h4', item.context.title || (type === 'disputes' ? 'Referencia' : 'Oportunidad')));
     if (item.context.description) box.append(renderText('p', item.context.description));
@@ -25,7 +26,7 @@ function card(item, type) {
   const operator = document.createElement('input'); operator.id = inputId; operator.maxLength = 100; operator.autocomplete = 'off';
   box.append(label, operator);
   const row = document.createElement('div'); row.className = 'actions';
-  for (const [action, title] of (type === 'reports' ? [['keep','Mantener oportunidad'],['remove','Retirar oportunidad']] : type === 'disputes' ? [['keep','Mantener referencia'],['hide','Ocultar referencia']] : [['review','Marcar como revisado']])) {
+  for (const [action, title] of (type === 'companies' ? [['approve','Aprobar empresa'],['reject','Rechazar solicitud']] : type === 'reports' ? [['keep','Mantener oportunidad'],['remove','Retirar oportunidad']] : type === 'disputes' ? [['keep','Mantener referencia'],['hide','Ocultar referencia']] : [['review','Marcar como revisado']])) {
     const button = renderText('button', title); button.className = action === 'keep' ? 'secondary' : '';
     button.addEventListener('click', async () => {
       if (!operator.value.trim()) { message.textContent = 'Escribe el nombre de quien revisa'; operator.focus(); return; }
@@ -43,8 +44,8 @@ function card(item, type) {
 async function load() {
   refresh.disabled = true;
   try {
-    const [reports, disputes, conversations] = await Promise.all([api('/api/reports'), api('/api/disputes'), api('/api/conversations')]);
-    for (const [type, items] of [['reports', reports], ['disputes', disputes], ['conversations', conversations]]) {
+    const [reports, disputes, conversations, companies] = await Promise.all([api('/api/reports'), api('/api/disputes'), api('/api/conversations'), api('/api/companies')]);
+    for (const [type, items] of [['reports', reports], ['disputes', disputes], ['conversations', conversations], ['companies', companies]]) {
       const root = document.querySelector(`#${type}`); root.replaceChildren();
       if (!items.length) { const empty = renderText('p', 'No hay casos pendientes'); empty.className = 'empty'; root.append(empty); }
       else items.forEach(item => root.append(card(item, type)));

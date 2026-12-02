@@ -57,10 +57,11 @@ function createModerationServer({ db, token, actions = moderation }) {
       return reply(401, { error: 'Sesión no autorizada' });
     }
     try {
+      if (req.method === 'GET' && url.pathname === '/api/companies') return reply(200, await actions.listCompanyRequests(db));
       if (req.method === 'GET' && url.pathname === '/api/reports') return reply(200, await addCaseContext(db, await actions.listOpenReports(db), 'reports'));
       if (req.method === 'GET' && url.pathname === '/api/disputes') return reply(200, await addCaseContext(db, await actions.listOpenDisputes(db), 'disputes'));
       if (req.method === 'GET' && url.pathname === '/api/conversations') return reply(200, await addCaseContext(db, await actions.listOpenConversationReports(db), 'conversations'));
-      const match = url.pathname.match(/^\/api\/(reports|disputes|conversations)\/([^/]+)\/resolve$/);
+      const match = url.pathname.match(/^\/api\/(reports|disputes|conversations|companies)\/([^/]+)\/resolve$/);
       if (req.method === 'POST' && match) {
         if (req.headers.origin !== `http://${host}` || !String(req.headers['content-type'] || '').startsWith('application/json')) {
           return reply(403, { error: 'Solicitud no permitida' });
@@ -76,7 +77,9 @@ function createModerationServer({ db, token, actions = moderation }) {
         if (!id || id.includes('/') || !body || typeof body.operator !== 'string' || typeof body.action !== 'string') {
           return reply(400, { error: 'Datos incompletos' });
         }
-        const result = match[1] === 'reports'
+        const result = match[1] === 'companies'
+          ? await actions.resolveCompanyRequest(db, id, body.action, body.operator)
+          : match[1] === 'reports'
           ? await actions.resolveReport(db, id, body.action, body.operator)
           : match[1] === 'disputes'
             ? await actions.resolveDispute(db, id, body.action, body.operator)
