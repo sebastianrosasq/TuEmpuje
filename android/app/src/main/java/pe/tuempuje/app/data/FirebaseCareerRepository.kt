@@ -78,7 +78,7 @@ class FirebaseCareerRepository(private val auth: FirebaseAuth, private val db: F
     }
     override suspend fun saveEducation(uid: String, value: Education, sources: List<Evidence>) {
         require(value.institution.trim().length in 2..160 && value.program.trim().length in 2..160 && value.description.length <= 1000 &&
-            value.status in setOf("En curso", "Completado", "Incompleto") && validCareerMonth(value.start) && validCareerMonth(value.end) &&
+            value.status in setOf("Sin indicar", "En curso", "Completado", "Incompleto") && validCareerMonth(value.start) && validCareerMonth(value.end) &&
             (value.start.isEmpty() || value.end.isEmpty() || value.start <= value.end) && value.evidenceIds.size <= 8 && value.evidenceIds.all(::validCareerId)) { "Revisa los datos de formación" }
         save(uid, "education", value.id, value.fields(), sources)
     }

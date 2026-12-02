@@ -30,7 +30,9 @@ interface AssistantGateway {
     suspend fun draftOpportunity(input: String, noExperienceRequired: Boolean? = null, category: String = "", taskDetails: String = ""): OpportunityDraft
 }
 
-class EmpuAssistant(private val services: FirebaseServices) : AssistantGateway {
+class EmpuAssistant(private val services: FirebaseServices) : AssistantGateway, ProfileExtractionGateway {
+    private val profileExtractor = FirebaseProfileExtractor(services)
+    override suspend fun extractProfile(source: String) = profileExtractor.extractProfile(source)
     override suspend fun reviewResumePdf(pdf: ByteArray, opportunityRequirements: String): ResumeSuggestion {
         require(!services.isLocal && services.auth.currentUser != null)
         require(pdf.size in 5..4_000_000 && pdf.copyOfRange(0, 5).contentEquals("%PDF-".toByteArray()))

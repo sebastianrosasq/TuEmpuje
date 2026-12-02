@@ -13,7 +13,7 @@ data class Experience(
 )
 
 data class Education(
-    val id: String, val institution: String, val program: String, val status: String = "En curso",
+    val id: String, val institution: String, val program: String, val status: String = "Sin indicar",
     val start: String = "", val end: String = "", val description: String = "", val evidenceIds: List<String> = emptyList(),
     val origin: CareerOrigin = CareerOrigin.DECLARED,
 )

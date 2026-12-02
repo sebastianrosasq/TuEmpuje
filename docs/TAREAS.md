@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 5.2 — Propuestas de perfil con citas
+
+Preparado en `codex/5.2`: EmpuAssistant incorpora ProfileExtractionGateway mediante FirebaseProfileExtractor. Extrae experiencias, formación y habilidades con esquema JSON, 8.192 tokens de salida, un reintento solo ante respuesta no interpretable y caché en memoria por UID/hash. IDs deterministas evitan duplicados al repetir el mismo texto. Ninguna propuesta se guarda automáticamente.
+
+Cada cita se verifica contra el texto minimizado normalizado. Además, los campos cualitativos deben ser fragmentos presentes en esa cita: una cita verdadera no justifica un cargo inventado. Los datos no respaldados se descartan y cuentan para informar. Fechas solo con mes y año verificables; estado de estudios ausente queda Sin indicar. No se completa educación ni experiencia por inferencia.
+
+Compilación demo correcta antes del ajuste de IDs deterministas, que se compila junto a la integración 5.3. No se evaluaron 20 CV ni se acreditan las metas de precisión/latencia del plan. Falta revisión por elemento e integración de pantalla en 5.3; el flujo antiguo todavía no se declara sustituido. Sin baterías de pruebas por instrucción del usuario.
+
 ## Paso 5.1 — Extracción local y minimización
 
 Preparado en `codex/5.1`: ResumeTextExtractor usa PDFBox Android en IO, serializa lectura, respeta el límite de 4 MB y añade límites de 20 páginas y 60.000 caracteres sin truncar silenciosamente. Comprueba cancelación durante extracción y cierra documento/temporales. ResumePrivacy filtra patrones de correo, celular, DNI, domicilio y datos conocidos, devolviendo texto, páginas, número de sustituciones y hash. Reconoce ausencia de texto para solicitar consentimiento separado en PDF escaneado.

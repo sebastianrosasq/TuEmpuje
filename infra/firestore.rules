@@ -126,7 +126,7 @@ service cloud.firestore {
     function validCareerEducation(uid, data) {
       return data.keys().hasOnly(['schemaVersion', 'createdAt', 'updatedAt', 'institution', 'program', 'status', 'start', 'end', 'description', 'evidenceIds', 'origin'])
         && careerBase(data) && meaningfulText(data.institution, 2, 160) && meaningfulText(data.program, 2, 160)
-        && data.status in ['En curso', 'Completado', 'Incompleto'] && careerPeriod(data)
+        && data.status in ['Sin indicar', 'En curso', 'Completado', 'Incompleto'] && careerPeriod(data)
         && textWithin(data.description, 0, 1000) && careerSources(uid, data.evidenceIds) && data.origin in ['DECLARED', 'CV'];
     }
     function validCareerSkill(uid, data) {
