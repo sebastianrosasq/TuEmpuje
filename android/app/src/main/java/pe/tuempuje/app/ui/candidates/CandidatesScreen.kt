@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import pe.tuempuje.app.domain.model.needsReview
 import pe.tuempuje.app.domain.model.Opportunity
 import pe.tuempuje.app.presentation.OpportunityViewModel
 import androidx.core.content.FileProvider
@@ -47,6 +48,7 @@ internal fun CandidatesScreen(opportunity: Opportunity?, model: OpportunityViewM
     val context = LocalContext.current
     val cvScope = rememberCoroutineScope()
     var cvMessage by remember { mutableStateOf<String?>(null) }
+    var filterConditions by remember { mutableStateOf(false) }
     var openingCv by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<pe.tuempuje.app.data.Candidate?>(null) }
     var completing by remember { mutableStateOf<pe.tuempuje.app.data.Candidate?>(null) }
@@ -107,7 +109,9 @@ internal fun CandidatesScreen(opportunity: Opportunity?, model: OpportunityViewM
             if (!model.candidatesLoading && model.candidateError == null && model.candidates.isEmpty()) {
                 AppEmptyState("Aún no hay postulaciones", "Cuando alguien postule aparecerá en esta sección")
             }
-            model.candidates.forEach { candidate ->
+            val flagged = model.candidates.filter { person -> person.screeningQuestions.any { question -> question.needsReview(person.screeningAnswers.firstOrNull { it.questionId == question.id }?.value.orEmpty()) } }
+            if (flagged.isNotEmpty()) FilterChip(filterConditions, { filterConditions = !filterConditions }, label = { Text("Revisar condiciones (${flagged.size})") })
+            (if (filterConditions) flagged else model.candidates).forEach { candidate ->
                 CandidateCard(candidate, canManage = opportunity.status in setOf("published", "closed") && !model.busy, canSelect = candidate.status in setOf("pending", "reviewing") && opportunity.status in setOf("published", "closed") && opportunity.selectedCount < opportunity.vacancies && !model.busy,
                     onSelect = { selected = candidate }, onReview = { model.updateCandidateStatus(opportunity.id, candidate.id, "reviewing") }, onReject = { rejecting = candidate }, onCancelSelection = { cancelling = candidate },
                     onComplete = { completing = candidate }, onChat = { onChat(opportunity.id, candidate.id) }, onReference = { referenceCandidate = candidate }, onPublicReferences = { publicCandidate = candidate },
@@ -155,6 +159,11 @@ internal fun CandidateCard(candidate: pe.tuempuje.app.data.Candidate, canManage:
             if (candidate.availability.isNotBlank()) DetailRow("Disponibilidad", candidate.availability)
             if (candidate.district.isNotBlank()) DetailRow("Distrito", candidate.district)
             if (candidate.education.isNotBlank()) DetailRow("Estudios o formación", candidate.education)
+            candidate.screeningQuestions.forEach { question ->
+                val answer = candidate.screeningAnswers.firstOrNull { it.questionId == question.id }?.value.orEmpty()
+                DetailRow(question.prompt, answer.ifBlank { "No indicada" })
+                if (question.needsReview(answer)) Text("Revisar condición de filtro", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)
+            }
             if (candidate.portfolio.isNotBlank()) DetailRow("Portafolio o proyectos", candidate.portfolio)
             if (candidate.status !in setOf("withdrawn", "cancelled")) OutlinedButton(onClick = onCv, modifier = Modifier.fillMaxWidth()) { Text("Abrir CV adjunto") }
             TextButton(onClick = onPublicReferences) { Text("Ver referencias compartidas") }

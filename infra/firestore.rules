@@ -350,6 +350,37 @@ service cloud.firestore {
         && (data.get('noExperienceRequired', false) != true || data.get('experienceMonths', null) == null || data.experienceMonths == 0);
     }
 
+    function screeningNumber(value) {
+      return value is string && value.size() <= 13 && value.matches('[0-9]{1,6}(\\.[0-9]{1,6})?') && float(value) <= 100000;
+    }
+    function validScreeningQuestion(q) {
+      return q is map && q.keys().hasAll(['id', 'prompt', 'type', 'required', 'eliminatory', 'expectedAnswer'])
+        && q.keys().hasOnly(['id', 'prompt', 'type', 'required', 'eliminatory', 'expectedAnswer'])
+        && q.id is string && q.id.matches('[A-Za-z0-9_-]{1,80}') && meaningfulText(q.prompt, 3, 180)
+        && q.type in ['BOOLEAN', 'NUMBER', 'TEXT'] && q.required is bool && q.eliminatory is bool && q.expectedAnswer is string
+        && ((!q.eliminatory && q.expectedAnswer == '') || (q.eliminatory && (
+          (q.type == 'BOOLEAN' && q.expectedAnswer in ['Sí', 'No']) || (q.type == 'NUMBER' && screeningNumber(q.expectedAnswer))
+          || (q.type == 'TEXT' && q.expectedAnswer == ''))));
+    }
+    function validScreeningQuestions(q) {
+      return q is list && q.size() <= 3 && (q.size() < 1 || validScreeningQuestion(q[0]))
+        && (q.size() < 2 || (validScreeningQuestion(q[1]) && q[0].id != q[1].id))
+        && (q.size() < 3 || (validScreeningQuestion(q[2]) && q[0].id != q[2].id && q[1].id != q[2].id));
+    }
+    function validScreeningAnswer(a, q) {
+      return a is map && a.keys().hasAll(['questionId', 'value']) && a.keys().hasOnly(['questionId', 'value'])
+        && a.questionId == q.id && a.value is string && a.value.size() <= 500
+        && ((!q.required && a.value == '') || (a.value.size() > 0 && (
+          (q.type == 'TEXT' && meaningfulText(a.value, 1, 500)) || (q.type == 'BOOLEAN' && a.value in ['Sí', 'No']) || (q.type == 'NUMBER' && screeningNumber(a.value)))));
+    }
+    function validScreeningApplication(data, source) {
+      let q = source.get('screeningQuestions', []);
+      let a = data.get('screeningAnswers', []);
+      return data.get('screeningQuestions', []) == q && a is list && a.size() == q.size()
+        && (a.size() < 1 || validScreeningAnswer(a[0], q[0])) && (a.size() < 2 || validScreeningAnswer(a[1], q[1]))
+        && (a.size() < 3 || validScreeningAnswer(a[2], q[2]));
+    }
+
     function validOpportunity(data) {
       return data.keys().hasAll([
           'ownerId', 'title', 'description', 'location', 'pay', 'duration',
@@ -359,13 +390,14 @@ service cloud.firestore {
           'ownerId', 'title', 'description', 'location', 'pay', 'duration',
           'vacancies', 'status', 'createdAt', 'ownerName', 'category', 'requirements', 'selectedCount', 'noExperienceRequired', 'workMode', 'contractType', 'jornada', 'minimumEducation', 'experienceMonths',
           'publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription', 'applicationDeadline',
-          'sourceType', 'sourceLabel', 'applyMode', 'updatedAt'
+          'sourceType', 'sourceLabel', 'applyMode', 'updatedAt', 'screeningQuestions'
         ])
         && data.ownerId == request.auth.uid
         && data.ownerName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
         && textWithin(data.ownerName, 2, 80)
         && meaningfulText(data.category, 2, 40)
         && meaningfulText(data.requirements, 2, 1500)
+        && validScreeningQuestions(data.get('screeningQuestions', []))
         && validEmploymentConditions(data)
         && (!('noExperienceRequired' in data) || data.noExperienceRequired is bool)
         && (!('workMode' in data) || data.workMode in ['Presencial', 'Híbrido', 'Remoto'])
@@ -515,7 +547,8 @@ service cloud.firestore {
           && opportunity().data.selectedCount < opportunity().data.vacancies
           && opportunity().data.ownerId != request.auth.uid
           && request.resource.data.keys().hasAll(['applicantId', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'status', 'createdAt'])
-          && request.resource.data.keys().hasOnly(['applicantId', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'status', 'createdAt', 'cvAttached'])
+          && request.resource.data.keys().hasOnly(['applicantId', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'status', 'createdAt', 'cvAttached', 'screeningQuestions', 'screeningAnswers'])
+          && validScreeningApplication(request.resource.data, opportunity().data)
           && request.resource.data.applicantId == request.auth.uid
           && request.resource.data.applicantName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
           && textWithin(request.resource.data.applicantName, 2, 80)
@@ -566,7 +599,8 @@ service cloud.firestore {
             && getAfter(opportunityPath(opportunityId)).data.selectedCount == opportunity().data.selectedCount - 1
             && getAfter(opportunityPath(opportunityId)).data.lastWithdrawnApplicantId == applicantId));
         allow update: if signedIn() && active(request.auth.uid) && request.auth.uid == applicantId
-          && resource.data.status in ['withdrawn', 'cancelled'] && opportunity().data.status == 'published'
+          && resource.data.status in ['withdrawn', 'cancelled']
+          && validScreeningApplication(request.resource.data, opportunity().data) && opportunity().data.status == 'published'
           && (!('applicationDeadline' in opportunity().data) || opportunity().data.applicationDeadline > request.time)
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('accountType', '') == 'person'
           && active(opportunity().data.ownerId) && opportunity().data.ownerId != request.auth.uid
@@ -575,7 +609,7 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('phone', '').matches('9[0-9]{8}')
           && textWithin(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('skills', ''), 2, 500)
           && textWithin(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('availability', ''), 2, 200)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt', 'withdrawnAt', 'selectedAt', 'completedAt', 'reviewedAt', 'decisionAt', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'cvAttached'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt', 'withdrawnAt', 'selectedAt', 'completedAt', 'reviewedAt', 'decisionAt', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'cvAttached', 'screeningQuestions', 'screeningAnswers'])
           && request.resource.data.status == 'pending' && request.resource.data.createdAt == request.time
           && !('withdrawnAt' in request.resource.data) && !('selectedAt' in request.resource.data) && !('completedAt' in request.resource.data) && !('reviewedAt' in request.resource.data) && !('decisionAt' in request.resource.data)
           && request.resource.data.applicantName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName

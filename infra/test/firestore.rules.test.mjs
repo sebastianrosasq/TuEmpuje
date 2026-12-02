@@ -844,3 +844,16 @@ test('no se aceptan propuestas de IA sin confirmar ni criterios sin actualizar s
   await assertFails(batch.commit());
   await assertFails(setDoc(doc(db, 'opportunities', 'oferta', 'requirements', 'fuera-de-lote'), confirmedRequirement()));
 });
+
+const screeningQuestion = () => ({ id: 'sabados', prompt: '¿Puedes trabajar los sábados?', type: 'BOOLEAN', required: true, eliminatory: true, expectedAnswer: 'Sí' });
+test('preguntas limitadas a tres y respuestas vinculadas a las preguntas publicadas', async () => {
+  const db = user('cliente');
+  const q = screeningQuestion();
+  await assertSucceeds(setDoc(doc(db, 'opportunities', 'con-preguntas'), { ...opportunity('cliente'), screeningQuestions: [q] }));
+  await assertFails(setDoc(doc(db, 'opportunities', 'demasiadas'), { ...opportunity('cliente'), screeningQuestions: Array.from({ length: 4 }, (_, i) => ({ ...q, id: 'q' + i })) }));
+  const target = doc(user('otro'), 'opportunities', 'con-preguntas', 'applications', 'otro');
+  await assertFails(setDoc(target, application('otro')));
+  await assertFails(setDoc(target, { ...application('otro'), screeningQuestions: [q], screeningAnswers: [{ questionId: q.id, value: 'Tal vez' }] }));
+  await assertSucceeds(setDoc(target, { ...application('otro'), screeningQuestions: [q], screeningAnswers: [{ questionId: q.id, value: 'No' }] }));
+  await assertFails(updateDoc(target, { screeningAnswers: [{ questionId: q.id, value: 'Sí' }] }));
+});

@@ -33,11 +33,12 @@ data class Opportunity(
     /** `internal` sends a TuEmpuje application; `external` opens the authorized source. */
     val applyMode: String = "internal",
     val contractType: String = "", val jornada: String = "", val minimumEducation: String = "", val experienceMonths: Int? = null,
+    val screeningQuestions: List<ScreeningQuestion> = emptyList(),
 )
 
 data class Candidate(
     val id: String, val name: String, val status: String, val skills: String = "", val experience: String = "",
-    val availability: String = "", val district: String = "", val education: String = "", val portfolio: String = "", val confirmed: Boolean = false,
+    val availability: String = "", val district: String = "", val education: String = "", val portfolio: String = "", val confirmed: Boolean = false, val screeningQuestions: List<ScreeningQuestion> = emptyList(), val screeningAnswers: List<ScreeningAnswer> = emptyList(),
 )
 
 data class ApplicationProfile(

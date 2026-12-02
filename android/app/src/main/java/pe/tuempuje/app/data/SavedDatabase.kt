@@ -46,6 +46,7 @@ data class SavedOpportunity(
         createdAtSeconds = conditions.optLong("createdAtSeconds"), updatedAtSeconds = conditions.optLong("updatedAtSeconds"),
         applicationDeadlineSeconds = if (conditions.has("applicationDeadlineSeconds") && !conditions.isNull("applicationDeadlineSeconds")) conditions.optLong("applicationDeadlineSeconds") else null,
         contractType = conditions.optString("contractType"), jornada = conditions.optString("jornada"), minimumEducation = conditions.optString("minimumEducation"),
+        screeningQuestions = runCatching { com.google.gson.Gson().fromJson<List<pe.tuempuje.app.domain.model.ScreeningQuestion>>(conditions.optJSONArray("screeningQuestions")?.toString() ?: "[]", object : com.google.gson.reflect.TypeToken<List<pe.tuempuje.app.domain.model.ScreeningQuestion>>() {}.type) }.getOrDefault(emptyList()),
         experienceMonths = if (conditions.has("experienceMonths") && !conditions.isNull("experienceMonths")) conditions.optInt("experienceMonths") else null,
     )
     }
@@ -60,6 +61,7 @@ data class SavedOpportunity(
             org.json.JSONObject().put("status", opportunity.status).put("createdAtSeconds", opportunity.createdAtSeconds)
                 .put("updatedAtSeconds", opportunity.updatedAtSeconds).put("applicationDeadlineSeconds", opportunity.applicationDeadlineSeconds)
                 .put("contractType", opportunity.contractType).put("jornada", opportunity.jornada)
+                .put("screeningQuestions", org.json.JSONArray(com.google.gson.Gson().toJson(opportunity.screeningQuestions)))
                 .put("minimumEducation", opportunity.minimumEducation).put("experienceMonths", opportunity.experienceMonths).toString(),
         )
     }

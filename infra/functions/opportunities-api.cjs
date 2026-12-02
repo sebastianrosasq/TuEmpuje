@@ -6,6 +6,7 @@ function text(value, min, max) {
 
 function cleanOpportunity(input) {
   const value = {
+    screeningQuestions: input?.screeningQuestions ?? [],
     contractType: input?.contractType || '', jornada: input?.jornada || '', minimumEducation: input?.minimumEducation || '',
     experienceMonths: input?.experienceMonths == null ? null : Number(input.experienceMonths),
     title: input?.title?.trim(), description: input?.description?.trim(), location: input?.location?.trim(),
@@ -28,6 +29,14 @@ function cleanOpportunity(input) {
     !['MUST', 'NICE'].includes(r.kind) || !['SKILL', 'EXPERIENCE', 'EDUCATION', 'AVAILABILITY', 'LOCATION', 'DOCUMENT'].includes(r.category) ||
     typeof r.evidenceExpected !== 'string' || r.evidenceExpected.length > 500 || typeof r.sourceQuote !== 'string' || r.sourceQuote.length > 1000 ||
     (value.noExperienceRequired && r.kind === 'MUST' && r.category === 'EXPERIENCE'))) throw new Error('Confirma los requisitos de la oportunidad');
+  const questions = value.screeningQuestions;
+  if (!Array.isArray(questions) || questions.length > 3 || new Set(questions.map(q => q?.id)).size !== questions.length || questions.some(q =>
+    !/^[A-Za-z0-9_-]{1,80}$/.test(q?.id || '') || !text(q.prompt, 3, 180) || !['BOOLEAN','NUMBER','TEXT'].includes(q.type) ||
+    typeof q.required !== 'boolean' || typeof q.eliminatory !== 'boolean' || typeof q.expectedAnswer !== 'string' ||
+    (!q.eliminatory && q.expectedAnswer !== '') || (q.type === 'TEXT' && q.expectedAnswer !== '') ||
+    (q.eliminatory && q.type === 'BOOLEAN' && !['Sí','No'].includes(q.expectedAnswer)) ||
+    (q.eliminatory && q.type === 'NUMBER' && (!/^[0-9]{1,6}(\.[0-9]{1,6})?$/.test(q.expectedAnswer) || Number(q.expectedAnswer) > 100000)))) throw new Error('Revisa las preguntas de filtro');
+  value.screeningQuestions = questions.map(({ id, prompt, type, required, eliminatory, expectedAnswer }) => ({ id, prompt, type, required, eliminatory, expectedAnswer }));
   value.structuredRequirements = criteria.map(({ id, text, kind, category, evidenceExpected, sourceQuote }) => ({ id, text, kind, category, evidenceExpected, sourceQuote, confirmedByPublisher: true }));
   return value;
 }
@@ -97,11 +106,13 @@ function createOpportunitiesService(db) {
       } : {
         publicBusinessName: FieldValue.delete(), publicBusinessSector: FieldValue.delete(), publicBusinessDescription: FieldValue.delete(),
       };
+      // Las preguntas se fijan al publicar; no se borran al editar desde clientes antiguos.
+      fields.screeningQuestions = existing.get('screeningQuestions') || [];
       const criteriaChanged = existing.get('description') !== fields.description || existing.get('requirements') !== fields.requirements || existing.get('noExperienceRequired') !== fields.noExperienceRequired;
       const previousCriteria = criteriaChanged ? await ref.collection('requirements').get() : null;
       await db.runTransaction(async tx => {
         const fresh = await tx.get(ref);
-        if (!fresh.get('updatedAt')?.isEqual(existing.get('updatedAt'))) throw new Error('La oferta cambi�; recarga antes de guardar');
+        if (!fresh.get('updatedAt')?.isEqual(existing.get('updatedAt'))) throw new Error('La oferta cambió; recarga antes de guardar');
         previousCriteria?.docs.forEach(row => tx.delete(row.ref));
         tx.update(ref, { ...fields, ...business, updatedAt: FieldValue.serverTimestamp(), ...(applicationDeadlineMillis ? { applicationDeadline: Timestamp.fromMillis(applicationDeadlineMillis) } : {}) });
       });
@@ -113,17 +124,26 @@ function createOpportunitiesService(db) {
       if (!existing.exists || existing.get('ownerId') !== uid || !['published', 'closed', 'review'].includes(existing.get('status'))) throw new Error('No puedes retirar esta oportunidad');
       await ref.update({ status: 'removed', removedAt: FieldValue.serverTimestamp() });
     },
-    async apply(uid, id) {
+    async apply(uid, id, input = {}) {
       const [user, opportunity] = await Promise.all([profile(uid), db.collection('opportunities').doc(id).get()]);
       if (user.accountType !== 'person' || !opportunity.exists || opportunity.get('ownerId') === uid || opportunity.get('status') !== 'published') throw new Error('No puedes postular a esta oportunidad');
       if (!text(user.skills || '', 2, 500) || !text(user.availability || '', 2, 200)) throw new Error('Completa tus habilidades y disponibilidad antes de postular');
+      const questions = opportunity.get('screeningQuestions') || [];
+      const answers = input.screeningAnswers || [];
+      if (!Array.isArray(answers) || answers.length !== questions.length || answers.some((a, index) => {
+        const q = questions[index];
+        return !a || a.questionId !== q.id || typeof a.value !== 'string' || a.value.length > 500 ||
+          (!a.value.trim() && q.required) || (a.value && q.type === 'BOOLEAN' && !['Sí', 'No'].includes(a.value)) ||
+          (a.value && q.type === 'NUMBER' && (!/^[0-9]{1,6}(\.[0-9]{1,6})?$/.test(a.value) || Number(a.value) > 100000));
+      })) throw new Error('Responde las preguntas de la oferta');
       const application = opportunity.ref.collection('applications').doc(uid);
       await db.runTransaction(async tx => {
         const current = await tx.get(application);
         if (current.exists && !['withdrawn', 'cancelled'].includes(current.get('status'))) throw new Error('Ya postulaste a esta oportunidad');
         const fresh = await tx.get(opportunity.ref);
+        if (JSON.stringify(fresh.get('screeningQuestions') || []) !== JSON.stringify(questions)) throw new Error('Las preguntas cambiaron; recarga la oferta');
         if (fresh.get('selectedCount') >= fresh.get('vacancies')) throw new Error('Las vacantes ya están cubiertas');
-        tx.set(application, { applicantId: uid, applicantName: user.displayName, applicantSkills: user.skills, applicantExperience: user.experience || '', applicantAvailability: user.availability, applicantDistrict: user.district || '', applicantEducation: user.education || '', applicantPortfolio: user.portfolio || '', status: 'pending', cvAttached: false, createdAt: FieldValue.serverTimestamp() });
+        tx.set(application, { screeningQuestions: questions, screeningAnswers: answers.map(({ questionId, value }) => ({ questionId, value })), applicantId: uid, applicantName: user.displayName, applicantSkills: user.skills, applicantExperience: user.experience || '', applicantAvailability: user.availability, applicantDistrict: user.district || '', applicantEducation: user.education || '', applicantPortfolio: user.portfolio || '', status: 'pending', cvAttached: false, createdAt: FieldValue.serverTimestamp() });
       });
     },
   };

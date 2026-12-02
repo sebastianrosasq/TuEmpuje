@@ -26,6 +26,7 @@ import pe.tuempuje.app.domain.model.explainOpportunityMatch
 import pe.tuempuje.app.presentation.OpportunityViewModel
 import pe.tuempuje.app.profile.ResumeDraftStore
 import pe.tuempuje.app.profile.readApplicationCvPdf
+import pe.tuempuje.app.domain.model.answerError
 import pe.tuempuje.app.domain.model.CvUpload
 import pe.tuempuje.app.ui.components.AppEmptyState
 import pe.tuempuje.app.ui.components.AppNotice
@@ -58,6 +59,8 @@ import pe.tuempuje.app.ui.profile.*
 
 @Composable
 internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel, onBack: () -> Unit, onCandidates: (String) -> Unit, onEdit: (String) -> Unit, onProfile: () -> Unit, onPrepareCv: (String) -> Unit, onChat: (String, String) -> Unit, onApplied: () -> Unit, services: pe.tuempuje.app.data.FirebaseServices? = null) {
+    val answersModel: ScreeningAnswersViewModel = androidx.lifecycle.viewmodel.compose.viewModel(key = "answers/${opportunity?.id}/${model.userId}")
+    val screeningResponses by answersModel.answers.collectAsState()
     var confirmApplication by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmWithdraw by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmRemove by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
@@ -170,6 +173,7 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
                     DetailRow("Distrito", profile.district.ifBlank { "Sin registrar" })
                     DetailRow("Estudios", profile.education.ifBlank { "Sin registrar" })
                     DetailRow("Portafolio", profile.portfolio.ifBlank { "Sin registrar" })
+                    ScreeningAnswersPanel(opportunity.screeningQuestions, screeningResponses, answersModel::answer)
                     Text("CV opcional", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(if (selectedCv == null) "No has adjuntado un CV" else selectedCvName?.let { "Archivo: $it" } ?: "PDF seleccionado para esta oportunidad", style = MaterialTheme.typography.bodyMedium)
                     OutlinedButton(enabled = !cvBusy && !model.busy, onClick = { selectCv.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth()) { Text(if (selectedCv == null) "Elegir CV en PDF" else "Cambiar CV") }
@@ -200,12 +204,12 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
                             val bytes = withContext(Dispatchers.IO) { readApplicationCvPdf(context.contentResolver, Uri.parse(selected)) }
                             CvUpload(bytes, selectedCvName ?: "cv.pdf")
                         }
-                        model.apply(opportunity.id, cv) { confirmApplication = false; onApplied() }
+                        model.apply(opportunity.id, cv, answersModel.snapshot(opportunity.screeningQuestions)) { answersModel.reset(); confirmApplication = false; onApplied() }
                     } catch (e: CancellationException) { throw e }
                     catch (e: Exception) { cvError = (e as? IllegalArgumentException)?.message ?: "No se pudo abrir el CV. Vuelve a elegirlo" }
                     finally { cvBusy = false }
                 }
-            }, enabled = !model.busy && !cvBusy && cvError == null) { Text("Enviar postulación") } },
+            }, enabled = !model.busy && !cvBusy && cvError == null && opportunity.screeningQuestions.all { it.answerError(screeningResponses[it.id].orEmpty()) == null }) { Text("Enviar postulación") } },
             dismissButton = { TextButton(enabled = !cvBusy && !model.busy, onClick = { confirmApplication = false }) { Text("Cancelar") } },
         )
     }

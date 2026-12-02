@@ -1,12 +1,20 @@
 # Estado de tareas
 
-## Paso 6.1 � Requisitos confirmados para publicar
+## Paso 6.2 — Preguntas de filtro y respuestas trazables
 
-Implementado localmente en `codex/6.1`: Empu propone hasta ocho criterios con categor�a, obligatoriedad y cita literal validada. RequirementsViewModel mantiene StateFlow, cancelaci�n y revisi�n manual; cada criterio requiere confirmaci�n o descarte y los cambios de fuente invalidan las confirmaciones. Publicar guarda oferta y criterios en un lote; detalle muestra los criterios confirmados. Sin IA sigue disponible la captura manual. No se transforma una tarea prevista en experiencia previa obligatoria.
+Implementado localmente en `codex/6.2`: hasta tres preguntas de sí/no, número o texto, obligatorias u opcionales, con condiciones de filtro. La empresa define la respuesta necesaria o el mínimo numérico; texto libre requiere revisión humana. Formulario con plantilla de disponibilidad y edición/quitar; respuestas en la postulación, copia inmutable de las preguntas, vista de candidato y filtro «Revisar condiciones». Ninguna respuesta provoca rechazo automático ni borrado.
 
-Dominio, escritura directa y DTO/API REST preparados conservan el contrato. Las reglas requieren propietario, correo verificado y actualizaci�n del padre en la misma operaci�n; permiten crear padre e hijos juntos con getAfter. Cambiar tareas/requisitos/experiencia en una oferta existente retira sus criterios derivados para no comparar datos obsoletos; se avisa al editar. Conflictos por edici�n simult�nea requieren recarga.
+Modelo puro, ViewModels de formulario, Firestore, DTO/API REST y metadatos de favoritos preservan preguntas. Las reglas contrastan la copia con la oferta, orden/IDs, cantidad y tipo; impiden editar respuestas después del envío. Las preguntas se fijan al publicar y se conservan al editar ofertas antiguas. También se normalizaron a UTF-8 algunos textos nuevos del paso anterior que estaban codificados en Windows-1252.
 
-Compilaci�n `compileDemoKotlin` correcta, incluidas las �ltimas correcciones de portafolio del paso 5.6. Sintaxis Node y arranque/carga local de reglas correctos; se a�adieron casos de permisos sin ejecutar la bater�a, conforme a la instrucci�n del usuario. No se desplegaron reglas ni API. Clasificaci�n de 30 ofertas y meta del 85 %, respuesta real de Gemini y revisi�n visual en tel�fono pendientes; no se acreditan por compilar. Siguiente paso: 6.2, preguntas de filtro.
+Compilación demo correcta tras integrar caché y vista de empresa; sintaxis Node correcta y arranque/carga de reglas local correcto. Casos de reglas añadidos, batería omitida por instrucción del usuario. Sin despliegue ni prueba real con dos cuentas. Las respuestas de texto marcadas como condición se separan para revisión, no se interpretan automáticamente. Siguiente paso: 6.3, duplicar y plantillas.
+
+## Paso 6.1 — Requisitos confirmados para publicar
+
+Implementado localmente en `codex/6.1`: Empu propone hasta ocho criterios con categoría, obligatoriedad y cita literal validada. RequirementsViewModel mantiene StateFlow, cancelación y revisión manual; cada criterio requiere confirmación o descarte y los cambios de fuente invalidan las confirmaciones. Publicar guarda oferta y criterios en un lote; detalle muestra los criterios confirmados. Sin IA sigue disponible la captura manual. No se transforma una tarea prevista en experiencia previa obligatoria.
+
+Dominio, escritura directa y DTO/API REST preparados conservan el contrato. Las reglas requieren propietario, correo verificado y actualización del padre en la misma operación; permiten crear padre e hijos juntos con getAfter. Cambiar tareas/requisitos/experiencia en una oferta existente retira sus criterios derivados para no comparar datos obsoletos; se avisa al editar. Conflictos por edición simultánea requieren recarga.
+
+Compilación `compileDemoKotlin` correcta, incluidas las últimas correcciones de portafolio del paso 5.6. Sintaxis Node y arranque/carga local de reglas correctos; se añadieron casos de permisos sin ejecutar la batería, conforme a la instrucción del usuario. No se desplegaron reglas ni API. Clasificación de 30 ofertas y meta del 85 %, respuesta real de Gemini y revisión visual en teléfono pendientes; no se acreditan por compilar. Siguiente paso: 6.2, preguntas de filtro.
 
 ## Paso 5.6 — Versiones de CV y perfil profesional
 

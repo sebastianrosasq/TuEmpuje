@@ -16,9 +16,10 @@ data class OpportunityDraft(
     val applicationDeadlineMillis: Long?,
     val contractType: String = "", val jornada: String = "", val minimumEducation: String = "", val experienceMonths: Int? = null,
     val structuredRequirements: List<Requirement> = emptyList(),
+    val screeningQuestions: List<ScreeningQuestion> = emptyList(),
 )
 
 data class PublishOpportunityCommand(val ownerId: String, val draft: OpportunityDraft)
 data class EditOpportunityCommand(val ownerId: String, val opportunityId: String, val draft: OpportunityDraft, val deadlineChanged: Boolean)
 data class CvUpload(val bytes: ByteArray, val fileName: String)
-data class ApplyToOpportunityCommand(val applicantId: String, val opportunityId: String, val cv: CvUpload?)
+data class ApplyToOpportunityCommand(val applicantId: String, val opportunityId: String, val cv: CvUpload?, val screeningAnswers: List<ScreeningAnswer> = emptyList())

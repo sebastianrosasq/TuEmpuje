@@ -1,5 +1,6 @@
 package pe.tuempuje.app.domain.usecase
 
+import pe.tuempuje.app.domain.model.validationError
 import pe.tuempuje.app.domain.model.ApplyToOpportunityCommand
 import pe.tuempuje.app.domain.model.EditOpportunityCommand
 import pe.tuempuje.app.domain.model.OpportunityDraft
@@ -14,6 +15,7 @@ private fun OpportunityDraft.validate() {
         it.id.matches(Regex("[A-Za-z0-9_-]{1,160}")) && it.confirmedByPublisher && it.text.trim().length in 2..500 && it.evidenceExpected.length <= 500 && it.sourceQuote.length <= 1000 &&
             !(noExperienceRequired && it.kind == pe.tuempuje.app.domain.model.RequirementKind.MUST && it.category == pe.tuempuje.app.domain.model.RequirementCategory.EXPERIENCE)
     }) { "Confirma los requisitos y revisa que no contradigan la experiencia indicada" }
+    require(screeningQuestions.size <= 3 && screeningQuestions.all { it.validationError() == null } && screeningQuestions.map { it.id }.distinct().size == screeningQuestions.size) { "Revisa las preguntas de filtro" }
     require(vacancies in 1..99) { "Indica entre una y 99 vacantes" }
     require(workMode in setOf("Presencial", "Híbrido", "Remoto")) { "Selecciona una modalidad válida" }
 }

@@ -24,7 +24,7 @@ exports.opportunitiesRest = onRequest({ region: "us-central1" }, (request, respo
     if (request.method === "GET" && route.length === 0) return response.json(await opportunitiesApi.list(uid));
     if (request.method === "POST" && route.length === 0) return response.status(201).json(await opportunitiesApi.create(uid, request.body));
     if (request.method === "POST" && route.length === 2 && route[1] === "applications") {
-      await opportunitiesApi.apply(uid, id);
+      await opportunitiesApi.apply(uid, id, request.body || {});
       return response.status(204).end();
     }
     if (request.method === "PATCH" && route.length === 1) return response.json(await opportunitiesApi.update(uid, id, request.body));

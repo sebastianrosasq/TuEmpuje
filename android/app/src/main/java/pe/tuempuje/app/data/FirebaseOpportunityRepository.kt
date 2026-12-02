@@ -24,6 +24,7 @@ import pe.tuempuje.app.domain.model.ApplicationProfile
 import pe.tuempuje.app.domain.model.Candidate
 import pe.tuempuje.app.domain.model.Opportunity
 import pe.tuempuje.app.auth.identityError
+import pe.tuempuje.app.domain.model.answerError
 
 /** Implementación de datos: concentra Firebase y Retrofit fuera del dominio y de la UI. */
 class FirebaseOpportunityRepository(private val services: FirebaseServices) : OpportunityRepository {
@@ -34,7 +35,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
 
     private fun OpportunityDraft.request() = OpportunityRequest(
         title.trim(), description.trim(), location.trim(), pay.trim(), duration.trim(), requirements.trim(),
-        vacancies, category.trim(), noExperienceRequired, workMode, includeBusiness, applicationDeadlineMillis, contractType, jornada, minimumEducation, experienceMonths, structuredRequirements,
+        vacancies, category.trim(), noExperienceRequired, workMode, includeBusiness, applicationDeadlineMillis, contractType, jornada, minimumEducation, experienceMonths, structuredRequirements, screeningQuestions,
     )
 
     private fun DocumentSnapshot.toOpportunity(uid: String): Opportunity? {
@@ -45,6 +46,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             duration = getString("duration").orEmpty(), description = getString("description").orEmpty(), requirements = getString("requirements").orEmpty(),
             vacancies = (getLong("vacancies") ?: 1).toInt(), selectedCount = (getLong("selectedCount") ?: 0).toInt(), own = owner == uid,
             contractType = getString("contractType").orEmpty(), jornada = getString("jornada").orEmpty(), minimumEducation = getString("minimumEducation").orEmpty(), experienceMonths = getLong("experienceMonths")?.toInt(),
+            screeningQuestions = screeningQuestions(get("screeningQuestions")),
             status = getString("status").orEmpty(), createdAtSeconds = getTimestamp("createdAt")?.seconds ?: 0L,
             noExperienceRequired = getBoolean("noExperienceRequired"), workMode = getString("workMode"),
             publicBusinessName = getString("publicBusinessName").orEmpty(), publicBusinessSector = getString("publicBusinessSector").orEmpty(),
@@ -101,7 +103,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             Opportunity(
                 id = item.id, ownerId = item.ownerId, title = item.title, organization = item.ownerName,
                 category = item.category, location = item.location, pay = item.pay, duration = item.duration,
-                description = item.description, requirements = item.requirements, vacancies = item.vacancies,
+                description = item.description, requirements = item.requirements, vacancies = item.vacancies, screeningQuestions = item.screeningQuestions,
                 selectedCount = item.selectedCount, own = item.ownerId == uid, status = item.status,
                 createdAtSeconds = created, noExperienceRequired = item.noExperienceRequired, workMode = item.workMode,
                 publicBusinessName = item.publicBusinessName, publicBusinessSector = item.publicBusinessSector,
@@ -153,6 +155,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
                         education = doc.getString("applicantEducation").orEmpty(),
                         portfolio = doc.getString("applicantPortfolio").orEmpty(),
                         confirmed = doc.getTimestamp("workerConfirmedAt") != null,
+                        screeningQuestions = screeningQuestions(doc.get("screeningQuestions")), screeningAnswers = screeningAnswers(doc.get("screeningAnswers")),
                     )
                 }))
             },
@@ -182,6 +185,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         batch.set(ref, mapOf(
             "ownerId" to command.ownerId, "ownerName" to name, "title" to draft.title.trim(),
             "description" to draft.description.trim(), "location" to draft.location.trim(), "pay" to draft.pay.trim(),
+            "screeningQuestions" to draft.screeningQuestions.map { it.fields() },
             "duration" to draft.duration.trim(), "requirements" to draft.requirements.trim(), "category" to draft.category.trim(),
             "contractType" to draft.contractType, "jornada" to draft.jornada, "minimumEducation" to draft.minimumEducation, "experienceMonths" to draft.experienceMonths,
             "noExperienceRequired" to draft.noExperienceRequired, "workMode" to draft.workMode, "vacancies" to draft.vacancies,
@@ -197,7 +201,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
 
     override suspend fun apply(command: ApplyToOpportunityCommand) {
         require(services.auth.currentUser?.isEmailVerified == true) { "Verifica tu correo desde Perfil antes de continuar" }
-        if (command.cv == null) rest?.let { it.apply(command.opportunityId); return }
+        if (command.cv == null) rest?.let { it.apply(command.opportunityId, command.screeningAnswers); return }
         val profile = firestore.collection("users").document(command.applicantId).get(Source.SERVER).await()
         require(profile.exists() && profile.getString("accountType") == "person") { "Las postulaciones están disponibles para cuentas personales" }
         require(services.auth.currentUser?.uid == command.applicantId) { "Tu sesión cambió; vuelve a intentarlo" }
@@ -217,7 +221,14 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         if (usePilotStorage) require(cvStorage.pilotEnabled()) {
             "Este PDF supera 700 kB. Elige un archivo más pequeño o usa una cuenta autorizada para documentos de hasta 5 MB"
         }
+        val questions = screeningQuestions(opportunity.get("screeningQuestions"))
+        require(command.screeningAnswers.size == questions.size && command.screeningAnswers.map { it.questionId }.distinct().size == questions.size) { "Responde las preguntas de la oferta" }
+        questions.forEachIndexed { index, question ->
+            val answer = command.screeningAnswers[index]
+            require(answer.questionId == question.id && question.answerError(answer.value) == null) { question.answerError(answer.value) ?: "Recarga las preguntas de la oferta" }
+        }
         val base = mapOf(
+            "screeningQuestions" to questions.map { it.fields() }, "screeningAnswers" to command.screeningAnswers.map { mapOf("questionId" to it.questionId, "value" to it.value) },
             "applicantId" to command.applicantId, "applicantName" to name, "applicantSkills" to skills,
             "applicantAvailability" to availability, "applicantExperience" to profile.getString("experience").orEmpty(),
             "applicantDistrict" to profile.getString("district").orEmpty(), "applicantEducation" to profile.getString("education").orEmpty(),
@@ -272,7 +283,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         val previousCriteria = if (criteriaChanged) ref.collection("requirements").get(Source.SERVER).await().documents else emptyList()
         firestore.runTransaction { tx ->
         val fresh = tx.get(ref)
-        require(fresh.getTimestamp("updatedAt") == current.getTimestamp("updatedAt")) { "La oferta cambi�; recarga antes de guardar" }
+        require(fresh.getTimestamp("updatedAt") == current.getTimestamp("updatedAt")) { "La oferta cambió; recarga antes de guardar" }
         previousCriteria.forEach { tx.delete(it.reference) }
         tx.update(ref, mapOf(
             "title" to draft.title.trim(), "description" to draft.description.trim(), "location" to draft.location.trim(),
