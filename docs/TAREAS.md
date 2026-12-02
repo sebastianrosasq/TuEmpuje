@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 3.1 — Correo verificado
+
+Implementado localmente en `codex/3.1`: envío al registrar, pantalla de verificación, reenvío con espera de 60 segundos y comprobación con reload + renovación forzada del token. Una falla al enviar el correo conserva la cuenta creada y permite reenviar. Google usa el indicador real de Firebase; no se supone verificado por el proveedor.
+
+- Bloqueo de publicar/postular en el repositorio antes de elegir REST/Firestore. Las reglas exigen email_verified para crear ofertas y postulaciones; el handler REST preparado también lo comprueba. Se añadieron casos de acceso con correo sin verificar y lectura pública autenticada.
+- Compilación `compileDemoKotlin` correcta. Pruebas de reglas añadidas, no ejecutadas por instrucción del usuario. Reglas y función no desplegadas: la protección remota nueva está preparada, no operativa hasta su despliegue. Falta verificar recepción del correo y renovación de sesión en dispositivo.
+- Referencia API: https://firebase.google.com/docs/auth/android/manage-users#send_a_user_a_verification_email.
+
 ## Paso 2.5 — Ajustes y datos locales separados
 
 Implementado en `codex/2.5`. SettingsRepository usa DataStore Preferences con migración limitada a las claves de apariencia y avisos. SavedRepository gestiona favoritos, búsquedas y notas en Room v4, aislados por cuenta. AppPreferences conserva la API de UI como adaptador y ya no contiene SQL, JSON ni escrituras SharedPreferences.

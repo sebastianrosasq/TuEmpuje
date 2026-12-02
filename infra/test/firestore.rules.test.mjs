@@ -9,7 +9,7 @@ import {
 const projectId = 'demo-tuempuje';
 let env;
 
-const user = (uid) => env.authenticatedContext(uid, { email: `${uid}@example.invalid` }).firestore();
+const user = (uid) => env.authenticatedContext(uid, { email: `${uid}@example.invalid`, email_verified: true }).firestore();
 const profile = (uid) => ({ uid, displayName: `Perfil ${uid}`, email: `${uid}@example.invalid`, dni: '12345678', phone: '987654321', skills: 'Edición', availability: 'Tardes', role: uid === 'cliente' ? 'employer' : 'worker', accountType: uid === 'cliente' ? 'company' : 'person', ...(uid === 'cliente' ? { organization: 'Empresa de prueba' } : {}) });
 const opportunity = (uid) => ({
   ownerId: uid,
@@ -718,4 +718,13 @@ test('el documento de identidad es opcional (Fase 9)', async () => {
   await assertSucceeds(updateDoc(doc(user('vacio'), 'users', 'vacio'), { dni: '12345678', documentType: 'DNI' }));
   await assertSucceeds(updateDoc(doc(user('vacio'), 'users', 'vacio'), { dni: '' }));
   await assertFails(updateDoc(doc(user('vacio'), 'users', 'vacio'), { dni: '1234' }));
+});
+
+
+test('publicar y postular requieren correo verificado incluso con perfil completo', async () => {
+  const unverified = env.authenticatedContext('candidato', { email: 'candidato@example.invalid', email_verified: false }).firestore();
+  await assertSucceeds(getDoc(doc(unverified, 'opportunities', 'oferta')));
+  await assertFails(setDoc(doc(unverified, 'opportunities', 'sin-verificar'), opportunity('candidato')));
+  await assertFails(setDoc(doc(unverified, 'opportunities', 'oferta', 'applications', 'candidato'), application('candidato')));
+  await assertSucceeds(setDoc(doc(user('candidato'), 'opportunities', 'oferta', 'applications', 'candidato'), application('candidato')));
 });

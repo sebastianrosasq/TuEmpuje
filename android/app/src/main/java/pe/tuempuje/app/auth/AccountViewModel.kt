@@ -25,6 +25,7 @@ data class AccountUiState(
     val loading: Boolean = true,
     val uid: String? = null,
     val email: String = "",
+    val emailVerified: Boolean = false,
     val displayName: String = "",
     val dni: String = "",
     val documentType: String = "DNI",
@@ -60,6 +61,7 @@ class AccountViewModel(
     private var verifiedResetCode: String? = null
     private var recoveryRevision = 0
     private var operationActive = false
+    private var verificationRetryAt = 0L
     private var deletionListener: ListenerRegistration? = null
     private var revision = 0
     private val unconfirmedProfileMessage = "No se confirmó el guardado del perfil, la operación podría completarse al reconectar, revisa tu perfil antes de reintentar"
@@ -87,6 +89,34 @@ class AccountViewModel(
     }
 
     fun clearFeedback() { mutableState.value = mutableState.value.copy(error = null, message = null) }
+
+    fun resendVerification() {
+        val user = auth.currentUser ?: return
+        val wait = verificationRetryAt - android.os.SystemClock.elapsedRealtime()
+        if (wait > 0) {
+            mutableState.value = mutableState.value.copy(message = "Espera ${(wait / 1000) + 1} segundos antes de reenviar")
+            return
+        }
+        runOperation {
+            withTimeout(12_000) { sendVerification(user) }
+            verificationRetryAt = android.os.SystemClock.elapsedRealtime() + 60_000
+            mutableState.value = mutableState.value.copy(loading = false, message = "Te enviamos el enlace. Revisa también correo no deseado")
+        }
+    }
+
+    fun checkEmailVerification() {
+        val user = auth.currentUser ?: return
+        runOperation {
+            withTimeout(12_000) { user.reload().await(); user.getIdToken(true).await() }
+            loadProfile(user)
+            if (!user.isEmailVerified) mutableState.value = mutableState.value.copy(message = "Abre el enlace de tu correo y vuelve a comprobar")
+        }
+    }
+
+    private suspend fun sendVerification(user: FirebaseUser) {
+        auth.setLanguageCode("es")
+        user.sendEmailVerification().await()
+    }
 
     fun resetPassword(email: String) {
         val cleanEmail = email.trim()
@@ -195,6 +225,16 @@ class AccountViewModel(
             try {
                 writeProfile(user, cleanName, cleanDni, cleanPhone, nationality, role, interests, district, organization, documentType, creating = true)
                 mutableState.value = signedIn(user, cleanName).copy(dni = cleanDni, documentType = documentType, phone = cleanPhone, nationality = nationality.trim(), district = district.trim(), organization = organization.trim(), accountType = if (role == "employer") "company" else "person")
+                try {
+                    withTimeout(12_000) { sendVerification(user) }
+                    verificationRetryAt = android.os.SystemClock.elapsedRealtime() + 60_000
+                    mutableState.value = mutableState.value.copy(message = "Revisa tu correo para verificar tu cuenta")
+                } catch (failure: CancellationException) {
+                    if (failure !is TimeoutCancellationException) throw failure
+                    mutableState.value = mutableState.value.copy(message = "Tu cuenta está creada. Pulsa reenviar para recibir el enlace")
+                } catch (_: Exception) {
+                    mutableState.value = mutableState.value.copy(message = "Tu cuenta está creada. Pulsa reenviar para recibir el enlace")
+                }
             } catch (exception: TimeoutCancellationException) {
                 mutableState.value = signedIn(user).copy(
                     displayName = cleanName,
@@ -460,6 +500,7 @@ class AccountViewModel(
         loading = false,
         uid = user.uid,
         email = user.email.orEmpty(),
+        emailVerified = user.isEmailVerified,
         displayName = name,
     )
 

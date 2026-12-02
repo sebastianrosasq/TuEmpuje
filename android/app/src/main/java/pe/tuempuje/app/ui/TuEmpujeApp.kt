@@ -83,6 +83,10 @@ internal val destinations = listOf(
 
 @Composable
 fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetConsumed: () -> Unit = {}, notificationDestination: String? = null, notificationRevision: Int = 0, model: OpportunityViewModel = viewModel(factory = OpportunityViewModelFactory(services))) {
+    val verificationAccount: pe.tuempuje.app.auth.AccountViewModel? = services?.let {
+        viewModel(factory = pe.tuempuje.app.auth.AccountViewModelFactory(it.auth, it.firestore))
+    }
+    val verificationState = verificationAccount?.state?.collectAsState()?.value
     val preferences = LocalAppPreferences.current
     var showIntro by rememberSaveable { mutableStateOf(preferences?.introSeen != true) }
     val appContext = LocalContext.current.applicationContext
@@ -104,7 +108,9 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
     EmpuProvider(reduceMotion = LocalAppPreferences.current?.reduceMotion == true) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
             Box(Modifier.fillMaxSize()) {
-                if (choosePurpose && resetCode == null) PurposeScreen(if (model.profileLoaded && model.profileAccountType == null) null else preferences?.purpose, preferences?.interests.orEmpty(), purposeSaving, purposeError, requireCompanyName = model.userId != null && model.profileLoaded, initialCompanyName = model.profileOrganization, onCancel = { choosePurpose = false }) { role, interests, companyName ->
+                if (verificationState?.uid != null && !verificationState.emailVerified && resetCode == null) {
+                    pe.tuempuje.app.ui.auth.EmailVerificationScreen(verificationState, verificationAccount!!)
+                } else if (choosePurpose && resetCode == null) PurposeScreen(if (model.profileLoaded && model.profileAccountType == null) null else preferences?.purpose, preferences?.interests.orEmpty(), purposeSaving, purposeError, requireCompanyName = model.userId != null && model.profileLoaded, initialCompanyName = model.profileOrganization, onCancel = { choosePurpose = false }) { role, interests, companyName ->
                     purposeError = null
                     if (model.userId == null) {
                         preferences?.updatePurpose(role, interests)

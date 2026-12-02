@@ -13,7 +13,9 @@ exports.opportunitiesRest = onRequest({ region: "us-central1" }, (request, respo
   try {
     const token = String(request.headers.authorization || "").replace(/^Bearer\s+/, "");
     if (!token) return response.status(401).json({ error: "Inicia sesión para continuar" });
-    const uid = (await require("firebase-admin/auth").getAuth().verifyIdToken(token)).uid;
+    const identity = await require("firebase-admin/auth").getAuth().verifyIdToken(token);
+    const uid = identity.uid;
+    if (request.method === "POST" && identity.email_verified !== true) return response.status(403).json({ error: "Verifica tu correo antes de publicar o postular" });
     // El prefijo de la función cambia entre emulador y Cloud Functions. Normalizamos
     // los segmentos para que Retrofit pueda usar la misma ruta en ambos entornos.
     const segments = request.path.split("/").filter(Boolean);

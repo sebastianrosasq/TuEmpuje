@@ -156,6 +156,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
     )
 
     override suspend fun publish(command: PublishOpportunityCommand) {
+        require(services.auth.currentUser?.isEmailVerified == true) { "Verifica tu correo desde Perfil antes de continuar" }
         rest?.let { it.create(command.draft.request()); return }
         val profile = firestore.collection("users").document(command.ownerId).get(Source.SERVER).await()
         require(profile.exists()) { "Completa tu perfil antes de publicar" }
@@ -183,6 +184,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
     }
 
     override suspend fun apply(command: ApplyToOpportunityCommand) {
+        require(services.auth.currentUser?.isEmailVerified == true) { "Verifica tu correo desde Perfil antes de continuar" }
         if (command.cv == null) rest?.let { it.apply(command.opportunityId); return }
         val profile = firestore.collection("users").document(command.applicantId).get(Source.SERVER).await()
         require(profile.exists() && profile.getString("accountType") == "person") { "Las postulaciones están disponibles para cuentas personales" }
