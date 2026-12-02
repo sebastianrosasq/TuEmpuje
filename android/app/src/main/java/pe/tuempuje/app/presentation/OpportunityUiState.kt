@@ -11,6 +11,7 @@ data class OpportunityUiState(
     val applications: Map<String, String> = emptyMap(),
     val confirmedWork: Map<String, Boolean> = emptyMap(),
     val applicationSubmittedAt: Map<String, Long> = emptyMap(),
+    val applicationViewedAt: Map<String, Long> = emptyMap(),
     val applicationHasCv: Map<String, Boolean> = emptyMap(),
     val candidates: List<Candidate> = emptyList(),
     val publicReferences: List<WorkReference> = emptyList(),

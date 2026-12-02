@@ -49,6 +49,7 @@ class RemoveOpportunityUseCase(private val repository: OpportunityRepository) {
 }
 
 class ManageOpportunityUseCase(private val repository: OpportunityRepository) {
+    suspend fun markViewed(ownerId: String, opportunityId: String, applicantId: String) = repository.markViewed(ownerId, opportunityId, applicantId)
     suspend fun candidateCv(opportunityId: String, applicantId: String) = repository.candidateCv(opportunityId, applicantId)
     suspend fun select(ownerId: String, opportunityId: String, applicantId: String) = repository.selectCandidate(ownerId, opportunityId, applicantId)
     suspend fun withdraw(applicantId: String, opportunityId: String) = repository.withdraw(applicantId, opportunityId)

@@ -885,3 +885,15 @@ test('CV solicitado requiere adjunto existente y una oferta antigua lo mantiene 
   batch.set(doc(candidate, 'opportunities', 'requiere-cv', 'applications', 'otro', 'privateFiles', 'cv'), { data: Bytes.fromUint8Array(new TextEncoder().encode('%PDF-cv')), contentType: 'application/pdf', updatedAt: serverTimestamp() });
   await assertSucceeds(batch.commit());
 });
+
+test('solo la empresa registra la primera vista y puede pasar a entrevista sin alterar la candidatura', async () => {
+  const candidate = user('candidato'); const owner = user('cliente');
+  const path = ['opportunities', 'oferta', 'applications', 'candidato'];
+  await assertSucceeds(setDoc(doc(candidate, ...path), application('candidato')));
+  await assertFails(updateDoc(doc(candidate, ...path), { viewedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(owner, ...path), { viewedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(owner, ...path), { viewedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(owner, ...path), { status: 'interview', interviewAt: serverTimestamp() }));
+  await assertSucceeds(getDoc(doc(candidate, ...path)));
+  await assertSucceeds(updateDoc(doc(candidate, ...path), { status: 'withdrawn', withdrawnAt: serverTimestamp() }));
+});

@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 7.5 — Vista, entrevista y seguimiento local
+
+Implementado localmente en `codex/7.5`: tarjetas de candidatos se abren individualmente y registran viewedAt una sola vez mediante transacción; cargar la lista no marca a todas las personas como vistas. Actividad distingue «Vista por quien publica» de revisión/decisión. Nuevo estado entrevista actualizado en dominio, selección/rechazo/retiro, mensajes y acceso al CV para que no corte el recorrido. La primera lectura es inmutable; reenvío tras retiro reinicia el rastro de la nueva postulación.
+
+Recordatorio WorkManager de una sola vez a siete días sin cambios observados localmente. Cancela/reemplaza al observar estado/lectura distintos, fin del recorrido o cambio de cuenta; respeta preferencias y permiso. No consulta colecciones ni afirma que la empresa no haya respondido: pide revisar Actividad/mensajes. La precisión con la app cerrada depende de los eventos push de fase 9; no se presenta como envío inmediato ni comprobación remota al ejecutar.
+
+Compilación demo correcta; arranque/carga local de reglas correcto; se añadieron casos de lectura/entrevista/retiro sin ejecutar la batería. No hubo prueba física de siete días, notificación real ni transición entre dos cuentas. Agenda con fecha y aceptación sigue en 7.6. Siguiente paso: 7.6.
+
 ## Paso 7.4 — Pendientes visibles antes de enviar
 
 Implementado localmente en `codex/7.4`: ApplyViewModel enumera comprobación de cuenta/correo, datos mínimos, CV solicitado, preguntas obligatorias, disponibilidad y autorización final. Al pulsar un pendiente o intentar enviar lleva al paso correspondiente y acerca el campo/casilla a la vista. Cuenta se puede volver a comprobar ante error de conexión; no se envía mientras está pendiente.

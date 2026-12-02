@@ -12,6 +12,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -112,9 +113,10 @@ internal fun CandidatesScreen(opportunity: Opportunity?, model: OpportunityViewM
             val flagged = model.candidates.filter { person -> person.screeningQuestions.any { question -> question.needsReview(person.screeningAnswers.firstOrNull { it.questionId == question.id }?.value.orEmpty()) } }
             if (flagged.isNotEmpty()) FilterChip(filterConditions, { filterConditions = !filterConditions }, label = { Text("Revisar condiciones (${flagged.size})") })
             (if (filterConditions) flagged else model.candidates).forEach { candidate ->
-                CandidateCard(candidate, canManage = opportunity.status in setOf("published", "closed") && !model.busy, canSelect = candidate.status in setOf("pending", "reviewing") && opportunity.status in setOf("published", "closed") && opportunity.selectedCount < opportunity.vacancies && !model.busy,
+                CandidateCard(candidate, canManage = opportunity.status in setOf("published", "closed") && !model.busy, canSelect = candidate.status in setOf("pending", "reviewing", "interview") && opportunity.status in setOf("published", "closed") && opportunity.selectedCount < opportunity.vacancies && !model.busy,
                     onSelect = { selected = candidate }, onReview = { model.updateCandidateStatus(opportunity.id, candidate.id, "reviewing") }, onReject = { rejecting = candidate }, onCancelSelection = { cancelling = candidate },
                     onComplete = { completing = candidate }, onChat = { onChat(opportunity.id, candidate.id) }, onReference = { referenceCandidate = candidate }, onPublicReferences = { publicCandidate = candidate },
+                    onViewed = { model.markCandidateViewed(opportunity.id, candidate.id) }, onInterview = { model.updateCandidateStatus(opportunity.id, candidate.id, "interview") },
                     onCv = {
                         if (!openingCv) cvScope.launch {
                             openingCv = true; cvMessage = null
@@ -142,7 +144,8 @@ internal fun CandidatesScreen(opportunity: Opportunity?, model: OpportunityViewM
 }
 
 @Composable
-internal fun CandidateCard(candidate: pe.tuempuje.app.data.Candidate, canManage: Boolean, canSelect: Boolean, onSelect: () -> Unit, onReview: () -> Unit, onReject: () -> Unit, onCancelSelection: () -> Unit, onComplete: () -> Unit, onChat: () -> Unit, onReference: () -> Unit, onPublicReferences: () -> Unit, onCv: () -> Unit) {
+internal fun CandidateCard(candidate: pe.tuempuje.app.data.Candidate, canManage: Boolean, canSelect: Boolean, onSelect: () -> Unit, onReview: () -> Unit, onReject: () -> Unit, onCancelSelection: () -> Unit, onComplete: () -> Unit, onChat: () -> Unit, onReference: () -> Unit, onPublicReferences: () -> Unit, onCv: () -> Unit, onViewed: () -> Unit = {}, onInterview: () -> Unit = {}) {
+    var expanded by rememberSaveable(candidate.id) { mutableStateOf(false) }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -151,9 +154,12 @@ internal fun CandidateCard(candidate: pe.tuempuje.app.data.Candidate, canManage:
                 }
                 Column {
                     Text(candidate.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(when (candidate.status) { "reviewing" -> "En revisión"; "selected" -> "Seleccionado"; "rejected" -> "No seleccionado"; "cancelled" -> "Selección cancelada"; "completed" -> if (candidate.confirmed) "Experiencia confirmada por ambas partes" else "Finalizado · falta confirmación"; "withdrawn" -> "Postulación retirada"; else -> "Postulación recibida" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(when (candidate.status) { "interview" -> "Entrevista"; "reviewing" -> "En revisión"; "selected" -> "Seleccionado"; "rejected" -> "No seleccionado"; "cancelled" -> "Selección cancelada"; "completed" -> if (candidate.confirmed) "Experiencia confirmada por ambas partes" else "Finalizado · falta confirmación"; "withdrawn" -> "Postulación retirada"; else -> "Postulación recibida" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            OutlinedButton(onClick = { expanded = !expanded; if (expanded) onViewed() }, modifier = Modifier.fillMaxWidth()) { Text(if (expanded) "Cerrar candidatura" else "Abrir candidatura") }
+            if (candidate.viewedAtSeconds > 0) Text("Candidatura vista", style = MaterialTheme.typography.labelMedium)
+            if (expanded) {
             if (candidate.skills.isNotBlank()) DetailRow("Habilidades", candidate.skills)
             if (candidate.experience.isNotBlank()) DetailRow("Experiencia o proyectos", candidate.experience)
             if (candidate.availability.isNotBlank()) DetailRow("Disponibilidad", candidate.availability)
@@ -170,8 +176,9 @@ internal fun CandidateCard(candidate: pe.tuempuje.app.data.Candidate, canManage:
             if (candidate.status !in setOf("withdrawn", "cancelled")) OutlinedButton(onClick = onCv, modifier = Modifier.fillMaxWidth()) { Text("Abrir CV adjunto") }
             TextButton(onClick = onPublicReferences) { Text("Ver referencias compartidas") }
             OutlinedButton(onClick = onChat, modifier = Modifier.fillMaxWidth()) { Text(if (candidate.status in setOf("withdrawn", "rejected", "cancelled")) "Ver conversación anterior" else "Conversar") }
+            if (canManage && candidate.status in setOf("pending", "reviewing")) OutlinedButton(onClick = onInterview, modifier = Modifier.fillMaxWidth()) { Text("Pasar a entrevista") }
             if (canManage && candidate.status == "pending") TextButton(onClick = onReview) { Text("Marcar en revisión") }
-            if (canManage && candidate.status in setOf("pending", "reviewing")) {
+            if (canManage && candidate.status in setOf("pending", "reviewing", "interview")) {
                 OutlinedButton(onClick = onSelect, enabled = canSelect, modifier = Modifier.fillMaxWidth()) { Text(if (canSelect) "Seleccionar" else "Vacantes cubiertas") }
                 TextButton(onClick = onReject) { Text("No seleccionar") }
             }
@@ -180,6 +187,7 @@ internal fun CandidateCard(candidate: pe.tuempuje.app.data.Candidate, canManage:
                 TextButton(onClick = onCancelSelection) { Text("Cancelar selección") }
             }
             if (candidate.status == "completed" && candidate.confirmed) OutlinedButton(onClick = onReference, modifier = Modifier.fillMaxWidth()) { Text("Referencia de este trabajo") }
+            }
         }
     }
 }

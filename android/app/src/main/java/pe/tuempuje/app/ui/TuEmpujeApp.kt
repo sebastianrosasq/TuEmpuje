@@ -94,6 +94,16 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
     val preferences = LocalAppPreferences.current
     var showIntro by rememberSaveable { mutableStateOf(preferences?.introSeen != true) }
     val appContext = LocalContext.current.applicationContext
+    val followUpUid = model.userId?.takeUnless { model.isGuest }
+    val followUpStatuses = model.applications.toMap()
+    val followUpSubmitted = model.applicationSubmittedAt.toMap()
+    val followUpViewed = model.applicationViewedAt.toMap()
+    LaunchedEffect(followUpUid, model.applicationsLoading, followUpStatuses, followUpSubmitted, followUpViewed) {
+        if (followUpUid == null || !model.applicationsLoading) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            pe.tuempuje.app.notifications.ApplicationFollowUp.sync(appContext, followUpUid, followUpStatuses, followUpSubmitted, followUpViewed)
+        }
+    }
+
     LaunchedEffect(model.userId, preferences?.backgroundNotifications, preferences?.notifyMessages, preferences?.notifyStatuses, preferences?.notifySavedSearches, preferences?.notificationMinutes) {
         NotificationScheduler.update(appContext, model.userId.takeUnless { model.isGuest }, preferences?.backgroundNotifications == true, preferences?.notifyMessages != false, preferences?.notifyStatuses != false, preferences?.notifySavedSearches == true, preferences?.notificationMinutes ?: 60)
     }

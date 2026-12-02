@@ -448,7 +448,7 @@ service cloud.firestore {
         && request.resource.data.selectedCount <= resource.data.vacancies
         && request.resource.data.lastSelectedApplicantId is string
         && exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(request.resource.data.lastSelectedApplicantId))
-        && get(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(request.resource.data.lastSelectedApplicantId)).data.status in ['pending', 'reviewing']
+        && get(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(request.resource.data.lastSelectedApplicantId)).data.status in ['pending', 'reviewing', 'interview']
         && getAfter(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(request.resource.data.lastSelectedApplicantId)).data.status == 'selected';
       allow update: if signedIn() && active(request.auth.uid)
         && resource.data.ownerId == request.auth.uid && resource.data.status in ['published', 'review']
@@ -512,7 +512,7 @@ service cloud.firestore {
           allow get: if fileId == 'cv' && signedIn() && active(request.auth.uid)
             && (request.auth.uid == applicantId || (opportunity().data.ownerId == request.auth.uid
               && exists(applicationPath())
-              && get(applicationPath()).data.status in ['pending', 'reviewing', 'selected', 'rejected', 'completed']));
+              && get(applicationPath()).data.status in ['pending', 'reviewing', 'interview', 'selected', 'rejected', 'completed']));
           allow list: if false;
           allow create, update: if fileId == 'cv' && signedIn() && active(request.auth.uid)
             && request.auth.uid == applicantId
@@ -576,16 +576,19 @@ service cloud.firestore {
           && opportunity().data.ownerId == request.auth.uid
           && active(applicantId)
           && (
-            (resource.data.status in ['pending', 'reviewing']
+            (resource.data.status in ['pending', 'reviewing', 'interview']
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'selectedAt'])
               && request.resource.data.status == 'selected'
               && request.resource.data.selectedAt == request.time
               && getAfter(opportunityPath(opportunityId)).data.selectedCount == opportunity().data.selectedCount + 1
               && getAfter(opportunityPath(opportunityId)).data.lastSelectedApplicantId == applicantId)
+            || (resource.data.status in ['pending', 'reviewing']
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'interviewAt'])
+              && request.resource.data.status == 'interview' && request.resource.data.interviewAt == request.time)
             || (resource.data.status == 'pending'
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt'])
               && request.resource.data.status == 'reviewing' && request.resource.data.reviewedAt == request.time)
-            || (resource.data.status in ['pending', 'reviewing']
+            || (resource.data.status in ['pending', 'reviewing', 'interview']
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decisionAt'])
               && request.resource.data.status == 'rejected' && request.resource.data.decisionAt == request.time)
             || (resource.data.status == 'selected'
@@ -598,6 +601,9 @@ service cloud.firestore {
               && request.resource.data.status == 'completed'
               && request.resource.data.completedAt == request.time)
           );
+        allow update: if signedIn() && active(request.auth.uid) && opportunity().data.ownerId == request.auth.uid
+          && !('viewedAt' in resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedAt'])
+          && request.resource.data.viewedAt == request.time;
         allow update: if signedIn() && active(request.auth.uid) && request.auth.uid == applicantId
           && resource.data.status == 'completed'
           && !('workerConfirmedAt' in resource.data)
@@ -606,7 +612,7 @@ service cloud.firestore {
         allow update: if signedIn() && active(request.auth.uid) && request.auth.uid == applicantId
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'withdrawnAt'])
           && request.resource.data.status == 'withdrawn' && request.resource.data.withdrawnAt == request.time
-          && (resource.data.status in ['pending', 'reviewing'] || (resource.data.status == 'selected'
+          && (resource.data.status in ['pending', 'reviewing', 'interview'] || (resource.data.status == 'selected'
             && getAfter(opportunityPath(opportunityId)).data.selectedCount == opportunity().data.selectedCount - 1
             && getAfter(opportunityPath(opportunityId)).data.lastWithdrawnApplicantId == applicantId));
         allow update: if verifiedEmail() && active(request.auth.uid) && request.auth.uid == applicantId
@@ -620,9 +626,9 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('phone', '').matches('9[0-9]{8}')
           && textWithin(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('skills', ''), 2, 500)
           && textWithin(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('availability', ''), 2, 200)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt', 'withdrawnAt', 'selectedAt', 'completedAt', 'reviewedAt', 'decisionAt', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'cvAttached', 'screeningQuestions', 'screeningAnswers', 'candidacy'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt', 'withdrawnAt', 'selectedAt', 'completedAt', 'reviewedAt', 'decisionAt', 'viewedAt', 'interviewAt', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'cvAttached', 'screeningQuestions', 'screeningAnswers', 'candidacy'])
           && request.resource.data.status == 'pending' && request.resource.data.createdAt == request.time
-          && !('withdrawnAt' in request.resource.data) && !('selectedAt' in request.resource.data) && !('completedAt' in request.resource.data) && !('reviewedAt' in request.resource.data) && !('decisionAt' in request.resource.data)
+          && !('withdrawnAt' in request.resource.data) && !('selectedAt' in request.resource.data) && !('completedAt' in request.resource.data) && !('reviewedAt' in request.resource.data) && !('decisionAt' in request.resource.data) && !('viewedAt' in request.resource.data) && !('interviewAt' in request.resource.data)
           && request.resource.data.applicantName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
           && request.resource.data.applicantSkills == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('skills', '')
           && request.resource.data.applicantAvailability == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('availability', '')
@@ -668,7 +674,7 @@ service cloud.firestore {
             && !exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/blocks/$(applicantId))
             && !exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/blocks/$(opportunity().data.ownerId))
             && opportunity().data.status in ['published', 'closed']
-            && get(applicationPath()).data.status in ['pending', 'reviewing', 'selected', 'completed']
+            && get(applicationPath()).data.status in ['pending', 'reviewing', 'interview', 'selected', 'completed']
             && request.resource.data.keys().hasOnly(['senderId', 'text', 'createdAt'])
             && request.resource.data.keys().hasAll(['senderId', 'text', 'createdAt'])
             && request.resource.data.senderId == request.auth.uid

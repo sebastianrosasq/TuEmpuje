@@ -21,6 +21,8 @@ data class CvFitReview(
 
 enum class ApplicationStage(val label: String) {
     SENT("Postulación enviada"),
+    VIEWED("Vista por quien publica"),
+    INTERVIEW("Entrevista"),
     REVIEW("En revisión"),
     SELECTED("Seleccionada"),
     COMPLETED("Trabajo finalizado"),
@@ -30,8 +32,9 @@ enum class ApplicationStage(val label: String) {
     UNKNOWN("Estado por confirmar"),
 }
 
-fun applicationStage(status: String): ApplicationStage = when (status.lowercase(Locale.ROOT)) {
-    "pending" -> ApplicationStage.SENT
+fun applicationStage(status: String, viewed: Boolean = false): ApplicationStage = when (status.lowercase(Locale.ROOT)) {
+    "pending" -> if (viewed) ApplicationStage.VIEWED else ApplicationStage.SENT
+    "interview" -> ApplicationStage.INTERVIEW
     "reviewing" -> ApplicationStage.REVIEW
     "selected" -> ApplicationStage.SELECTED
     "completed" -> ApplicationStage.COMPLETED

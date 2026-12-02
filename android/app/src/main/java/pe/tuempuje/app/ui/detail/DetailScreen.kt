@@ -274,7 +274,7 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
                             OutlinedButton(onClick = { confirmExperience = true }, enabled = !model.busy, modifier = Modifier.fillMaxWidth()) { Text("Confirmar mi experiencia") }
                         }
                     }
-                    if (status in setOf("pending", "reviewing", "selected")) OutlinedButton(onClick = { confirmWithdraw = true }, enabled = !model.busy, modifier = Modifier.fillMaxWidth()) { Text("Retirar postulación") }
+                    if (status in setOf("pending", "reviewing", "interview", "selected")) OutlinedButton(onClick = { confirmWithdraw = true }, enabled = !model.busy, modifier = Modifier.fillMaxWidth()) { Text("Retirar postulación") }
                 }
                 if (status != null) model.userId?.let { applicant ->
                     OutlinedButton(onClick = { onChat(opportunity.id, applicant) }, modifier = Modifier.fillMaxWidth()) {

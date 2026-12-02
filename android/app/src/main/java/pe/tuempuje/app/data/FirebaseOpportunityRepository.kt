@@ -121,14 +121,14 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         firestore.collectionGroup("applications").whereEqualTo("applicantId", uid).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
             if (error != null) callback(Result.failure(error))
             else {
-                val statuses = linkedMapOf<String, String>(); val confirmations = linkedMapOf<String, Boolean>(); val submitted = linkedMapOf<String, Long>(); val cvs = linkedMapOf<String, Boolean>()
+                val statuses = linkedMapOf<String, String>(); val confirmations = linkedMapOf<String, Boolean>(); val submitted = linkedMapOf<String, Long>(); val cvs = linkedMapOf<String, Boolean>(); val viewed = linkedMapOf<String, Long>()
                 snapshot?.documents.orEmpty().filterNot { it.metadata.hasPendingWrites() }.forEach { doc ->
                     val id = doc.reference.parent.parent?.id ?: return@forEach
                     statuses[id] = doc.getString("status").orEmpty(); confirmations[id] = doc.getTimestamp("workerConfirmedAt") != null
                     submitted[id] = doc.getTimestamp("createdAt")?.seconds ?: 0L
-                    cvs[id] = doc.getBoolean("cvAttached") == true
+                    cvs[id] = doc.getBoolean("cvAttached") == true; viewed[id] = doc.getTimestamp("viewedAt")?.seconds ?: 0L
                 }
-                callback(Result.success(ApplicationSnapshot(statuses, confirmations, submitted, cvs)))
+                callback(Result.success(ApplicationSnapshot(statuses, confirmations, submitted, cvs, viewed)))
             }
         },
     )
@@ -154,6 +154,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
                         district = doc.getString("applicantDistrict").orEmpty(),
                         education = doc.getString("applicantEducation").orEmpty(),
                         portfolio = doc.getString("applicantPortfolio").orEmpty(),
+                        viewedAtSeconds = doc.getTimestamp("viewedAt")?.seconds ?: 0L,
                         presentation = doc.getString("candidacy.presentation").orEmpty(), availabilityConfirmed = doc.getBoolean("candidacy.availabilityConfirmed") == true,
                         confirmed = doc.getTimestamp("workerConfirmedAt") != null,
                         screeningQuestions = screeningQuestions(doc.get("screeningQuestions")), screeningAnswers = screeningAnswers(doc.get("screeningAnswers")),
@@ -255,7 +256,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             }
         }
         val batch = firestore.batch()
-        if (reapplying) batch.update(ref, base + mapOf("withdrawnAt" to FieldValue.delete(), "selectedAt" to FieldValue.delete(), "completedAt" to FieldValue.delete(), "reviewedAt" to FieldValue.delete(), "decisionAt" to FieldValue.delete()) + if (command.candidacy == null) mapOf("candidacy" to FieldValue.delete()) else emptyMap())
+        if (reapplying) batch.update(ref, base + mapOf("withdrawnAt" to FieldValue.delete(), "selectedAt" to FieldValue.delete(), "completedAt" to FieldValue.delete(), "reviewedAt" to FieldValue.delete(), "decisionAt" to FieldValue.delete(), "viewedAt" to FieldValue.delete(), "interviewAt" to FieldValue.delete()) + if (command.candidacy == null) mapOf("candidacy" to FieldValue.delete()) else emptyMap())
         else batch.set(ref, base)
         val cvRef = ref.collection("privateFiles").document("cv")
         command.cv?.let { upload ->
@@ -348,7 +349,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             val currentJob = tx.get(job); val currentApplication = tx.get(application)
             val selected = currentJob.getLong("selectedCount") ?: 0L
             val vacancies = currentJob.getLong("vacancies") ?: 0L
-            check(currentJob.getString("ownerId") == ownerId && currentJob.getString("status") in setOf("published", "closed") && selected < vacancies && currentApplication.getString("status") in setOf("pending", "reviewing"))
+            check(currentJob.getString("ownerId") == ownerId && currentJob.getString("status") in setOf("published", "closed") && selected < vacancies && currentApplication.getString("status") in setOf("pending", "reviewing", "interview"))
             tx.update(job, "selectedCount", selected + 1)
             tx.update(application, mapOf("status" to "selected", "selectedAt" to FieldValue.serverTimestamp()))
         }.await()
@@ -367,7 +368,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             val parent = tx.get(job); val current = tx.get(application)
             check(current.getString("applicantId") == applicantId)
             when (current.getString("status")) {
-                "pending", "reviewing" -> Unit
+                "pending", "reviewing", "interview" -> Unit
                 "selected" -> {
                     val count = parent.getLong("selectedCount") ?: 0L
                     check(count > 0); tx.update(job, mapOf("selectedCount" to count - 1, "lastWithdrawnApplicantId" to applicantId))
@@ -386,11 +387,20 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         job.update(mapOf("status" to if (close) "closed" else "published", "statusChangedAt" to FieldValue.serverTimestamp())).await()
     }
 
+    override suspend fun markViewed(ownerId: String, opportunityId: String, applicantId: String) {
+        val job = firestore.collection("opportunities").document(opportunityId)
+        val app = job.collection("applications").document(applicantId)
+        firestore.runTransaction { tx ->
+            val opportunity = tx.get(job); val application = tx.get(app)
+            require(opportunity.getString("ownerId") == ownerId && services.auth.currentUser?.uid == ownerId) { "No puedes abrir esta candidatura" }
+            if (application.exists() && application.getTimestamp("viewedAt") == null) tx.update(app, "viewedAt", FieldValue.serverTimestamp())
+        }.await()
+    }
     override suspend fun updateCandidateStatus(ownerId: String, opportunityId: String, applicantId: String, status: String) {
-        require(status in setOf("reviewing", "rejected"))
+        require(status in setOf("reviewing", "rejected", "interview"))
         val job = firestore.collection("opportunities").document(opportunityId)
         check(job.get(Source.SERVER).await().getString("ownerId") == ownerId)
-        val timestampField = if (status == "reviewing") "reviewedAt" else "decisionAt"
+        val timestampField = when (status) { "reviewing" -> "reviewedAt"; "interview" -> "interviewAt"; else -> "decisionAt" }
         job.collection("applications").document(applicantId).update(mapOf("status" to status, timestampField to FieldValue.serverTimestamp())).await()
     }
 

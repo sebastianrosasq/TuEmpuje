@@ -95,7 +95,7 @@ internal fun ActivityScreen(model: OpportunityViewModel, activityRevision: Int, 
         } else {
             if (myApplications.isEmpty()) item { AppEmptyState("Aún no tienes postulaciones", "Explora las oportunidades y encuentra una para ti", "Explorar oportunidades", EmptyIllustration.Applications) { openDestination("explorar") } }
             items(myApplications, key = { "application-${it.id}" }) { item ->
-                val stage = applicationStage(state.applications[item.id].orEmpty())
+                val stage = applicationStage(state.applications[item.id].orEmpty(), (state.applicationViewedAt[item.id] ?: 0L) > 0L)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = if (reduceMotion) Modifier else Modifier.animateItem()) {
                     ApplicationJourney(stage, state.applicationSubmittedAt[item.id] ?: 0L, state.applicationHasCv[item.id] == true)
                     OpportunityCard(item, status = stage.label, availabilityConfirmed = !state.feedFromCache) { open(item.id) }
@@ -139,8 +139,9 @@ internal fun ApplicationPrivateNote(opportunityId: String, existing: String, onS
 internal fun ApplicationJourney(stage: pe.tuempuje.app.domain.model.ApplicationStage, submittedAtSeconds: Long, cvAttached: Boolean) {
     val completed = when (stage) {
         pe.tuempuje.app.domain.model.ApplicationStage.SENT -> 1
-        pe.tuempuje.app.domain.model.ApplicationStage.REVIEW -> 2
-        pe.tuempuje.app.domain.model.ApplicationStage.SELECTED, pe.tuempuje.app.domain.model.ApplicationStage.COMPLETED -> 3
+        pe.tuempuje.app.domain.model.ApplicationStage.REVIEW, pe.tuempuje.app.domain.model.ApplicationStage.VIEWED -> 2
+        pe.tuempuje.app.domain.model.ApplicationStage.SELECTED, pe.tuempuje.app.domain.model.ApplicationStage.COMPLETED -> 4
+        pe.tuempuje.app.domain.model.ApplicationStage.INTERVIEW -> 3
         else -> 0
     }
     val terminal = stage in setOf(pe.tuempuje.app.domain.model.ApplicationStage.NOT_SELECTED, pe.tuempuje.app.domain.model.ApplicationStage.WITHDRAWN, pe.tuempuje.app.domain.model.ApplicationStage.CANCELLED)
@@ -149,6 +150,8 @@ internal fun ApplicationJourney(stage: pe.tuempuje.app.domain.model.ApplicationS
             Text(stage.label, style = MaterialTheme.typography.labelLarge, color = if (terminal) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
             val nextAction = when (stage) {
                 pe.tuempuje.app.domain.model.ApplicationStage.SENT -> "Siguiente paso: revisa si quien publicó actualiza el estado o te escribe."
+                pe.tuempuje.app.domain.model.ApplicationStage.VIEWED -> "Quien publica abrió tu candidatura; esto no significa que ya tomó una decisión."
+                pe.tuempuje.app.domain.model.ApplicationStage.INTERVIEW -> "Revisa los mensajes para coordinar o confirmar tu entrevista."
                 pe.tuempuje.app.domain.model.ApplicationStage.REVIEW -> "Siguiente paso: mantén disponible tu información y revisa los mensajes."
                 pe.tuempuje.app.domain.model.ApplicationStage.SELECTED -> "Siguiente paso: confirma por el chat los detalles antes de asistir."
                 pe.tuempuje.app.domain.model.ApplicationStage.COMPLETED -> "Siguiente paso: registra esta experiencia en Mi impulso si ambas partes la confirmaron."
@@ -162,7 +165,7 @@ internal fun ApplicationJourney(stage: pe.tuempuje.app.domain.model.ApplicationS
                 Text("Comprobante: enviada el $sent · perfil compartido${if (cvAttached) " · CV adjunto" else ""}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (!terminal) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf("Enviada", "Revisión", "Resultado").forEachIndexed { index, label ->
+                listOf("Enviada", "Revisión", "Entrevista", "Resultado").forEachIndexed { index, label ->
                     val reached = index < completed
                     Surface(shape = CircleShape, color = if (reached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.size(10.dp)) {}
                     Text(label, style = MaterialTheme.typography.labelSmall, color = if (reached) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
