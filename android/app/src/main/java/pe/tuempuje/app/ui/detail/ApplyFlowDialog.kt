@@ -24,7 +24,7 @@ import pe.tuempuje.app.domain.model.*
 import pe.tuempuje.app.ui.components.PdfPreviewCard
 
 @Composable
-internal fun ApplyFlowDialog(services: FirebaseServices, opportunity: Opportunity, profile: ApplicationProfile, onClose: () -> Unit, onSent: () -> Unit) {
+internal fun ApplyFlowDialog(services: FirebaseServices, opportunity: Opportunity, profile: ApplicationProfile, onClose: () -> Unit, quick: Boolean = false, onSent: () -> Unit) {
     val context = LocalContext.current
     val uid = services.auth.currentUser?.takeUnless { it.isAnonymous }?.uid ?: return
     val revision = remember { profile.hashCode() }
@@ -37,6 +37,7 @@ internal fun ApplyFlowDialog(services: FirebaseServices, opportunity: Opportunit
     })
     val state by model.state.collectAsStateWithLifecycle()
     DisposableEffect(model) { onDispose { if ((context as? android.app.Activity)?.isChangingConfigurations != true) model.release() } }
+    LaunchedEffect(model, quick) { if (quick) model.startQuick() }
     var discard by remember { mutableStateOf(false) }
     fun close() { if (state.cv != null || state.presentation.isNotBlank() || state.answers.isNotEmpty()) discard = true else onClose() }
     var requestAi by remember { mutableStateOf<String?>(null) }
@@ -99,6 +100,12 @@ internal fun ApplyFlowDialog(services: FirebaseServices, opportunity: Opportunit
                 }
                 ApplyStep.REVIEW -> {
                     Text("Así te verá quien publica", style = MaterialTheme.typography.titleMedium)
+                    Text("Horario: ${model.opportunity.duration}")
+                    Text("Lugar: ${model.opportunity.location} · ${model.opportunity.workMode.orEmpty()}")
+                    Text("Compensación: ${model.opportunity.pay}")
+                    if (model.opportunity.jornada.isNotBlank()) Text("Jornada: ${model.opportunity.jornada}")
+                    if (model.opportunity.minimumEducation.isNotBlank()) Text("Formación solicitada: ${model.opportunity.minimumEducation}")
+
                     Text(model.profile.name)
                     Text("Habilidades: ${model.profile.skills}")
                     Text("Experiencia: ${model.profile.experience.ifBlank { "No indicada" }}")
@@ -110,7 +117,10 @@ internal fun ApplyFlowDialog(services: FirebaseServices, opportunity: Opportunit
                     if (state.presentation.isNotBlank()) Text(state.presentation)
                     model.opportunity.screeningQuestions.forEach { question -> Text("${question.prompt}\n${state.answers[question.id].orEmpty().ifBlank { "No indicada" }}") }
                     Text("Se comparte esta copia de tus datos y el PDF elegido. No se comparte tu perfil privado completo ni tu cuenta.", style = MaterialTheme.typography.bodySmall)
-                    Row { Checkbox(state.reviewed, model::reviewed); Text("Revisé y autorizo enviar estos datos", Modifier.padding(top = 12.dp)) }
+                    if (state.quick) {
+                        Text("Al pulsar «Confirmar disponibilidad y enviar» confirmas que revisaste estos datos y puedes cumplir las condiciones o coordinarlas antes de aceptar.", style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = model::editQuick) { Text("Añadir CV o presentación") }
+                    } else Row { Checkbox(state.reviewed, model::reviewed); Text("Revisé y autorizo enviar estos datos", Modifier.padding(top = 12.dp)) }
                 }
             }
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -118,7 +128,7 @@ internal fun ApplyFlowDialog(services: FirebaseServices, opportunity: Opportunit
             if (state.step != ApplyStep.MATCH) TextButton(onClick = model::back, enabled = !state.busy && !state.sending) { Text("Paso anterior") }
         }
     }, confirmButton = {
-        TextButton(onClick = { if (state.step == ApplyStep.REVIEW) model.send() else model.next() }, enabled = !state.busy && !state.sending) { Text(if (state.step == ApplyStep.REVIEW) "Enviar postulación" else "Continuar") }
+        TextButton(onClick = { if (state.step == ApplyStep.REVIEW) { if (state.quick) model.confirmQuickAndSend() else model.send() } else model.next() }, enabled = !state.busy && !state.sending) { Text(if (state.step == ApplyStep.REVIEW) { if (state.quick) "Confirmar disponibilidad y enviar" else "Enviar postulación" } else "Continuar") }
     }, dismissButton = { TextButton(onClick = ::close, enabled = !state.busy && !state.sending) { Text("Cerrar") } })
     if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text("¿Cerrar la postulación?") }, text = { Text("La postulación no se enviará. Los datos de este recorrido se descartarán; tus CV originales permanecerán guardados.") },
         confirmButton = { TextButton(onClick = { discard = false; onClose() }) { Text("Cerrar y descartar") } }, dismissButton = { TextButton(onClick = { discard = false }) { Text("Seguir revisando") } })

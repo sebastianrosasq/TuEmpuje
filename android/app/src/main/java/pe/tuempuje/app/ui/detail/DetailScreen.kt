@@ -58,6 +58,7 @@ import pe.tuempuje.app.ui.profile.*
 
 @Composable
 internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel, onBack: () -> Unit, onCandidates: (String) -> Unit, onEdit: (String) -> Unit, onProfile: () -> Unit, onPrepareCv: (String) -> Unit, onChat: (String, String) -> Unit, onApplied: () -> Unit, onDuplicate: (String) -> Unit = {}, services: pe.tuempuje.app.data.FirebaseServices? = null) {
+    var quickApplication by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmApplication by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmWithdraw by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmRemove by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
@@ -126,7 +127,7 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
     }
     val context = LocalContext.current
     if (confirmApplication && opportunity != null && !opportunity.own && model.profileAccountType == "person" && services != null) {
-        ApplyFlowDialog(services, opportunity, model.applicationProfile, onClose = { confirmApplication = false }, onSent = { confirmApplication = false; onApplied() })
+        ApplyFlowDialog(services, opportunity, model.applicationProfile, quick = quickApplication, onClose = { confirmApplication = false }, onSent = { confirmApplication = false; onApplied() })
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         TextButton(onClick = onBack, contentPadding = PaddingValues(0.dp)) {
@@ -244,9 +245,13 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
                         AppNotice("Completa tus habilidades y disponibilidad antes de postular")
                         OutlinedButton(onClick = onProfile, modifier = Modifier.fillMaxWidth()) { Text("Completar mi perfil") }
                     } else AppPrimaryButton(if (canReapply) "Volver a postular" else "Postular", onClick = {
-                        model.clearError(); confirmApplication = true
+                        quickApplication = false; model.clearError(); confirmApplication = true
                     }, enabled = !model.busy)
                     OutlinedButton(onClick = { onPrepareCv(opportunity.id) }, modifier = Modifier.fillMaxWidth()) { Text("Preparar mi CV para esta oportunidad") }
+                    if (model.profileReady && model.applicationProfile.district.trim().length >= 2 && opportunity.screeningQuestions.isEmpty()) OutlinedButton(onClick = {
+                        quickApplication = true; model.clearError(); confirmApplication = true
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Postulación rápida · revisar y enviar") }
+
                 }
                 if (OpportunityAction.APPLY in actions && !applied && model.profileAccountType == "person" && opensExternally) {
                     AppNotice("La postulación se completa en la fuente original. TuEmpuje no enviará tu perfil ni tu CV sin una confirmación específica.")

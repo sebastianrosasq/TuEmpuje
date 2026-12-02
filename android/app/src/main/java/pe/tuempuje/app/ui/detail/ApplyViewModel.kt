@@ -23,7 +23,7 @@ internal enum class ApplyStep(val label: String) { MATCH("Encaje"), CV("Tu CV"),
 internal data class ApplyUiState(val step: ApplyStep = ApplyStep.MATCH, val choices: List<ApplicationCvChoice> = emptyList(), val cv: ApplicationCvChoice? = null,
     val limit: Int = 700_000, val presentation: String = "", val answers: Map<String, String> = emptyMap(), val availability: Boolean = false,
     val reviewed: Boolean = false, val busy: Boolean = false, val sending: Boolean = false, val sent: Boolean = false, val error: String? = null,
-    val sectionChanges: List<CvSectionChange> = emptyList(), val selectedChanges: Set<String> = emptySet())
+    val quick: Boolean = false, val sectionChanges: List<CvSectionChange> = emptyList(), val selectedChanges: Set<String> = emptySet())
 
 internal class ApplyViewModel(private val uid: String, val opportunity: Opportunity, val profile: ApplicationProfile,
     repository: OpportunityRepository, private val files: ApplicationCvGateway, private val assistant: CandidacyAssistantGateway) : ViewModel() {
@@ -39,6 +39,16 @@ internal class ApplyViewModel(private val uid: String, val opportunity: Opportun
             runCatching { files.limit() }.onSuccess { limit -> mutable.update { it.copy(limit = limit) } }
             runCatching { files.available() }.onSuccess { choices -> mutable.update { it.copy(choices = choices) } }
         }
+    }
+    val quickEligible get() = opportunity.screeningQuestions.isEmpty() && profile.name.trim().length >= 2 && profile.skills.trim().length >= 2 && profile.availability.trim().length >= 2 && profile.district.trim().length >= 2
+    fun startQuick() {
+        if (quickEligible && !mutable.value.busy && !mutable.value.sending) mutable.update { it.copy(step = ApplyStep.REVIEW, quick = true) }
+    }
+    fun editQuick() { mutable.update { it.copy(step = ApplyStep.CV, quick = false) } }
+    fun confirmQuickAndSend() {
+        if (!quickEligible || !mutable.value.quick) return
+        mutable.update { it.copy(availability = true, reviewed = true) }
+        send()
     }
     fun back() { if (!mutable.value.busy && !mutable.value.sending) mutable.update { it.copy(step = ApplyStep.entries[(it.step.ordinal - 1).coerceAtLeast(0)], error = null) } }
     fun next() {

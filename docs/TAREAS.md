@@ -1,5 +1,11 @@
 # Estado de tareas
 
+## Paso 7.3 — Postulación rápida con revisión explícita
+
+Implementado localmente en `codex/7.3`: perfil mínimo completo (incluye contacto válido por profileReady y distrito) y oferta sin preguntas permiten abrir directamente la revisión final. El botón «Confirmar disponibilidad y enviar» expresa las dos confirmaciones; no envía al abrir ni adjunta un archivo elegido implícitamente. Se muestra horario, ubicación, pago, jornada y formación antes de confirmar. «Añadir CV o presentación» vuelve al recorrido normal. No exige experiencia previa ni estudios para acceder al atajo.
+
+Compilación demo correcta y diff sin errores de espacios. No se tocaron reglas ni se ejecutaron baterías de pruebas. El envío real sigue pendiente de desplegar reglas/comprobar servicios. Siguiente: 7.4, pendientes, CV obligatorio explícito y navegación al dato faltante.
+
 ## Paso 7.2 — Postulación guiada y candidatura revisada
 
 Implementado localmente en `codex/7.2`: ApplyViewModel/StateFlow y recorrido de seis pasos sustituyen el diálogo largo. Incluye encaje, biblioteca de CV o PDF del dispositivo con límite por cuenta/vista previa, propuesta por sección con aceptar/rechazar y copia PDF separada, presentación editable, preguntas, disponibilidad y revisión de lo que verá la empresa. Lectura/generación de PDF y envío están en repositorios; la pantalla observa y emite eventos. El envío no requiere IA. Cerrar con datos pide confirmación y libera bytes; los CV originales permanecen. No se incorpora aún un borrador persistente de toda la candidatura ante muerte del proceso.
