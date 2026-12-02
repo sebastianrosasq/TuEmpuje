@@ -459,3 +459,9 @@ El usuario descartó HTML, mercado, diferencial y resultados. Se entregó un nue
 
 - Rama `codex/10.3`. Nuevo durante las primeras 48 horas (sin aceptar fechas futuras). Urgente solo si quien publica lo marca; visible como declaración, sin elevar el orden de resultados. Campo en creación, revisión, edición, lectura directa/REST y guardados Room; una duplicación exige volver a declarar la urgencia.
 - Reglas validan booleano y permisos; casos agregados. Contrato del backend REST preparado actualizado, sin desplegar Functions ni activar Blaze. `node --check` correcto y `compileDemoKotlin` BUILD SUCCESSFUL (1 min 12 s). Baterías no ejecutadas y verificación visual pendiente.
+
+## Paso 10.4 — Referencias comparables de compensación
+
+- Rama `codex/10.4`. Función de dominio calcula mediana, rango, tamaño y número de publicadores desde el feed ya autorizado/cargado. Solo categoría y unidad exactas, importe inequívoco, convocatorias publicadas con vacantes y plazo vigente; mínimo cinco ofertas. No convierte horas/tareas a meses ni hace consultas adicionales.
+- Panel en publicar y detalle. Explica que es una muestra de TuEmpuje, no un salario del mercado ni recomendación. Ausencia o ambigüedad de datos oculta el panel. Deduplica por ID de fuente cuando existe.
+- `compileDemoKotlin` correcto (19 s). Sin cambios de reglas ni ejecución de baterías. La representatividad depende de la muestra disponible; no se incorporaron fuentes externas.

@@ -203,6 +203,7 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
                     DetailRow("Vacantes", opportunity.vacancies.toString())
                 }
             }
+            pe.tuempuje.app.ui.publish.duplicatePayment(opportunity.pay)?.let { (_, unit) -> CompensationReferencePanel(opportunity.category, unit, model.opportunities.toList(), Instant.now().epochSecond) }
             Text("Sobre esta oportunidad", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(opportunity.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (opportunity.cvRequired) AppNotice("Para esta oportunidad se solicita un CV en PDF")

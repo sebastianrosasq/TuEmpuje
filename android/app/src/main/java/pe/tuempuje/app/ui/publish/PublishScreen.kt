@@ -358,6 +358,7 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
             }
             Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(checked = urgent, onCheckedChange = { urgent = it }); Text("Necesito cubrir esta oportunidad con urgencia") }
             Text("Solo márcala si la necesidad es urgente; no cambia el orden de resultados ni garantiza respuestas", style = MaterialTheme.typography.bodySmall)
+            pe.tuempuje.app.ui.components.CompensationReferencePanel(category, payUnit, model.opportunities.toList(), java.time.Instant.now().epochSecond)
             EmploymentFields(contractType, jornada, minimumEducation, experienceMonths, noExperience == true,
                 { contractType = it }, { jornada = it }, { minimumEducation = it }, { experienceMonths = it })
             Text("¿Cuándo será?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
