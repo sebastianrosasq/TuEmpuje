@@ -244,6 +244,14 @@ service cloud.firestore {
       allow delete: if requirementWriter();
     }
 
+    match /users/{uid}/notifications/{notificationId} {
+      function notificationOwner() { return signedIn() && request.auth.uid == uid && active(uid); }
+      allow read: if notificationOwner();
+      allow update: if notificationOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read == true;
+      allow create, delete: if false;
+    }
     match /users/{uid}/devices/{deviceId} {
       function ownsDevice() { return signedIn() && active(uid) && request.auth.uid == uid; }
       allow read: if ownsDevice();

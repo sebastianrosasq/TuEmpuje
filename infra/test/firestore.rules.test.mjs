@@ -947,3 +947,15 @@ test('tokens de dispositivos son privados y solo el dueño modifica preferencias
   await assertFails(setDoc(doc(user('otro'), ...path), data));
   await assertFails(setDoc(doc(user('candidato'), ...path), { ...data, enabled: 'sí' }));
 });
+
+test('notification history is private and clients can only acknowledge server events', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'users/trabajador/notifications/evento'), {title:'Mensaje',body:'Abre la app',read:false,createdAt:Timestamp.now()});
+  });
+  const mine=doc(user('trabajador'),'users/trabajador/notifications/evento');
+  await assertSucceeds(getDoc(mine));
+  await assertFails(getDoc(doc(user('tercero'),'users/trabajador/notifications/evento')));
+  await assertSucceeds(updateDoc(mine,{read:true}));
+  await assertFails(updateDoc(mine,{title:'Texto cambiado'}));
+  await assertFails(setDoc(doc(user('trabajador'),'users/trabajador/notifications/falso'),{read:false}));
+});

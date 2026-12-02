@@ -328,7 +328,15 @@ internal fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityView
                 }
                 composable("mensajes") {
                     CompositionLocalProvider(LocalEmpuVisibilityScope provides this@composable) {
-                    DestinationSurface { if (model.isGuest) GuestActionPrompt { openDestination("perfil") } else InboxScreen(services, model) { job, applicant -> nav.navigate("conversacion/$job/$applicant") } }
+                    DestinationSurface { if (model.isGuest) GuestActionPrompt { openDestination("perfil") } else InboxScreen(services, model, onNotifications = { nav.navigate("notificaciones") }) { job, applicant -> nav.navigate("conversacion/$job/$applicant") } }
+                    }
+                }
+                composable("notificaciones") {
+                    DestinationSurface {
+                        if (services != null && !model.isGuest && !model.userId.isNullOrBlank()) NotificationHistoryScreen(services, model.userId.orEmpty(), { nav.popBackStack() }) { entry ->
+                            if (entry.destination == "mensajes" && entry.jobId.isNotBlank() && entry.applicantId.isNotBlank()) nav.navigate("conversacion/${entry.jobId}/${entry.applicantId}")
+                            else openDestination("actividad")
+                        } else GuestActionPrompt { openDestination("perfil") }
                     }
                 }
                 composable("perfil") {

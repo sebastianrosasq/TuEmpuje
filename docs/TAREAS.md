@@ -435,3 +435,9 @@ El usuario descartó HTML, mercado, diferencial y resultados. Se entregó un nue
 - Endpoint desplegado y Hosting publicado en `/moderacion/`. CORS limitado a los dos dominios Firebase del proyecto. Script `tools/grant-moderator.cjs --email=<responsable> --apply` permite autorizar una cuenta activa y verificada; sin `--apply` solo comprueba que existe. No se eligió una persona ni se concedieron privilegios automáticamente.
 - `deno check`, `node --check` y `compileDemoKotlin` correctos (5 s, sin cambios Android). No se procesó ningún caso real ni se ejecutaron baterías de pruebas.
 - Pendiente operativo: el usuario debe definir al responsable; sin su registro `moderators/{uid}` la API deniega el acceso incluso a una cuenta válida. No se declara comprobado reporte → decisión desde navegador.
+
+## Paso 9.6 — Historial privado de notificaciones
+
+- Rama `codex/9.6`. Repositorio, ViewModel/StateFlow y pantalla desde Mensajes, últimos 100 eventos con fecha, lectura individual y enlace a conversación o Actividad. Los eventos los crea exclusivamente el servidor; la app solo puede cambiar `read` a true. Suscripción limitada y retirada al liberar el ViewModel.
+- Agregado caso de reglas para privacidad, confirmación y denegación de eventos inventados. Batería no ejecutada por instrucción del usuario. Carga/sintaxis de reglas local correcta; `compileDemoKotlin` correcto (20 s) tras corregir UID nullable.
+- Pendiente: despliegue conjunto de reglas tras fase 10 y recorrido FCM con dos teléfonos. El historial no incorpora recordatorios locales ni promete entrega instantánea.
