@@ -1,5 +1,42 @@
 # Estado de tareas
 
+## Paso 0.1 — Guardar el trabajo pendiente de Codex
+
+**Estado:** completado en `codex/0.1`, pendiente de aprobación del usuario para el relevo al siguiente paso. Base: `ec88ed8`. Plan vigente: `docs/23-plan-maestro-final.md`. La Fase 1 está completa por indicación del usuario.
+
+- Se preservan por separado las fuentes de la presentación final y referencia B, las cuatro poses actuales y `docs/assets/empu.png`, la herramienta de exportación fuera de la APK, las instrucciones y el registro de tareas.
+- Las fuentes finales estaban en `tmp/`; se archivan en `.frontend-slides/tuempuje-final/` con captura reciente, QR y fuentes OFL. Se parametrizan las rutas del runtime para no depender de una carpeta temporal de usuario. No se modifica el diseño ni se sustituye la entrega existente.
+- `.gitignore` excluye prototipos descartados, renders, borradores y bibliotecas genéricas copiadas. Se conservan los archivos locales: no se borran entregables ni se usa limpieza destructiva.
+- AGENTS.md y CONTINUIDAD.md adoptan el plan 23, los responsables X/C/U, la aprobación al terminar cada paso y la puerta de datos en 4.1. Los ocho bloques complementarios se revisarán después, sin duplicar lo ya resuelto.
+
+### Verificación de 0.1
+
+- En `android/`, con JDK 21: `gradlew.bat testDebugUnitTest compileDemoKotlin --console=plain`: **BUILD SUCCESSFUL**. Las tareas de pruebas y Kotlin estaban `UP-TO-DATE`; no se forzó una repetición de pruebas sin cambios de aplicación. Informe revisado: 83 pruebas, 0 fallos, 0 errores, 0 omitidas en 25 suites.
+- No se tocaron reglas ni infraestructura; `npm run test:rules` no aplica a este paso.
+- No se generó ni entregó una nueva APK. El exportador de Empu permanece fuera de los source sets de Android.
+- Comprobaciones de sintaxis de los tres módulos JavaScript y de `finish.ps1`: correctas. Las cuatro poses son PNG RGBA de 1536 × 1536 con transparencia; el saludo por defecto coincide con `empu-saluda.png`.
+- Revisión de patrones comunes de claves privadas y tokens en las fuentes a guardar: sin coincidencias. Es una comprobación limitada por patrones, no una auditoría integral de secretos.
+- `git diff --check`: correcto. Los borradores y entregables siguen locales e ignorados; no se eliminaron archivos de usuario. No hay cambios de Android ni de infra en este paso.
+
+### Commits separados de 0.1
+
+- `8537b48` — fuentes de presentación e ignorados.
+- `2bc2598` — imágenes del Empu actual.
+- `934a47f` — herramienta de exportación.
+- `9dce113` — instrucciones de agentes y prioridades.
+- `45a7663` — registro de continuidad.
+- El cierre y el historial previo de presentaciones se guardan en un sexto commit independiente de `docs/TAREAS.md`.
+
+### Riesgos y siguiente turno
+
+- La reconstrucción opcional de la presentación requiere el runtime de autoría de Codex y PowerPoint; sus dependencias no se incorporan a Android. La revisión de fuentes archivadas no equivale a revalidar Google Slides.
+- No se realizó integración, push, tag ni eliminación de ramas. En 0.2, Claude debe incluir **también `codex/0.1`**, porque los comandos históricos que solo unen T1 no incluyen estos commits nuevos.
+- Tras aprobar el cierre de 0.1, corresponde Claude en 0.2–0.5; Codex no asume esos pasos. 0.6 sigue pendiente de su comprobación específica.
+
+## Continuidad — vuelta al proyecto
+
+El 2 de diciembre de 2026 se creó `docs/CONTINUIDAD.md` y se añadió su lectura a AGENTS.md. Registra el punto de reanudación tras T1, T2 pendiente, prioridades vigentes de IA y su puerta de aprobación, decisiones que se conservan y separación de las diapositivas. Se contrastaron rama, commits y código relacionado. Sin cambios de aplicación ni nuevas pruebas Gradle en esta tarea documental.
+
 ## T1 — AssistantViewModel con StateFlow
 
 **Estado:** completada el 1 de diciembre de 2026 en `codex/t1-assistant-viewmodel`.
@@ -19,3 +56,61 @@
 
 - Las pruebas unitarias validan el ViewModel con un asistente falso; la respuesta real de Firebase AI y App Check sigue requiriendo una prueba de integración en un dispositivo autorizado.
 - La lectura y previsualización del PDF continúa en la capa Android porque depende de `ContentResolver`; únicamente la solicitud de análisis se trasladó al ViewModel.
+
+## Presentación — exploración visual
+
+**Estado:** tres direcciones preparadas el 1 de diciembre de 2026; pendiente elegir una antes de producir el deck completo.
+
+- Archivos en `.frontend-slides/slide-previews/`: tres HTML animados, galería, capturas y brief de contenido.
+- Paleta tomada de `Theme.kt`; las funciones futuras de IA se identifican como visión objetivo.
+- Se mantiene la estructura sugerida por el profesor. Se aplican Knowledge Cat, Guizang y Frontend Slides; el PPTX editable se preparará con la ruta free-design de Slide Skill después de la selección visual.
+- Verificación: render en Edge sin errores de JavaScript ni desbordamientos detectados; revisión visual de cuatro láminas, escala móvil, navegación, edición y movimiento reducido.
+- No se modificó código Android. Las pruebas Gradle no se repitieron para esta tarea de presentación.
+
+## Presentación — Studio B completada
+
+**Estado:** 12 láminas creadas el 1 de diciembre de 2026 con la dirección B aprobada y claridad de procesos de A.
+
+- Entrega en `entregables/diapositivas/TuEmpuje-Studio/`: HTML animado autónomo, PowerPoint editable, PDF y guía de uso.
+- Notas en todas las láminas, tiempos sugeridos, equipo y enlaces. Evolución de IA separada del comportamiento comprobado de la APK.
+- Composición SVG por lámina con Slide Skill; estructura narrativa Knowledge Cat, dirección Studio de Frontend Slides y secuenciación por contenido inspirada en Guizang. Exportación nativa con Artifact Tool conforme a las instrucciones del entorno.
+- Revisión visual individual de 12 renders HTML y 12 nativos; corregidos fundido residual en movimiento reducido, sustitución tipográfica y separadores de la demo.
+- Validación de paquete y geometría sin hallazgos; 195 objetos de texto editables y 262 formas; prueba reversible de edición correcta. Sin cambios en Android, push ni merge.
+- Limitación: las animaciones se entregan en HTML; la importación de fuentes a Google Slides debe revisarse allí.
+
+## Presentación final — estructura reducida
+
+El usuario descartó HTML, mercado, diferencial y resultados. Se entregó un nuevo PPTX de 8 láminas con historia ilustrativa, solución, demo con capturas, utilidad actual de la IA, funcionamiento, aprendizajes y cierre. Fondos blancos de contenido, portada/cierre oscuros, Arial compatible con Office, logo real y Empu solicitado, dos QR de GitHub y Vitrina. Renderizadas y revisadas las 8 láminas; validación nativa de paquete y geometría correcta. Archivo: `entregables/diapositivas/TuEmpuje-sustentacion-final.pptx`.
+
+## Corrección de identidad — Empu actual y PPTX editorial
+
+- Se exportaron cuatro poses desde `drawEmpuCharacter` en `Empu.kt` mediante una prueba local Robolectric con gráficos nativos, `CanvasDrawScope` y bitmap transparente: saludo, pensamiento, CV y celebración.
+- Archivos en `docs/assets/empu/`, PNG RGBA de 1536 × 1536; `docs/assets/empu.png` se reemplazó por el saludo actual. No se redibujó la mascota.
+- La prueba pasó y se retiró del source set de Android; Gradle se restauró sin diferencias. Herramienta reproducible conservada en `tools/empu-export/`, fuera de la APK.
+- PPTX de ocho láminas rehecho con dirección editorial, Georgia/Calibri de Office, fondos blancos, portada/cierre oscuros y acentos menta/coral. Sin líneas de título, barras con texto ni captura histórica del asistente.
+- QR de GitHub y Vitrina decodificados correctamente con ZXing. Revisión de las ocho láminas renderizadas.
+- Archivo de entrega actualizado: `entregables/diapositivas/TuEmpuje-presentacion-editorial.pptx`.
+
+## Presentación final — Barlow, movimiento y marca de agua
+
+**Estado:** completada el 1 de diciembre de 2026. Entrega vigente: `entregables/diapositivas/TuEmpuje-presentacion-final.pptx`.
+
+- Ocho láminas: portada, historia ilustrativa de Andrea, solución, demo, utilidad actual de la IA, funcionamiento, aprendizajes y cierre. Se excluyeron mercado y capturas históricas por indicación del usuario.
+- Barlow Black para títulos, Barlow para cuerpo e IBM Plex Mono para etiquetas. Las tres fuentes quedaron incrustadas mediante PowerPoint nativo y se verificaron sus registros y archivos dentro del PPTX.
+- Veinte entradas ascendentes con fundido de 0,45 segundos, aplicadas solo a líneas de títulos y números clave. El texto, los diagramas y los títulos siguen siendo editables.
+- La demo conserva únicamente la captura reciente enviada por el usuario, ampliada en un marco de teléfono. Empu mantiene las poses exportadas del código actual.
+- Andrea ahora cuenta una situación breve: postuló a una tienda, la rechazaron por falta de experiencia y busca cómo presentar lo que ya sabe hacer. Se conserva el rótulo de historia ilustrativa.
+- En las seis láminas blancas se incorporó el símbolo real como marca de agua degradada, detrás del contenido. Portada y cierre conservan el fondo oscuro.
+- Renderizadas y revisadas las ocho láminas en PowerPoint. Validaciones de paquete, geometría, tipografías y reimportación correctas. QR de GitHub y Vitrina decodificados desde el render de la lámina final.
+- Sin cambios en Android ni repetición de pruebas Gradle para esta revisión de diapositivas. Sin push ni merge. La conversión a Google Slides puede alterar efectos de animación y requiere revisión allí.
+
+### Corrección de marca de agua
+
+- Entrega vigente corregida: `entregables/diapositivas/TuEmpuje-presentacion-logo-centrado.pptx`.
+- El símbolo real se rasterizó como PNG RGBA sin fondo ni recuadro, con transparencia degradada, para evitar sustituciones del SVG al importar. Centrado en ambas dimensiones de las seis diapositivas blancas.
+- Se conservaron las fuentes incrustadas y las animaciones. Revisión de los seis renders modificados en PowerPoint y validación de paquete, fuentes, geometría e importación correctas.
+
+### Mensaje de marca integrado
+
+- Versión vigente: `entregables/diapositivas/TuEmpuje-Empezar-tambien-cuenta.pptx`.
+- «Empezar también cuenta» en portada y cierre; «Una oportunidad. Un trabajo. Un siguiente paso» como apoyo en portada y la conexión entre primeras experiencias, personas y empresas en la solución. Se mantienen ocho láminas, logo central transparente, tipografías incrustadas y animaciones nativas. Render y validación correctos.
