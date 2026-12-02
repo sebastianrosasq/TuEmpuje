@@ -144,7 +144,7 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
     val deletionPending = state.deletionPending
     val clearLocalData: suspend (String) -> Unit = { uid ->
         withContext(Dispatchers.IO) {
-            SavedDatabase.get(context).saved().clearAccount(uid)
+            pe.tuempuje.app.data.SavedRepository(context).use { it.clearAccount(uid) }
             ResumeDraftStore(context).clearAccount(uid)
             context.getSharedPreferences("perfil_visual", android.content.Context.MODE_PRIVATE).edit().remove("photo/$uid").remove("color/$uid").apply()
             context.getSharedPreferences("avisos_estado", android.content.Context.MODE_PRIVATE).edit().remove(uid).apply()

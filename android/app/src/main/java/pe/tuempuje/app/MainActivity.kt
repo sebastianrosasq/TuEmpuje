@@ -24,6 +24,7 @@ import pe.tuempuje.app.ui.TuEmpujeApp
 import pe.tuempuje.app.ui.theme.TuEmpujeTheme
 
 class MainActivity : ComponentActivity() {
+    private var appearanceReady = false
     private var resetCode by mutableStateOf<String?>(null)
     private var notificationDestination by mutableStateOf<String?>(null)
     private var notificationRevision by mutableIntStateOf(0)
@@ -52,8 +53,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        splash.setKeepOnScreenCondition { !appearanceReady }
         acceptResetLink(intent)
         acceptNotification(intent)
         val services = FirebaseEnvironment.create(applicationContext)
@@ -64,13 +66,14 @@ class MainActivity : ComponentActivity() {
             val darkTheme = darkAppearance(preferences.visualStyle, preferences.displayMode, systemDark)
             val view = LocalView.current
             SideEffect {
+                appearanceReady = preferences.settingsReady
                 WindowCompat.getInsetsController(window, view).apply {
                     isAppearanceLightStatusBars = !darkTheme
                     isAppearanceLightNavigationBars = !darkTheme
                 }
             }
             CompositionLocalProvider(LocalAppPreferences provides preferences) {
-                TuEmpujeTheme(darkTheme = darkTheme, visualStyle = preferences.visualStyle) { TuEmpujeApp(services = services, resetCode = resetCode, onResetConsumed = { resetCode = null }, notificationDestination = notificationDestination, notificationRevision = notificationRevision) }
+                TuEmpujeTheme(darkTheme = darkTheme, visualStyle = preferences.visualStyle) { if (preferences.settingsReady) TuEmpujeApp(services = services, resetCode = resetCode, onResetConsumed = { resetCode = null }, notificationDestination = notificationDestination, notificationRevision = notificationRevision) }
             }
         }
     }

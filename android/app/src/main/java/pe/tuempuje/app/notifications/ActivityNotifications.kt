@@ -29,7 +29,8 @@ import org.json.JSONArray
 import pe.tuempuje.app.MainActivity
 import pe.tuempuje.app.R
 import pe.tuempuje.app.data.FirebaseEnvironment
-import pe.tuempuje.app.data.SavedSearch
+import pe.tuempuje.app.data.SavedRepository
+import pe.tuempuje.app.data.SettingsRepository
 import pe.tuempuje.app.data.matches
 import pe.tuempuje.app.domain.model.Opportunity
 import java.util.concurrent.TimeUnit
@@ -64,11 +65,13 @@ object NotificationScheduler {
 class ActivityNotificationWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val uid = inputData.getString("uid") ?: return Result.failure()
-        val prefs = applicationContext.getSharedPreferences("apariencia", Context.MODE_PRIVATE)
-        val enabled = prefs.getBoolean("avisos_periodicos", false)
-        val messagesEnabled = prefs.getBoolean("avisar_mensajes", true)
-        val statusesEnabled = prefs.getBoolean("avisar_postulaciones", true)
-        val searchesEnabled = prefs.getBoolean("avisar_busquedas", false)
+        val settingsRepository = SettingsRepository(applicationContext)
+        val settings = try { settingsRepository.current() } catch (cancelled: CancellationException) { throw cancelled
+        } catch (_: Exception) { return Result.retry() }
+        val enabled = settings.backgroundNotifications
+        val messagesEnabled = settings.notifyMessages
+        val statusesEnabled = settings.notifyStatuses
+        val searchesEnabled = settings.notifySavedSearches
         if (!enabled) return Result.success()
         if (!messagesEnabled && !statusesEnabled && !searchesEnabled) return Result.success()
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return Result.success()
@@ -106,7 +109,7 @@ class ActivityNotificationWorker(context: Context, parameters: WorkerParameters)
                 }
             }
             if (searchesEnabled) {
-                val searches = readSavedSearches(prefs, uid).filter { it.alertEnabled }
+                val searches = SavedRepository(applicationContext).use { it.readSearchesForAccount(uid) }.filter { it.alertEnabled }
                 val matched = JSONArray()
                 if (searches.isNotEmpty()) {
                     val now = System.currentTimeMillis() / 1000
@@ -128,11 +131,12 @@ class ActivityNotificationWorker(context: Context, parameters: WorkerParameters)
                 changedSearches = stored != null && (0 until matched.length()).map { matched.optString(it) }.any { it.isNotBlank() && it !in known }
                 current.put("_search_matches", matched)
             }
-            if (services.auth.currentUser?.uid != uid || !prefs.getBoolean("avisos_periodicos", false)) return Result.success()
+            val latestSettings = settingsRepository.current()
+            if (services.auth.currentUser?.uid != uid || !latestSettings.backgroundNotifications) return Result.success()
             state.edit().putString(uid, current.toString()).apply()
-            if (changedStatuses && prefs.getBoolean("avisar_postulaciones", true)) showNotification("actividad")
-            if (changedMessages && prefs.getBoolean("avisar_mensajes", true)) showNotification("mensajes")
-            if (changedSearches && prefs.getBoolean("avisar_busquedas", false)) showNotification("explorar")
+            if (changedStatuses && latestSettings.notifyStatuses) showNotification("actividad")
+            if (changedMessages && latestSettings.notifyMessages) showNotification("mensajes")
+            if (changedSearches && latestSettings.notifySavedSearches) showNotification("explorar")
             Result.success()
         } catch (exception: CancellationException) {
             throw exception
@@ -162,15 +166,3 @@ class ActivityNotificationWorker(context: Context, parameters: WorkerParameters)
         }
     }
 }
-
-private fun readSavedSearches(prefs: android.content.SharedPreferences, uid: String): List<SavedSearch> = runCatching {
-    val values = JSONArray(prefs.getString("busquedas_guardadas_$uid", "[]"))
-    buildList {
-        for (index in 0 until values.length()) {
-            val value = values.optJSONObject(index) ?: continue
-            val id = value.optString("id").takeIf { it.isNotBlank() } ?: continue
-            val name = value.optString("name").takeIf { it.isNotBlank() } ?: continue
-            add(SavedSearch(id, name, value.optString("query"), value.optString("category", "Todas"), value.optString("location"), value.optString("mode"), value.optBoolean("onlyAvailable"), value.optBoolean("noExperience"), value.optInt("recentDays").coerceIn(0, 30), value.optBoolean("alertEnabled", true), value.optLong("lastViewedAtSeconds", 0L)))
-        }
-    }.take(8)
-}.getOrDefault(emptyList())

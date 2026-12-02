@@ -80,9 +80,10 @@ interface SavedOpportunityDao {
     suspend fun remove(account: String, id: String)
 }
 
-@Database(entities = [SavedOpportunity::class], version = 3, exportSchema = false)
+@Database(entities = [SavedOpportunity::class, SavedSearchRecord::class, ApplicationNoteRecord::class], version = 4, exportSchema = false)
 abstract class SavedDatabase : RoomDatabase() {
     abstract fun saved(): SavedOpportunityDao
+    abstract fun career(): SavedCareerDao
 
     companion object {
         private val migration1To2 = object : Migration(1, 2) {
@@ -98,11 +99,17 @@ abstract class SavedDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE saved_opportunities ADD COLUMN publicBusinessDescription TEXT NOT NULL DEFAULT ''")
             }
         }
+        private val migration3To4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS saved_searches (account TEXT NOT NULL, id TEXT NOT NULL, payload TEXT NOT NULL, savedAt INTEGER NOT NULL, PRIMARY KEY(account, id))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS application_notes (account TEXT NOT NULL, opportunityId TEXT NOT NULL, note TEXT NOT NULL, PRIMARY KEY(account, opportunityId))")
+            }
+        }
         @Volatile private var instance: SavedDatabase? = null
 
         fun get(context: Context): SavedDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, SavedDatabase::class.java, "tuempuje-guardados.db")
-                .addMigrations(migration1To2, migration2To3)
+                .addMigrations(migration1To2, migration2To3, migration3To4)
                 .build().also { instance = it }
         }
     }

@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 2.5 — Ajustes y datos locales separados
+
+Implementado en `codex/2.5`. SettingsRepository usa DataStore Preferences con migración limitada a las claves de apariencia y avisos. SavedRepository gestiona favoritos, búsquedas y notas en Room v4, aislados por cuenta. AppPreferences conserva la API de UI como adaptador y ya no contiene SQL, JSON ni escrituras SharedPreferences.
+
+- Migración Room 3→4 sin borrado de favoritos; importación de búsquedas y notas con conflictos IGNORE y copia histórica conservada. No se reimportan favoritos ya migrados. Cambios de cuenta limpian inmediatamente el estado y cancelan la observación anterior; escrituras y migración se serializan también con el worker.
+- ActivityNotifications lee preferencias DataStore y búsquedas Room. El arranque espera la lectura inicial para evitar cambios de tema o repetir la bienvenida. Ajustes muestra errores de persistencia. La limpieza local de cuenta incluye las tres tablas y los respaldos heredados.
+- `compileDemoKotlin`: correcto con JDK 21. Un primer intento coincidió con una ampliación del DAO y dejó el generado KSP anterior; la nueva compilación regeneró el DAO y terminó correctamente. Sin nuevas baterías de pruebas por instrucción del usuario; migración sobre instalación existente, cierre abrupto y revisión física quedan pendientes. Sin cambios de reglas ni despliegues.
+
 ## Paso 2.4 — Separación de archivos de UI
 
 Implementado en `codex/2.4`, sin rediseño. TuEmpujeApp pasa de más de 2.000 líneas a 366; AccountScreen queda en 355. Explorar, portada, guardados, tarjeta, detalle, candidatos, referencias, publicación, actividad, perfil y formularios de cuenta están en sus carpetas respectivas.

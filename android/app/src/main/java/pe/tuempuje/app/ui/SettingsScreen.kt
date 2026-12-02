@@ -76,6 +76,7 @@ fun SettingsScreen(preferences: AppPreferences, onTerms: () -> Unit = {}, onBack
             if (preferences.showMascot) Empu(EmpuMood.HAPPY, Modifier.size(104.dp))
         }
         Text("Elige cómo quieres usar TuEmpuje en este dispositivo", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        preferences.settingsError?.let { pe.tuempuje.app.ui.components.AppNotice(it, isError = true) }
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(vertical = 10.dp)) {
                 Text("Interfaz", modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp), style = MaterialTheme.typography.titleLarge)
