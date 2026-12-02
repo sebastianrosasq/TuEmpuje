@@ -491,3 +491,7 @@ El usuario descartó HTML, mercado, diferencial y resultados. Se entregó un nue
 ## Lista de pendientes guardada a petición del usuario
 
 2 de diciembre de 2026. `docs/26-pendientes-recordados.md` conserva activaciones, cierres funcionales, fase 11, comprobaciones, entrega y trabajo posterior al maestro con IDs estables. AGENTS.md y CONTINUIDAD.md indican recuperarla cuando el usuario pida traer los pendientes. Solo documentación; sin cambios Android, servicios, pruebas ni inicio de fase 11.
+
+## Paso 11.6 — Propuesta visual inicial para Rive
+
+El usuario eligió Rive y pidió ver las siete mejoras de diseño antes de aplicarlas. Generada referencia PNG transparente a partir de Empu actual; guardada en docs/assets/empu/propuestas/empu-rive-propuesta-v1.png, con alcance y prompt documentados. Imagen ilustrativa, no rig ni captura; el símbolo generado de la gorra se sustituirá por el SVG real si se construye. Sin cambios Android, integración, pruebas ni sobrescritura de poses actuales. Propuesta pendiente de revisión del usuario.

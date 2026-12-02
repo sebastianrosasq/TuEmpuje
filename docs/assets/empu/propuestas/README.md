@@ -1,0 +1,15 @@
+# Propuesta visual de Empu para Rive
+
+2 de diciembre de 2026. `empu-rive-propuesta-v1.png` es una referencia visual generada con la herramienta integrada image_gen (skill imagegen), no una exportación de Rive ni una captura de la app.
+
+Entrada: `docs/assets/empu/empu-saluda.png`, exportación del personaje actual. El usuario eligió Rive y pidió ver una propuesta antes de aplicar el diseño. No se modificó Empu.kt ni se reemplazaron los PNG canónicos.
+
+Dirección: conservar rostro crema, gorra y mochila menta, pelo y contorno oscuros, short y zapatillas azul oscuro; corregir opacidad del rostro; luz suave coherente; manos con pulgar y brazos continuos; camiseta distinguible; torso y piernas más presentes; cejas y brillos claros; detalles internos más finos.
+
+El emblema generado en la gorra es orientativo: al construir el personaje debe insertarse el SVG original de TuEmpuje, no copiar una aproximación del bitmap. Falta la revisión del usuario de esta propuesta; no se presenta como diseño final aprobado.
+
+## Prompt aplicado (resumen fiel)
+
+Una sola ilustración de cuerpo completo del MISMO Empu de referencia, saludando sobre fondo transparente, alta resolución y margen sin recortes. Refinamiento vectorial con volumen suave, sin fotorealismo ni plástico brillante. Cabeza completamente opaca sin tirantes/cuerpo visibles a través. Sombra bajo visera y mentón, brillos moderados en gorra y zapatos. Manos redondeadas con pulgar, articulaciones continuas. Camiseta marfil con cuello/mangas, tirantes definidos y bolsillo/cierre en mochila. Torso ligeramente mayor y piernas algo más largas, conservando cabeza grande. Cejas expresivas, ojos ovalados con brillo blanco, rubor suave y sonrisa segura. Contorno exterior fuerte y líneas interiores finas. Menta #4FE2AE a #0D9D78, crema #FFF6E4, azul #243946, contorno #101C25. Emblema pequeño de cintas ascendentes en gorra. Sin texto, interfaz, marcos, partículas ni otros personajes.
+
+Este PNG no sustituye el rig, el dibujo vectorial por capas, las expresiones ni las animaciones que habría que producir y verificar con Rive.

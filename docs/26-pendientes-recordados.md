@@ -35,7 +35,7 @@ Guardar esta lista no autoriza empezar a implementarla. Se mantiene la instrucci
 | C3 | 11.3 | Mejorar comportamiento, interrupciones, mirada, resortes y movimiento secundario de gorra/mochila; conservar continuidad visual. |
 | C4 | 11.4 | Actualizar poses exportadas usando el mismo código de Empu tras los cambios; herramienta de exportación fuera de la APK final. |
 | C5 | 11.5 | Completar microinteracciones, confirmaciones, respuesta táctil y esqueletos de carga. |
-| C6 | 11.6 | Aplicar identidad visual conforme a las indicaciones pendientes; conservar Editorial, Impulso y Pasaporte, sus tres paletas y el Empu actual como base. |
+| C6 | 11.6 | En exploración: usuario eligió Rive; propuesta visual v1 generada el 2/12/2026, pendiente de revisión, sin cambios en app. Aplicar identidad visual conforme a las indicaciones pendientes; conservar Editorial, Impulso y Pasaporte, sus tres paletas y el Empu actual como base. |
 | C7 | 11.7 | Revisar las 18 combinaciones interfaz × paleta × modo, accesibilidad/TalkBack y texto ampliado; registrar y corregir hallazgos. |
 
 Empu, sus animaciones y las interfaces ya existen. Estos puntos son mejora y consolidación; no significan que haya que crearlos desde cero.
