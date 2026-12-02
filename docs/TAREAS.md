@@ -1,5 +1,11 @@
 # Estado de tareas
 
+## Dependencia 9.1 — Base de servidor para 8.3
+
+Preparada localmente en `codex/9.1`: verificación RS256 de Firebase con proyecto/emisor/tiempos, revocación y cuenta deshabilitada, correo y bloqueo de eliminación. Cliente REST Google con hosts permitidos, cuerpo limitado, esperas y errores sin secretos. Endpoint auth-check expone solo la identidad de la propia sesión. Script administrativo en vista previa propone identidad/rol dedicado; no se ejecutó --apply ni se cambió IAM o facturación.
+
+Deno check y compilación demo correctos en la continuación anterior. Acceso de lectura al proyecto Firebase comprobado entonces; conector Supabase actual devuelve cero proyectos y la CLI no confirmó referencia accesible. Cambiar la cuenta de Codex no acredita acceso administrativo a Supabase. No se subieron secretos ni se desplegó. Siguiente: implementar 8.3, conservar cierre operativo pendiente de accesos.
+
 ## Paso 8.2 — Notas privadas, plantillas y estadísticas
 
 Implementado localmente en `codex/8.2`: notas internas por candidatura en notes/current, con repositorio/ViewModel/StateFlow, guardado explícito, control de versión y recuperación de conflictos sin pisar cambios de otro dispositivo. Solo se observan mientras la tarjeta está abierta; no se envían a Empu. Las reglas deniegan lectura/escritura a postulante y terceros.
