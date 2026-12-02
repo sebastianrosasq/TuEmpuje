@@ -10,14 +10,15 @@ El usuario pide conservar el contexto, no mezclar iniciativas y mejorar sobre la
 
 - Rama del paso: `codex/0.1`, creada desde `codex/t1-assistant-viewmodel`.
 - Base de 0.1: `ec88ed8` (`Refine master plan with how-to for each step and narrower scope`).
-- Paso activo: 0.1, preservar fuentes y recursos útiles en commits separados y dejar el árbol limpio. La selección se presentó al usuario antes de actuar; después indicó continuar con el plan maestro.
-- Próximo turno, tras aprobación del cierre: 0.2–0.5, asignados a Claude. La integración debe incluir también los commits de `codex/0.1`; unir solamente la rama histórica T1 dejaría fuera este trabajo.
+- Instrucción más reciente: continuar el maestro hasta terminar sin pedir autorizaciones entre pasos; se asume también la ejecución técnica antes repartida con Claude. Se mantiene la prohibición de push/merge a main. No entregar APK hasta cerrar el maestro.
+- 0.1 guardado y limpio; 0.2 consolidó el historial en rama local sin modificar main. 0.3–0.4 pendientes de integración externa y 0.5 pendiente de teléfono (ADB: cero dispositivos autorizados). No se declararon completados. 0.6 comprobó el Empu actual del README.
+- Paso 2.1 implementado y probado localmente: ConversationViewModel concentra escuchas, bloqueo, envío, lectura y reportes. Siguiente paso de desarrollo: 2.2, Bandeja y Bitácora.
 - Fase 1: completa por indicación del usuario. No reabrir entregables ni atribuir pruebas nuevas a su declaración.
 - T1 está implementada: `AssistantViewModel` expone `StateFlow<AssistantUiState>` con `Idle`, `Loading`, `Success` y `Error`, invoca `AssistantGateway` y recibe eventos.
 - `OpportunityAssistantDialog.kt` y `ResumeAssistantScreen.kt` observan el estado y envían eventos. Se comprobó su uso de `collectAsState` y `onEvent` en el código actual.
 - Hay pruebas con asistente falso en `android/app/src/test/java/pe/tuempuje/app/ui/AssistantViewModelTest.kt`.
 - `docs/TAREAS.md` registra que las pruebas Gradle pasaron durante T1. No se volvieron a ejecutar para este registro documental. Existencia de código o de pruebas no demuestra por sí sola integración real con Gemini.
-- T2 histórica sigue pendiente: `ConversationScreen`, `InboxScreen` y `ExperienceJournalScreen` aún crean repositorios en la UI. Se resolverá mediante 2.1–2.2 del plan maestro después de cerrar la Fase 0.
+- De T2 histórica quedan InboxScreen y ExperienceJournalScreen (2.2); ConversationScreen ya observa el ViewModel (2.1). No volver a rehacer esa migración.
 - T3 histórica corresponde a 2.3, en `android/app/src/main/java/pe/tuempuje/app/presentation/OpportunityViewModel.kt`. No iniciarla antes de los pasos precedentes ni confundir la ruta con `ui/OpportunityViewModel.kt`.
 
 ## Decisiones que se conservan

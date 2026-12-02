@@ -55,7 +55,7 @@ Sustentación final: **jueves 3 de diciembre de 2026**, demo en dispositivo real
 - **MVVM + UDF**: UI observando **StateFlow**, ViewModel con estado y lógica, Repository aislando datos, corrutinas con `viewModelScope`. Penaliza lógica en Composables.
 - **IA integrada en el flujo principal** con datos reales, estados de carga y errores.
 
-T1 ya trasladó las llamadas de IA de `ui/OpportunityAssistantDialog.kt` y `ui/ResumeAssistantScreen.kt` al ViewModel en `codex/t1-assistant-viewmodel`. Siguen pendientes: `ui/ConversationScreen.kt`, `ui/InboxScreen.kt` y `ui/auth/ExperienceJournalScreen.kt` crean repositorios y escuchan Firestore desde la pantalla. `OpportunityViewModel` usa `mutableStateOf` (referencia de StateFlow: `auth/AccountViewModel.kt`).
+T1 trasladó las llamadas de IA al AssistantViewModel. El paso 2.1 trasladó las escuchas, envío, bloqueo y reportes de ConversationScreen a ConversationViewModel con StateFlow, guardando borradores con SavedStateHandle. Siguen pendientes en 2.2 InboxScreen y ExperienceJournalScreen, que aún crean repositorios desde la pantalla. OpportunityViewModel conserva mutableStateOf hasta 2.3. Consultar docs/TAREAS.md para las pruebas y límites reales de cada avance.
 
 ## Reglas de trabajo
 

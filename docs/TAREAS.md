@@ -1,5 +1,16 @@
 # Estado de tareas
 
+## Paso 2.1 — ConversationViewModel
+
+Implementado en `codex/2.1`. `ConversationScreen` observa `ConversationUiState` y envía eventos; ya no crea repositorios, abre escuchas, envía mensajes ni reportes directamente. La fábrica inyecta `ConversationGateway`, el almacenamiento de lectura y `SavedStateHandle`. Se conservan textos, acciones y disposición visual.
+
+- Borrador y reporte guardados; bandeja de salida recuperable tras recreación. Reintentos con el mismo ID, protección frente a reintentos simultáneos y reconciliación con mensajes confirmados. El cambio de estado de la oportunidad conserva el borrador.
+- Escuchas eliminadas al salir; callbacks de suscripciones antiguas ignorados. Lecturas marcadas desde el ViewModel. Las respuestas pendientes conservan estados individuales al completarse en distinto orden.
+- Corregido un fallo existente de seguridad: el callback anterior no distinguía «aún no consultado» de «sin bloqueo» y podía marcar ambas comprobaciones como completas con una sola respuesta. Ahora cada bloqueo conserva un Boolean nullable independiente y sus errores, y el envío exige ambas respuestas válidas. Se reconocen los desbloqueos posteriores sin reiniciar la pantalla.
+- La cancelación de corrutinas no se transforma en un envío confirmado por la comprobación secundaria del repositorio.
+- Se añadieron 15 pruebas del ViewModel con un gateway falso: seguridad parcial y error, estado de postulación, envío/reintento, tiempo agotado, concurrencia, recibo de servidor, borradores, edición, bloqueo, reporte y participante ajeno.
+- Verificación: `testDebugUnitTest` y `compileDemoKotlin` en verde con JDK 21. Sin cambios de reglas. La prueba física con dos cuentas sigue pendiente de dispositivo; no se afirma haberla realizado ni haber auditado todos los permisos por estas pruebas unitarias.
+
 ## Paso 0.6 — Empu actual en los documentos
 
 Comprobado en `codex/0.6`: README referencia `docs/assets/empu.png`, idéntico por SHA-256 a `docs/assets/empu/empu-saluda.png`. Las cuatro poses actuales provienen del código Android; ninguna referencia activa de README/docs al recurso `empu.png` conserva la imagen anterior. Se precisó el texto alternativo accesible. Se conservan las capturas históricas como historia, sin manipularlas ni presentarlas como actuales. Exportador archivado fuera de la APK. Sin cambios de reglas.
