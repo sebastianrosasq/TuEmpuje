@@ -1,0 +1,50 @@
+# Continuidad de TuEmpuje
+
+Actualizado: 2 de diciembre de 2026.
+
+## Encargo vigente
+
+El usuario pide conservar el contexto, no mezclar iniciativas y mejorar sobre la base existente. El encargo actual es concluir primero `docs/23-plan-maestro-final.md`, siguiendo fases, responsables y aprobaciones; después revisar los ocho bloques complementarios, sin rehacer lo ya completado. No entregar una APK hasta concluir el plan maestro. Este registro no sustituye las instrucciones más recientes ni acredita funciones que no se hayan comprobado.
+
+## Punto de reanudación
+
+- Rama del paso: `codex/0.1`, creada desde `codex/t1-assistant-viewmodel`.
+- Base de 0.1: `ec88ed8` (`Refine master plan with how-to for each step and narrower scope`).
+- Paso activo: 0.1, preservar fuentes y recursos útiles en commits separados y dejar el árbol limpio. La selección se presentó al usuario antes de actuar; después indicó continuar con el plan maestro.
+- Próximo turno, tras aprobación del cierre: 0.2–0.5, asignados a Claude. La integración debe incluir también los commits de `codex/0.1`; unir solamente la rama histórica T1 dejaría fuera este trabajo.
+- Fase 1: completa por indicación del usuario. No reabrir entregables ni atribuir pruebas nuevas a su declaración.
+- T1 está implementada: `AssistantViewModel` expone `StateFlow<AssistantUiState>` con `Idle`, `Loading`, `Success` y `Error`, invoca `AssistantGateway` y recibe eventos.
+- `OpportunityAssistantDialog.kt` y `ResumeAssistantScreen.kt` observan el estado y envían eventos. Se comprobó su uso de `collectAsState` y `onEvent` en el código actual.
+- Hay pruebas con asistente falso en `android/app/src/test/java/pe/tuempuje/app/ui/AssistantViewModelTest.kt`.
+- `docs/TAREAS.md` registra que las pruebas Gradle pasaron durante T1. No se volvieron a ejecutar para este registro documental. Existencia de código o de pruebas no demuestra por sí sola integración real con Gemini.
+- T2 histórica sigue pendiente: `ConversationScreen`, `InboxScreen` y `ExperienceJournalScreen` aún crean repositorios en la UI. Se resolverá mediante 2.1–2.2 del plan maestro después de cerrar la Fase 0.
+- T3 histórica corresponde a 2.3, en `android/app/src/main/java/pe/tuempuje/app/presentation/OpportunityViewModel.kt`. No iniciarla antes de los pasos precedentes ni confundir la ruta con `ui/OpportunityViewModel.kt`.
+
+## Decisiones que se conservan
+
+- Misión: primeras experiencias y trabajos cortos, con una trayectoria útil para el CV.
+- Mantener Editorial, Impulso y Pasaporte, sus tres paletas y el Empu actual. No volver a mascotas antiguas ni tratar propuestas visuales como capturas de la APK.
+- Sin pagos dentro de la app, sin scraping y sin habilitar facturación por iniciativa propia.
+- Mantener Retrofit y Glance conforme a AGENTS.md. No sustituir Firebase Auth ni cambiar la infraestructura por confundir planes antiguos con decisiones vigentes.
+- La IA personal sigue usando Gemini mediante Firebase AI Logic. Su evolución vigente se rige por `docs/22-evaluacion-ia-empu.md`.
+- El orden operativo de IA y su reparto C/X son los del plan 23; el documento 22 es su fundamento técnico.
+- La propuesta de `Experience`, `Evidence` y `Requirement` corresponde a Claude (4.1); Codex no programa los modelos de 4.2 hasta la aprobación explícita del usuario. La aprobación de una prioridad no equivale a aprobar un modelo concreto.
+- La IA actual redacta oportunidades y CV y analiza PDF en bloques de texto. No presentar como implementadas la extracción con citas verificadas, la evaluación por requisito o la revisión de candidatos en servidor.
+- Los resultados de teléfono, Supabase, permisos y servicios deben comprobarse cuando la tarea dependa de ellos. No convertir antecedentes de conversación en una afirmación nueva de funcionamiento integral.
+
+## Trabajo separado
+
+Las diapositivas quedan fuera del foco de implementación. Su última versión entregada es `entregables/diapositivas/TuEmpuje-Empezar-tambien-cuenta.pptx`. En 0.1 se archivan sus fuentes finales y recursos, sin rediseñarlas. Sus textos, mockups y animaciones no acreditan funciones implementadas en Android.
+
+## Cómo continuar sin degradar la base
+
+1. Leer AGENTS.md completo, este registro y los documentos aplicables a la tarea. Ante instrucciones contradictorias, identificar qué decisión fue reemplazada por la más reciente.
+2. Inspeccionar `git status`, rama, cambios y código afectado. Conservar cambios del usuario y de otros colaboradores. No limpiar ni revertir trabajo ajeno.
+3. Definir una tarea concreta y sus criterios de aceptación a partir de lo autorizado. No añadir rediseños, migraciones o funciones porque aparezcan en un plan antiguo.
+4. Para un cambio visual, conservar la referencia aprobada y comparar el resultado antes/después. Para un cambio funcional, comprobar el recorrido afectado y sus errores. Una compilación correcta no prueba calidad visual ni integración completa.
+5. Ejecutar las comprobaciones apropiadas al cambio. No atribuir a una verificación un alcance mayor del que tiene y no repetir compilaciones Android por cambios exclusivos de documentación.
+6. Registrar qué cambió, qué se verificó, qué queda pendiente y la siguiente acción. Distinguir siempre «propuesto», «implementado», «probado localmente» y «comprobado en dispositivo/servicio».
+
+## Límites de Git
+
+Commits de código en inglés, documentación en español. No hacer push, merge a main, cambios destructivos de datos ni despliegues fuera del alcance autorizado. En esta revisión de continuidad solo se modificó documentación.
