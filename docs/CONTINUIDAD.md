@@ -8,6 +8,8 @@ El usuario pide conservar el contexto, no mezclar iniciativas y mejorar sobre la
 
 ## Punto de reanudación
 
+- Acuerdo visual final más reciente: usuario acepta vestuario por interfaz/tarea y pide cuerpo/gorra según paleta. Lámina `docs/assets/empu/paletas/empu-tres-paletas-v1.png` APROBADA: Flujo menta, Prisma lavanda, Horizonte coral. Misma escalera, rostro y gorrita de cintas. Sustituye la propuesta anterior de cuerpo siempre menta. Documentado en paletas/README.md; sin integración Android/Rive. Último mensaje «ahora crearemos» quedó incompleto: no inferir el próximo encargo.
+
 - Definición solicitada ahora: vestuario por interfaz. Propuesta en `docs/assets/empu/vestuario/propuesta-asignacion-interfaces.md`: Editorial/En marcha, Impulso/Tecnología, Pasaporte/Primer empleo, con gorrita común y prioridad de la tarea concreta sobre la base. Propuesta pendiente de acuerdo, sin implementarla. Paleta y modo no cambian el cuerpo menta ni la identidad.
 
 - Último ajuste: forma de gorrita v1 aprobada, usuario pidió que sea mayor y más notoria. Guardada `docs/assets/empu/vestuario/empu-gorra-logo-v2-grande.png`; conserva cintas/visera y ojos descubiertos. Tamaño nuevo pendiente de revisión. V1 y base sin gorra conservadas; sin integración Android/Rive.

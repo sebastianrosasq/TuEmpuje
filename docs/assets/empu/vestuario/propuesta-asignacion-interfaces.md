@@ -1,6 +1,6 @@
 # Propuesta: vestuario según interfaz y tarea
 
-2 de diciembre de 2026. Definición solicitada por el usuario; propuesta pendiente de acuerdo, sin cambios Android/Rive. Se revisaron las tres interfaces reales de Theme.kt y la colección de vestuario. La búsqueda específica de consistencia en ui-ux-pro-max no aportó coincidencias verificadas aplicables a mascotas; estas asignaciones son criterio de diseño del proyecto, no conclusiones del catálogo.
+2 de diciembre de 2026. Definición solicitada y aceptada por el usuario, sin cambios Android/Rive. Corrección posterior aprobada: Empu sí cambia de color según Flujo, Prisma u Horizonte (ver ../paletas/README.md). Se revisaron las tres interfaces reales de Theme.kt y la colección de vestuario. La búsqueda específica de consistencia en ui-ux-pro-max no aportó coincidencias verificadas aplicables a mascotas; estas asignaciones son criterio de diseño del proyecto, no conclusiones del catálogo.
 
 ## Base por interfaz
 
@@ -32,10 +32,10 @@ No asignar una profesión al usuario por inferencia. Las prendas sectoriales rep
 ## Consistencia y rendimiento para implementar después
 
 - Flujo estable: conservar ropa durante la tarea; cambiar al iniciar/salir del contexto, no por carga, pulsación o cada mensaje.
-- Interfaz, paleta y modo son ejes distintos. Cambiar Prisma/Horizonte/Flujo o claro/oscuro no recolorea la piel menta ni sustituye el oficio. Solo detalles de prenda pueden armonizar, manteniendo legibilidad.
+- Interfaz, paleta y modo son ejes distintos. Flujo recolorea cuerpo/gorra a menta, Prisma a lavanda y Horizonte a coral, sin sustituir el oficio. Claro/oscuro conserva la familia cromática elegida y ajusta contraste/iluminación; las prendas armonizan manteniendo legibilidad.
 - Una sola anatomía/rig, prendas y accesorios como capas reutilizables. Evitar 3×8 personajes completos y animaciones duplicadas.
 - A tamaño pequeño, simplificar a rostro/silueta/gorra y prenda básica; reservar costuras, mochila y objetos para presentaciones grandes. Determinar umbrales después mediante comprobación visual en dispositivo.
 - En pantallas de formularios, conversación o errores, Empu no cubre controles ni mensajes. Accesorios de tarea nunca actúan como estado de éxito o verificación.
 - La gorrita grande puede exigir más espacio vertical; ajustar encuadre sin recortar ni deformar la figura.
 
-La hoja es propuesta de asignación, no evidencia de prendas ya integradas ni de rendimiento comprobado.
+La asignación visual fue aceptada; no es evidencia de prendas ya integradas ni de rendimiento comprobado.

@@ -502,6 +502,8 @@ A pedido del usuario, seis conceptos más originales y no humanos con vestimenta
 
 ### Empu original — dirección elegida y propuesta refinada
 
+Paletas aprobadas: generada comparación de Flujo menta, Prisma lavanda y Horizonte coral con la misma base y gorrita. Fuente: familias de Theme.kt; ilustración image_gen y prompt conservados en `paletas/`. El usuario mantuvo vestuario por interfaz y aprobó los tres colores. Actualizadas reglas contradictorias de cuerpo menta fijo. Sin implementación Android, rig, compilación ni pruebas de app; lámina revisada visualmente, no validación de contraste en dispositivo. Próxima tarea aún no especificada.
+
 Propuesta de asignación por interfaz y tarea registrada en `vestuario/propuesta-asignacion-interfaces.md`, revisando Theme.kt y la colección guardada. Editorial/En marcha, Impulso/Tecnología, Pasaporte/Primer empleo; contextos como CV/bitácora/IA prevalecen. Sin implementación, generación nueva, pruebas ni compilación. La búsqueda del catálogo UX no dio guía específica verificable de mascotas; se documentó la recomendación como criterio propio, pendiente de acuerdo.
 
 Gorrita v2: usuario aprueba forma y pide mayor tamaño. Generada versión `empu-gorra-logo-v2-grande.png` con la copa y visera más grandes; prompt conservado, v1 intacta. Inspección visual del concepto, ojos descubiertos. Sin cambios Android, pruebas ni compilación; tamaño mayor pendiente de revisión.

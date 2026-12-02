@@ -23,6 +23,6 @@ Herramienta: image_gen integrado. Entradas: base menta y lámina anterior. Promp
 
 ## Criterio para integrar después
 
-Usar base sin ropa para navegación general. Vestimentas contextuales estables durante un flujo; no cambiar en cada toque. No inferir oficio o perfil del usuario por su apariencia. No convertir la ropa en gamificación obligatoria. Simplificar bolsillos, costuras y accesorios a tamaños pequeños; validar en claro/oscuro. Mantener silueta y cara menta, sin recolorear la identidad por cada interfaz. Conservar la personalidad joven y cercana sin jerarquías entre trabajos.
+Asignación posterior aceptada en `propuesta-asignacion-interfaces.md`: cada interfaz tiene vestimenta habitual, con prioridad de la tarea concreta. Vestimentas estables durante un flujo; no cambiar en cada toque. No inferir oficio o perfil del usuario por su apariencia. No convertir la ropa en gamificación obligatoria. Simplificar bolsillos, costuras y accesorios a tamaños pequeños; validar en claro/oscuro. Corrección del usuario: mantener silueta/rostro y adaptar cuerpo/gorra a la paleta (Flujo menta, Prisma lavanda, Horizonte coral), según `../paletas/README.md`. Conservar personalidad joven y cercana sin jerarquías entre trabajos.
 
 Referencia real consultada para delantal y atención: https://careers.starbucks.com/discover-opportunities/coffeehouses/ (fuente de prendas/contexto, sin copiar su marca). Las búsquedas de chalecos de trabajo sirvieron como exploración; no se atribuyen materiales ni prestaciones de protección a la ropa ilustrada.
