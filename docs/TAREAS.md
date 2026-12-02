@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 5.1 — Extracción local y minimización
+
+Preparado en `codex/5.1`: ResumeTextExtractor usa PDFBox Android en IO, serializa lectura, respeta el límite de 4 MB y añade límites de 20 páginas y 60.000 caracteres sin truncar silenciosamente. Comprueba cancelación durante extracción y cierra documento/temporales. ResumePrivacy filtra patrones de correo, celular, DNI, domicilio y datos conocidos, devolviendo texto, páginas, número de sustituciones y hash. Reconoce ausencia de texto para solicitar consentimiento separado en PDF escaneado.
+
+Compilación demo correcta. AAR descargado: 3.254.019 bytes; esto no mide el incremento final de APK, que depende de R8 y recursos. Referencia: https://github.com/TomRoush/PdfBox-Android. No se añadieron motores OCR ni bibliotecas de imágenes opcionales.
+
+Integración de la previsualización/consentimiento en pantalla pendiente de 5.3: en este commit solo se prepara el extractor y no se afirma que el flujo antiguo haya dejado de enviar PDF. Los patrones no garantizan eliminar cualquier dato personal; el texto debe revisarse antes de transmitir. Sin pruebas de documentos ni mediciones en teléfono por instrucción del usuario.
+
 ## Paso 4.4 — Condiciones y vigencia de oportunidades
 
 Implementado en `codex/4.4`: vinculación, jornada, educación mínima y meses de experiencia en modelo, publicación, edición, detalle, Firestore y DTO/servicio REST. Las opciones permiten «Por coordinar», sin inventar condiciones. Validación de categorías, meses y contradicción con «sin experiencia». La vigencia inicial es de 30 días si no se indica fecha, editable para renovar; las vencidas se excluyen de Explorar y alertas, conservándose en Actividad.
