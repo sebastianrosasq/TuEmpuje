@@ -803,3 +803,14 @@ test('la migración se registra una sola vez sin permitir marcas ajenas', async 
   await assertSucceeds(setDoc(doc(user('candidato'), ...path), marker));
   await assertFails(updateDoc(doc(user('candidato'), ...path), { status: 'preserved' }));
 });
+
+
+test('condiciones estructuradas validan listas, meses y contradicciones', async () => {
+  const db = user('cliente');
+  const data = { ...opportunity('cliente'), contractType: 'Plazo fijo', jornada: 'Tiempo parcial', minimumEducation: 'Secundaria', experienceMonths: 6 };
+  await assertSucceeds(setDoc(doc(db, 'opportunities', 'condiciones'), data));
+  await assertFails(setDoc(doc(db, 'opportunities', 'meses-negativos'), { ...data, experienceMonths: -1 }));
+  await assertFails(setDoc(doc(db, 'opportunities', 'meses-texto'), { ...data, experienceMonths: '6' }));
+  await assertFails(setDoc(doc(db, 'opportunities', 'contradiccion'), { ...data, noExperienceRequired: true }));
+  await assertFails(setDoc(doc(db, 'opportunities', 'jornada-ajena'), { ...data, jornada: 'Cualquiera inventada' }));
+});

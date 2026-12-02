@@ -293,6 +293,14 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
+    function validEmploymentConditions(data) {
+      return data.get('contractType', '') in ['', 'Por coordinar', 'Indeterminado', 'Plazo fijo', 'Prácticas preprofesionales', 'Prácticas profesionales', 'Servicios independientes', 'Trabajo por tarea']
+        && data.get('jornada', '') in ['', 'Por coordinar', 'Tiempo completo', 'Tiempo parcial', 'Por horas', 'Por tarea']
+        && data.get('minimumEducation', '') in ['', 'Por coordinar', 'Sin requisito', 'Secundaria', 'Técnica en curso', 'Técnica completa', 'Universitaria en curso', 'Universitaria completa']
+        && (data.get('experienceMonths', null) == null || (data.experienceMonths is int && data.experienceMonths >= 0 && data.experienceMonths <= 600))
+        && (data.get('noExperienceRequired', false) != true || data.get('experienceMonths', null) == null || data.experienceMonths == 0);
+    }
+
     function validOpportunity(data) {
       return data.keys().hasAll([
           'ownerId', 'title', 'description', 'location', 'pay', 'duration',
@@ -300,7 +308,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'ownerId', 'title', 'description', 'location', 'pay', 'duration',
-          'vacancies', 'status', 'createdAt', 'ownerName', 'category', 'requirements', 'selectedCount', 'noExperienceRequired', 'workMode',
+          'vacancies', 'status', 'createdAt', 'ownerName', 'category', 'requirements', 'selectedCount', 'noExperienceRequired', 'workMode', 'contractType', 'jornada', 'minimumEducation', 'experienceMonths',
           'publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription', 'applicationDeadline',
           'sourceType', 'sourceLabel', 'applyMode', 'updatedAt'
         ])
@@ -309,6 +317,7 @@ service cloud.firestore {
         && textWithin(data.ownerName, 2, 80)
         && meaningfulText(data.category, 2, 40)
         && meaningfulText(data.requirements, 2, 1500)
+        && validEmploymentConditions(data)
         && (!('noExperienceRequired' in data) || data.noExperienceRequired is bool)
         && (!('workMode' in data) || data.workMode in ['Presencial', 'Híbrido', 'Remoto'])
         && (!('applicationDeadline' in data) || (data.applicationDeadline is timestamp && data.applicationDeadline > request.time))
@@ -354,8 +363,9 @@ service cloud.firestore {
       allow update: if signedIn() && active(request.auth.uid)
         && resource.data.ownerId == request.auth.uid && resource.data.status in ['published', 'review']
         && resource.data.selectedCount == 0
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'location', 'pay', 'duration', 'requirements', 'category', 'vacancies', 'updatedAt', 'noExperienceRequired', 'workMode', 'publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription', 'applicationDeadline'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'location', 'pay', 'duration', 'requirements', 'category', 'vacancies', 'updatedAt', 'noExperienceRequired', 'workMode', 'contractType', 'jornada', 'minimumEducation', 'experienceMonths', 'publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription', 'applicationDeadline'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['applicationDeadline']) || !('applicationDeadline' in request.resource.data) || (request.resource.data.applicationDeadline is timestamp && request.resource.data.applicationDeadline > request.time))
+        && validEmploymentConditions(request.resource.data)
         && (!('noExperienceRequired' in request.resource.data) || request.resource.data.noExperienceRequired is bool)
         && (!('workMode' in request.resource.data) || request.resource.data.workMode in ['Presencial', 'Híbrido', 'Remoto'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription']) || validBusinessSnapshot(request.resource.data))

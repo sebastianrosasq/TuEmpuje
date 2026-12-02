@@ -34,7 +34,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
 
     private fun OpportunityDraft.request() = OpportunityRequest(
         title.trim(), description.trim(), location.trim(), pay.trim(), duration.trim(), requirements.trim(),
-        vacancies, category.trim(), noExperienceRequired, workMode, includeBusiness, applicationDeadlineMillis,
+        vacancies, category.trim(), noExperienceRequired, workMode, includeBusiness, applicationDeadlineMillis, contractType, jornada, minimumEducation, experienceMonths,
     )
 
     private fun DocumentSnapshot.toOpportunity(uid: String): Opportunity? {
@@ -44,6 +44,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             category = getString("category").orEmpty(), location = getString("location").orEmpty(), pay = getString("pay").orEmpty(),
             duration = getString("duration").orEmpty(), description = getString("description").orEmpty(), requirements = getString("requirements").orEmpty(),
             vacancies = (getLong("vacancies") ?: 1).toInt(), selectedCount = (getLong("selectedCount") ?: 0).toInt(), own = owner == uid,
+            contractType = getString("contractType").orEmpty(), jornada = getString("jornada").orEmpty(), minimumEducation = getString("minimumEducation").orEmpty(), experienceMonths = getLong("experienceMonths")?.toInt(),
             status = getString("status").orEmpty(), createdAtSeconds = getTimestamp("createdAt")?.seconds ?: 0L,
             noExperienceRequired = getBoolean("noExperienceRequired"), workMode = getString("workMode"),
             publicBusinessName = getString("publicBusinessName").orEmpty(), publicBusinessSector = getString("publicBusinessSector").orEmpty(),
@@ -104,6 +105,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
                 selectedCount = item.selectedCount, own = item.ownerId == uid, status = item.status,
                 createdAtSeconds = created, noExperienceRequired = item.noExperienceRequired, workMode = item.workMode,
                 publicBusinessName = item.publicBusinessName, publicBusinessSector = item.publicBusinessSector,
+                contractType = item.contractType, jornada = item.jornada, minimumEducation = item.minimumEducation, experienceMonths = item.experienceMonths,
                 publicBusinessDescription = item.publicBusinessDescription, applicationDeadlineSeconds = deadline,
                 sourceType = item.sourceType.ifBlank { "partner" }, sourceLabel = item.sourceLabel.ifBlank { "Fuente asociada" }, sourceUrl = item.sourceUrl,
                 updatedAtSeconds = updated, sourceId = item.sourceId, sourceFetchedAtSeconds = fetched,
@@ -179,10 +181,11 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             "ownerId" to command.ownerId, "ownerName" to name, "title" to draft.title.trim(),
             "description" to draft.description.trim(), "location" to draft.location.trim(), "pay" to draft.pay.trim(),
             "duration" to draft.duration.trim(), "requirements" to draft.requirements.trim(), "category" to draft.category.trim(),
+            "contractType" to draft.contractType, "jornada" to draft.jornada, "minimumEducation" to draft.minimumEducation, "experienceMonths" to draft.experienceMonths,
             "noExperienceRequired" to draft.noExperienceRequired, "workMode" to draft.workMode, "vacancies" to draft.vacancies,
             "selectedCount" to 0, "status" to if (approvedPublisher) "published" else "review", "sourceType" to "direct", "sourceLabel" to "TuEmpuje", "applyMode" to "internal",
             "createdAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp(),
-        ) + business + (draft.applicationDeadlineMillis?.let { mapOf("applicationDeadline" to Timestamp(Date(it))) } ?: emptyMap())).await()
+        ) + business + mapOf("applicationDeadline" to Timestamp(Date(draft.applicationDeadlineMillis ?: (System.currentTimeMillis() + 30L * 86_400_000))))).await()
     }
 
     override suspend fun apply(command: ApplyToOpportunityCommand) {
@@ -262,6 +265,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             "title" to draft.title.trim(), "description" to draft.description.trim(), "location" to draft.location.trim(),
             "pay" to draft.pay.trim(), "duration" to draft.duration.trim(), "requirements" to draft.requirements.trim(),
             "vacancies" to draft.vacancies, "category" to draft.category.trim(), "noExperienceRequired" to draft.noExperienceRequired,
+            "contractType" to draft.contractType, "jornada" to draft.jornada, "minimumEducation" to draft.minimumEducation, "experienceMonths" to draft.experienceMonths,
             "workMode" to draft.workMode, "updatedAt" to FieldValue.serverTimestamp(),
         ) + business + if (command.deadlineChanged) mapOf("applicationDeadline" to (draft.applicationDeadlineMillis?.let { Timestamp(Date(it)) } ?: FieldValue.delete())) else emptyMap()).await()
     }

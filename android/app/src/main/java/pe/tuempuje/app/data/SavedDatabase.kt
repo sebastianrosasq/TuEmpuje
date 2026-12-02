@@ -34,12 +34,21 @@ data class SavedOpportunity(
     @ColumnInfo(defaultValue = "''") val publicBusinessName: String = "",
     @ColumnInfo(defaultValue = "''") val publicBusinessSector: String = "",
     @ColumnInfo(defaultValue = "''") val publicBusinessDescription: String = "",
+    @ColumnInfo(defaultValue = "''") val metadataJson: String = "",
 ) {
-    fun asOpportunity(): Opportunity? = if (title.isBlank()) null else Opportunity(
+    fun asOpportunity(): Opportunity? {
+        val conditions = runCatching { org.json.JSONObject(metadataJson) }.getOrElse { org.json.JSONObject() }
+        return if (title.isBlank()) null else Opportunity(
         id, ownerId, title, organization, category, location, pay, duration,
         description, requirements, vacancies, selectedCount, ownerId == account, noExperienceRequired = noExperienceRequired, workMode = workMode,
         publicBusinessName = publicBusinessName, publicBusinessSector = publicBusinessSector, publicBusinessDescription = publicBusinessDescription,
+        status = conditions.optString("status", "published"),
+        createdAtSeconds = conditions.optLong("createdAtSeconds"), updatedAtSeconds = conditions.optLong("updatedAtSeconds"),
+        applicationDeadlineSeconds = if (conditions.has("applicationDeadlineSeconds") && !conditions.isNull("applicationDeadlineSeconds")) conditions.optLong("applicationDeadlineSeconds") else null,
+        contractType = conditions.optString("contractType"), jornada = conditions.optString("jornada"), minimumEducation = conditions.optString("minimumEducation"),
+        experienceMonths = if (conditions.has("experienceMonths") && !conditions.isNull("experienceMonths")) conditions.optInt("experienceMonths") else null,
     )
+    }
 
     companion object {
         fun from(account: String, opportunity: Opportunity) = SavedOpportunity(
@@ -48,6 +57,10 @@ data class SavedOpportunity(
             opportunity.pay, opportunity.duration, opportunity.description,
             opportunity.requirements, opportunity.vacancies, opportunity.selectedCount, opportunity.noExperienceRequired, opportunity.workMode,
             opportunity.publicBusinessName, opportunity.publicBusinessSector, opportunity.publicBusinessDescription,
+            org.json.JSONObject().put("status", opportunity.status).put("createdAtSeconds", opportunity.createdAtSeconds)
+                .put("updatedAtSeconds", opportunity.updatedAtSeconds).put("applicationDeadlineSeconds", opportunity.applicationDeadlineSeconds)
+                .put("contractType", opportunity.contractType).put("jornada", opportunity.jornada)
+                .put("minimumEducation", opportunity.minimumEducation).put("experienceMonths", opportunity.experienceMonths).toString(),
         )
     }
 }
@@ -80,7 +93,7 @@ interface SavedOpportunityDao {
     suspend fun remove(account: String, id: String)
 }
 
-@Database(entities = [SavedOpportunity::class, SavedSearchRecord::class, ApplicationNoteRecord::class], version = 4, exportSchema = false)
+@Database(entities = [SavedOpportunity::class, SavedSearchRecord::class, ApplicationNoteRecord::class], version = 5, exportSchema = false)
 abstract class SavedDatabase : RoomDatabase() {
     abstract fun saved(): SavedOpportunityDao
     abstract fun career(): SavedCareerDao
@@ -105,11 +118,16 @@ abstract class SavedDatabase : RoomDatabase() {
                 db.execSQL("CREATE TABLE IF NOT EXISTS application_notes (account TEXT NOT NULL, opportunityId TEXT NOT NULL, note TEXT NOT NULL, PRIMARY KEY(account, opportunityId))")
             }
         }
+        private val migration4To5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE saved_opportunities ADD COLUMN metadataJson TEXT NOT NULL DEFAULT ''")
+            }
+        }
         @Volatile private var instance: SavedDatabase? = null
 
         fun get(context: Context): SavedDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, SavedDatabase::class.java, "tuempuje-guardados.db")
-                .addMigrations(migration1To2, migration2To3, migration3To4)
+                .addMigrations(migration1To2, migration2To3, migration3To4, migration4To5)
                 .build().also { instance = it }
         }
     }

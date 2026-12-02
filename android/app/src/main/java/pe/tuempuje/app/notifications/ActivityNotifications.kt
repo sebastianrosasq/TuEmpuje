@@ -115,6 +115,7 @@ class ActivityNotificationWorker(context: Context, parameters: WorkerParameters)
                     val now = System.currentTimeMillis() / 1000
                     firestore.collection("opportunities").whereEqualTo("status", "published").get(Source.SERVER).await().documents.forEach { doc ->
                         val item = Opportunity(
+                            contractType = doc.getString("contractType").orEmpty(), jornada = doc.getString("jornada").orEmpty(), minimumEducation = doc.getString("minimumEducation").orEmpty(), experienceMonths = doc.getLong("experienceMonths")?.toInt(),
                             id = doc.id, ownerId = doc.getString("ownerId").orEmpty(), title = doc.getString("title").orEmpty(),
                             organization = doc.getString("ownerName").orEmpty(), category = doc.getString("category").orEmpty(),
                             location = doc.getString("location").orEmpty(), pay = doc.getString("pay").orEmpty(), duration = doc.getString("duration").orEmpty(),

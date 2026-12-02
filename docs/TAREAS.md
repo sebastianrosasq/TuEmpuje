@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 4.4 — Condiciones y vigencia de oportunidades
+
+Implementado en `codex/4.4`: vinculación, jornada, educación mínima y meses de experiencia en modelo, publicación, edición, detalle, Firestore y DTO/servicio REST. Las opciones permiten «Por coordinar», sin inventar condiciones. Validación de categorías, meses y contradicción con «sin experiencia». La vigencia inicial es de 30 días si no se indica fecha, editable para renovar; las vencidas se excluyen de Explorar y alertas, conservándose en Actividad.
+
+Explorar filtra los campos nuevos. Se guardan y restauran también en búsquedas y se respetan en avisos. Room v5 añade metadatos de condiciones, fechas y estado a los favoritos sin borrar los anteriores. Se mantiene la advertencia de disponibilidad no confirmada en copias locales. La confirmación de publicación explica la revisión inicial.
+
+Compilación demo correcta, incluido el ajuste final de metadatos locales. Arranque del emulador Firestore y carga local de reglas correctos, sin errores de compilación en el log; no se ejecutó ninguna batería de pruebas ni se desplegó. Casos de reglas sobre límites/tipos/contradicción añadidos. Migración Room y filtros en teléfono pendientes. La clasificación de vinculación es declarada y no certifica un contrato.
+
 ## Paso 4.3 — Compatibilidad del perfil anterior
 
 Implementado en `codex/4.3`: al abrir el perfil, CareerProfileViewModel inicia una migración idempotente y observa el perfil estructurado. Si no había experiencias, el texto antiguo se conserva como bloque DECLARED, dividido sin recorte en tareas, con fuente y hash. Los textos originales no se modifican. Marcador y documentos se escriben en transacción; no se reimporta al reabrir.

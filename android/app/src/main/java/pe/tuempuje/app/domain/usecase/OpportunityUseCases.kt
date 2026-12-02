@@ -8,6 +8,8 @@ import pe.tuempuje.app.domain.repository.OpportunityRepository
 
 private fun OpportunityDraft.validate() {
     require(listOf(title, description, location, pay, duration, requirements, category).none { it.isBlank() }) { "Completa los campos obligatorios" }
+    require(pe.tuempuje.app.domain.model.EmploymentConditions.valid(contractType, jornada, minimumEducation, experienceMonths)) { "Revisa la vinculación, jornada, educación y experiencia" }
+    require(!noExperienceRequired || experienceMonths == null || experienceMonths == 0) { "Sin experiencia no puede exigir meses de experiencia" }
     require(vacancies in 1..99) { "Indica entre una y 99 vacantes" }
     require(workMode in setOf("Presencial", "Híbrido", "Remoto")) { "Selecciona una modalidad válida" }
 }

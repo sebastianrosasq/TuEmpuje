@@ -27,6 +27,10 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
         Column(Modifier.padding(24.dp)) { AppNotice("Esta publicación ya no está disponible"); TextButton(onClick = onBack) { Text("Volver") } }
         return
     }
+    var contractType by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.contractType) }
+    var jornada by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.jornada) }
+    var minimumEducation by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.minimumEducation) }
+    var experienceMonths by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.experienceMonths) }
     var title by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.title) }
     var description by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.description) }
     var location by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.location) }
@@ -53,7 +57,7 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
     val compensation = compensationForEdit(opportunity.pay, amount, unit, initialPay != null, initialUnit)
     val valid = title.trim().length in 3..120 && description.trim().length in 10..3000 && location.trim().length in 2..120 &&
         requirements.trim().length in 2..1500 && schedule.trim().length in 2..120 && vacancies.toIntOrNull() in 1..99 && compensation != null && (!includeBusiness || model.profileOrganization.trim().length >= 2) && (deadline == initialDeadline || deadline == null || deadline!! >= todayMillis)
-    val changed = title != opportunity.title || description != opportunity.description || location != opportunity.location ||
+    val changed = contractType != opportunity.contractType || jornada != opportunity.jornada || minimumEducation != opportunity.minimumEducation || experienceMonths != opportunity.experienceMonths || title != opportunity.title || description != opportunity.description || location != opportunity.location ||
         schedule != opportunity.duration || requirements != opportunity.requirements || vacancies != opportunity.vacancies.toString() ||
         category != opportunity.category || amount != initialAmount || unit != initialUnit || noExperience != opportunity.noExperienceRequired || workMode != opportunity.workMode || includeBusiness != opportunity.publicBusinessName.isNotBlank() || deadline != initialDeadline
     val leave = { if (!model.busy) { if (changed) discard = true else onBack() } }
@@ -67,7 +71,7 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
             model.error?.let { AppNotice(it, isError = true) }
         } },
         confirmButton = { TextButton(enabled = !model.busy, onClick = {
-            model.editOpportunity(opportunity.id, title, description, location, compensation.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience, workMode, includeBusiness, deadline?.let(::deadlineEndMillis), deadline != initialDeadline) { confirm = false; onBack() }
+            model.editOpportunity(opportunity.id, title, description, location, compensation.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience, workMode, includeBusiness, deadline?.let(::deadlineEndMillis), deadline != initialDeadline, contractType, jornada, minimumEducation, experienceMonths) { confirm = false; onBack() }
         }) { Text("Guardar") } }, dismissButton = { TextButton(enabled = !model.busy, onClick = { confirm = false }) { Text("Revisar") } })
     if (showDeadlinePicker) {
         val selectable = remember(todayMillis) { object : SelectableDates { override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= todayMillis } }
@@ -114,6 +118,8 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
         }
         OutlinedTextField(location, { location = it.take(120) }, label = { Text("Lugar o modalidad") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(schedule, { schedule = it.take(120) }, label = { Text("Fecha y duración") }, modifier = Modifier.fillMaxWidth())
+        pe.tuempuje.app.ui.publish.EmploymentFields(contractType, jornada, minimumEducation, experienceMonths, noExperience == true,
+            { contractType = it }, { jornada = it }, { minimumEducation = it }, { experienceMonths = it })
         Text("Cierre de postulaciones", style = MaterialTheme.typography.titleMedium)
         OutlinedButton(onClick = { showDeadlinePicker = true }, modifier = Modifier.fillMaxWidth()) { Text(deadline?.let { "Hasta el ${displayWorkDate(it)}" } ?: "Elegir último día · opcional") }
         if (deadline != null) TextButton(onClick = { deadline = null }) { Text("Quitar fecha límite") }

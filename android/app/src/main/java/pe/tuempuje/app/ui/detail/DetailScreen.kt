@@ -253,6 +253,10 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
                         DetailRow("Ubicación", opportunity.location)
                     }
                     opportunity.workMode?.let { DetailRow("Modalidad", it) }
+                    if (opportunity.contractType.isNotBlank()) DetailRow("Vinculación", opportunity.contractType)
+                    if (opportunity.jornada.isNotBlank()) DetailRow("Jornada", opportunity.jornada)
+                    if (opportunity.minimumEducation.isNotBlank()) DetailRow("Educación mínima", opportunity.minimumEducation)
+                    opportunity.experienceMonths?.let { DetailRow("Experiencia requerida", if (it == 0) "Sin experiencia previa" else "$it meses") }
                     if (opportunity.workMode != "Remoto" && opportunity.location.trim().lowercase(Locale.ROOT) !in setOf("remoto", "virtual", "en línea", "online")) {
                         OpportunityMap(opportunity.location)
                         Text("Zona aproximada de la oportunidad", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

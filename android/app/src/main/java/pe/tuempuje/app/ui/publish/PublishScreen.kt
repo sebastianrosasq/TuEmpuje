@@ -60,6 +60,10 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
     var selectedDate by rememberSaveable { mutableStateOf<Long?>(null) }
     var applicationDeadline by rememberSaveable { mutableStateOf<Long?>(null) }
     var flexibleDate by rememberSaveable { mutableStateOf(false) }
+    var contractType by rememberSaveable { mutableStateOf("Por coordinar") }
+    var jornada by rememberSaveable { mutableStateOf("Por coordinar") }
+    var minimumEducation by rememberSaveable { mutableStateOf("Por coordinar") }
+    var experienceMonths by rememberSaveable { mutableStateOf<Int?>(null) }
     var requirements by rememberSaveable { mutableStateOf("") }
     var vacancies by rememberSaveable { mutableStateOf("1") }
     var category by rememberSaveable { mutableStateOf("Ayudantía") }
@@ -100,7 +104,7 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
         applicationDeadline != null && applicationDeadline!! < deadlineTodayMillis,
     ).count { it }
     val invalidCount = if (step == 0) workErrors else conditionErrors
-    val hasDraft = listOf(title, description, location, payAmount, duration, requirements).any { it.isNotBlank() } || selectedDate != null || applicationDeadline != null || flexibleDate || vacancies != "1" || category != "Ayudantía" || payUnit != "Por tarea" || noExperience != null || workMode != null
+    val hasDraft = contractType != "Por coordinar" || jornada != "Por coordinar" || minimumEducation != "Por coordinar" || experienceMonths != null || listOf(title, description, location, payAmount, duration, requirements).any { it.isNotBlank() } || selectedDate != null || applicationDeadline != null || flexibleDate || vacancies != "1" || category != "Ayudantía" || payUnit != "Por tarea" || noExperience != null || workMode != null
 
     fun applyTemplate(template: WorkTemplate) {
         title = template.title
@@ -161,11 +165,12 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
             onDismissRequest = { if (!model.busy) confirmPublish = false },
             icon = { Empu(EmpuMood.THINKING, Modifier.size(112.dp)) },
             title = { Text("¿Publicar esta oportunidad?") },
-            text = { Text("Se mostrará a las personas de TuEmpuje con las condiciones que acabas de revisar") },
+            text = { Text("La primera oferta de una cuenta pasa por revisión antes de mostrarse. Consulta su estado en Actividad.") },
             confirmButton = {
                 TextButton(enabled = !model.busy, onClick = {
-                    model.publish(title, description, location, compensation.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience == true, workMode.orEmpty(), includeBusiness, applicationDeadline?.let(::deadlineEndMillis)) {
+                    model.publish(title, description, location, compensation.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience == true, workMode.orEmpty(), includeBusiness, applicationDeadline?.let(::deadlineEndMillis), contractType, jornada, minimumEducation, experienceMonths) {
                         title = ""; description = ""; location = ""; payAmount = ""; payUnit = "Por tarea"; duration = ""; selectedDate = null; flexibleDate = false; requirements = ""; vacancies = "1"; category = "Ayudantía"
+                        contractType = "Por coordinar"; jornada = "Por coordinar"; minimumEducation = "Por coordinar"; experienceMonths = null
                         noExperience = null; workMode = null; applicationDeadline = null; showError = false; confirmPublish = false; step = 0
                         onPublished()
                     }
@@ -317,6 +322,8 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
                     FilterChip(selected = payUnit == unit, onClick = { payUnit = unit }, label = { Text(unit) })
                 }
             }
+            EmploymentFields(contractType, jornada, minimumEducation, experienceMonths, noExperience == true,
+                { contractType = it }, { jornada = it }, { minimumEducation = it }, { experienceMonths = it })
             Text("¿Cuándo será?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text("Puedes elegir hoy o una fecha futura, o dejar la fecha por coordinar", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -339,10 +346,10 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
                     AssistChip(onClick = { duration = suggestion }, label = { Text(suggestion) })
                 }
             }
-            Text("Cierre de postulaciones · opcional", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Vigencia de la convocatoria", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text("Elige el último día para recibir solicitudes, hasta las 11:59 p. m. de Perú. La fecha del trabajo se indica por separado", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = { choosingDeadline = true; showCalendar = true }, modifier = Modifier.fillMaxWidth()) { Text(applicationDeadline?.let { "Hasta el ${displayWorkDate(it)}" } ?: "Elegir último día") }
-            if (applicationDeadline != null) TextButton(onClick = { applicationDeadline = null }) { Text("Quitar fecha límite") }
+            if (applicationDeadline != null) TextButton(onClick = { applicationDeadline = null }) { Text("Usar vigencia de 30 días") }
             if (showError && applicationDeadline != null && applicationDeadline!! < deadlineTodayMillis) Text("Elige un día de hoy en adelante", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(
                 value = vacancies,
@@ -371,6 +378,10 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
                     }
                     DetailRow("Ubicación", location.trim())
                     DetailRow("Modalidad", workMode.orEmpty())
+                    DetailRow("Vinculación", contractType)
+                    DetailRow("Jornada", jornada)
+                    DetailRow("Educación mínima", minimumEducation)
+                    experienceMonths?.takeIf { noExperience != true }?.let { DetailRow("Experiencia requerida", "$it meses") }
                     DetailRow("Compensación", compensation.orEmpty())
                     DetailRow("Fecha y duración", schedule)
                     DetailRow("Postulaciones", applicationDeadline?.let { "Hasta el ${displayWorkDate(it)}" } ?: "Sin fecha límite indicada")

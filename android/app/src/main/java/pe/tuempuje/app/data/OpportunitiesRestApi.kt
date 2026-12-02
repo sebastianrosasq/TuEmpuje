@@ -18,6 +18,7 @@ data class OpportunityRequest(
     val noExperienceRequired: Boolean, val workMode: String,
     val includeBusiness: Boolean = false,
     val applicationDeadlineMillis: Long? = null,
+    val contractType: String = "", val jornada: String = "", val minimumEducation: String = "", val experienceMonths: Int? = null,
 )
 
 data class RemoteOpportunity(
@@ -28,6 +29,8 @@ data class RemoteOpportunity(
     val createdAt: String? = null, val updatedAt: String? = null, val applicationDeadline: String? = null,
     val sourceType: String = "partner", val sourceLabel: String = "", val sourceUrl: String = "", val sourceId: String = "",
     val sourceFetchedAt: String? = null, val sourceValidThrough: String? = null, val applyMode: String = "external",
+    val contractType: String = "", val jornada: String = "", val minimumEducation: String = "", val experienceMonths: Int? = null,
+
 )
 
 interface OpportunitiesRestApi {

@@ -64,6 +64,10 @@ internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onA
     var modeFilter by rememberSaveable { mutableStateOf("") }
     var availableOnly by rememberSaveable { mutableStateOf(false) }
     var noExperienceOnly by rememberSaveable { mutableStateOf(false) }
+    var contractFilter by rememberSaveable { mutableStateOf("") }
+    var jornadaFilter by rememberSaveable { mutableStateOf("") }
+    var educationFilter by rememberSaveable { mutableStateOf("") }
+    var experienceFilter by rememberSaveable { mutableStateOf<Int?>(null) }
     var recentDays by rememberSaveable { mutableIntStateOf(0) }
     var prioritizeInterests by rememberSaveable { mutableStateOf(true) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
@@ -71,6 +75,7 @@ internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onA
     var savedSearchName by rememberSaveable { mutableStateOf("") }
     fun clearFilters() {
         query = ""; selectedCategory = "Todas"; locationFilter = ""; modeFilter = ""
+        contractFilter = ""; jornadaFilter = ""; educationFilter = ""; experienceFilter = null
         availableOnly = false; noExperienceOnly = false; recentDays = 0; prioritizeInterests = true
     }
     LaunchedEffect(suggestedQuery) {
@@ -79,12 +84,12 @@ internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onA
     val availableItems = state.feed.toList()
     val categories = remember(availableItems) { listOf("Todas") + availableItems.map { it.category }.distinct().sorted() }
     val interests = LocalAppPreferences.current?.interests.orEmpty()
-    val activeFilters = listOf(selectedCategory != "Todas", locationFilter.isNotBlank(), modeFilter.isNotBlank(), availableOnly, noExperienceOnly, recentDays != 0).count { it }
+    val activeFilters = listOf(selectedCategory != "Todas", locationFilter.isNotBlank(), modeFilter.isNotBlank(), availableOnly, noExperienceOnly, recentDays != 0, contractFilter.isNotBlank(), jornadaFilter.isNotBlank(), educationFilter.isNotBlank(), experienceFilter != null).count { it }
     var searchTime by remember { mutableLongStateOf(Instant.now().epochSecond) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); searchTime = Instant.now().epochSecond } }
-    val filters = OpportunityFilters(query, selectedCategory, locationFilter, modeFilter, availableOnly, noExperienceOnly, recentDays, prioritizeInterests)
+    val filters = OpportunityFilters(query, selectedCategory, locationFilter, modeFilter, availableOnly, noExperienceOnly, recentDays, prioritizeInterests, contractFilter, jornadaFilter, educationFilter, experienceFilter)
     val opportunities = remember(availableItems, filters, interests, searchTime) { searchOpportunities(availableItems, filters, interests, searchTime) }
-    val canSaveCurrentSearch = state.userId != null && (listOf(query, locationFilter, modeFilter).any { it.isNotBlank() } || selectedCategory != "Todas" || availableOnly || noExperienceOnly || recentDays != 0)
+    val canSaveCurrentSearch = state.userId != null && (listOf(query, locationFilter, modeFilter).any { it.isNotBlank() } || selectedCategory != "Todas" || availableOnly || noExperienceOnly || recentDays != 0 || contractFilter.isNotBlank() || jornadaFilter.isNotBlank() || educationFilter.isNotBlank() || experienceFilter != null)
     if (saveSearchDialog) AlertDialog(
         onDismissRequest = { saveSearchDialog = false },
         title = { Text("Guardar esta búsqueda") },
@@ -93,7 +98,7 @@ internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onA
             OutlinedTextField(value = savedSearchName, onValueChange = { savedSearchName = it.take(42) }, label = { Text("Nombre de la búsqueda") }, singleLine = true)
         } },
         confirmButton = { TextButton(enabled = savedSearchName.trim().isNotBlank(), onClick = {
-            preferences?.saveSearch(savedSearchName, query, selectedCategory, locationFilter, modeFilter, availableOnly, noExperienceOnly, recentDays)
+            preferences?.saveSearch(savedSearchName, query, selectedCategory, locationFilter, modeFilter, availableOnly, noExperienceOnly, recentDays, contractFilter, jornadaFilter, educationFilter, experienceFilter)
             savedSearchName = ""; saveSearchDialog = false
         }) { Text("Guardar") } },
         dismissButton = { TextButton(onClick = { saveSearchDialog = false }) { Text("Cancelar") } },
@@ -164,6 +169,10 @@ internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onA
                     }
                     FilterChip(selected = availableOnly, onClick = { availableOnly = !availableOnly }, label = { Text("Con vacantes") })
                     FilterChip(selected = noExperienceOnly, onClick = { noExperienceOnly = !noExperienceOnly }, label = { Text("Sin experiencia requerida") })
+                    EmploymentChoice("Vinculación", contractFilter.ifBlank { "Cualquiera" }, listOf("") + pe.tuempuje.app.domain.model.EmploymentConditions.contracts) { contractFilter = it }
+                    EmploymentChoice("Jornada", jornadaFilter.ifBlank { "Cualquiera" }, listOf("") + pe.tuempuje.app.domain.model.EmploymentConditions.schedules) { jornadaFilter = it }
+                    EmploymentChoice("Educación mínima indicada", educationFilter.ifBlank { "Cualquiera" }, listOf("") + pe.tuempuje.app.domain.model.EmploymentConditions.education) { educationFilter = it }
+                    EmploymentChoice("Máximo de experiencia exigida", experienceFilter?.let { "$it meses" } ?: "Cualquiera", listOf("", "0", "3", "6", "12", "24")) { experienceFilter = it.toIntOrNull() }
                     Text("Fecha de publicación", style = MaterialTheme.typography.labelLarge)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(0 to "Cualquiera", 1 to "Últimas 24 horas", 7 to "Últimos 7 días", 30 to "Últimos 30 días").forEach { (days, label) ->
@@ -192,6 +201,7 @@ internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onA
                     AssistChip(onClick = {
                         query = saved.query; selectedCategory = saved.category; locationFilter = saved.location; modeFilter = saved.mode
                         availableOnly = saved.onlyAvailable; noExperienceOnly = saved.noExperience; recentDays = saved.recentDays
+                        contractFilter = saved.contractType; jornadaFilter = saved.jornada; educationFilter = saved.minimumEducation; experienceFilter = saved.maxExperienceMonths
                         preferences.markSavedSearchViewed(saved.id, searchTime)
                     }, label = { Text(if (newItems > 0) "${saved.name} · $newItems nuevas" else saved.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }, trailingIcon = {
                         Box {

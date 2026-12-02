@@ -14,6 +14,7 @@ data class OpportunityDraft(
     val workMode: String,
     val includeBusiness: Boolean,
     val applicationDeadlineMillis: Long?,
+    val contractType: String = "", val jornada: String = "", val minimumEducation: String = "", val experienceMonths: Int? = null,
 )
 
 data class PublishOpportunityCommand(val ownerId: String, val draft: OpportunityDraft)

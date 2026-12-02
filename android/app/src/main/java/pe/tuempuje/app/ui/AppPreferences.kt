@@ -141,8 +141,8 @@ class AppPreferences(context: Context) {
 
     fun selectAccount(uid: String?) = saved.selectAccount(uid)
     fun saveSearch(name: String, query: String, category: String, location: String, mode: String,
-        onlyAvailable: Boolean, noExperience: Boolean, recentDays: Int) =
-        saved.saveSearch(name, query, category, location, mode, onlyAvailable, noExperience, recentDays)
+        onlyAvailable: Boolean, noExperience: Boolean, recentDays: Int, contractType: String = "", jornada: String = "", minimumEducation: String = "", maxExperienceMonths: Int? = null) =
+        saved.saveSearch(name, query, category, location, mode, onlyAvailable, noExperience, recentDays, contractType, jornada, minimumEducation, maxExperienceMonths)
     fun removeSavedSearch(id: String) = saved.removeSavedSearch(id)
     fun updateSavedSearchAlert(id: String, enabled: Boolean) = saved.updateSavedSearchAlert(id, enabled)
     fun markSavedSearchViewed(id: String, whenViewed: Long = System.currentTimeMillis() / 1000) = saved.markSavedSearchViewed(id, whenViewed)

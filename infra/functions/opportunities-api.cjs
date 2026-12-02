@@ -6,6 +6,8 @@ function text(value, min, max) {
 
 function cleanOpportunity(input) {
   const value = {
+    contractType: input?.contractType || '', jornada: input?.jornada || '', minimumEducation: input?.minimumEducation || '',
+    experienceMonths: input?.experienceMonths == null ? null : Number(input.experienceMonths),
     title: input?.title?.trim(), description: input?.description?.trim(), location: input?.location?.trim(),
     pay: input?.pay?.trim(), duration: input?.duration?.trim(), requirements: input?.requirements?.trim(),
     category: input?.category?.trim(), vacancies: Number(input?.vacancies), workMode: input?.workMode,
@@ -14,6 +16,11 @@ function cleanOpportunity(input) {
     applicationDeadlineMillis: input?.applicationDeadlineMillis == null ? null : Number(input.applicationDeadlineMillis),
   };
   if (![['title', 3, 120], ['description', 10, 3000], ['location', 2, 120], ['pay', 3, 120], ['duration', 2, 120], ['requirements', 2, 1500], ['category', 2, 40]].every(([key, min, max]) => text(value[key], min, max)) || !Number.isInteger(value.vacancies) || value.vacancies < 1 || value.vacancies > 99 || !['Presencial', 'Híbrido', 'Remoto'].includes(value.workMode)) throw new Error('Los datos de la oportunidad no son válidos');
+  if (!['', 'Por coordinar', 'Indeterminado', 'Plazo fijo', 'Prácticas preprofesionales', 'Prácticas profesionales', 'Servicios independientes', 'Trabajo por tarea'].includes(value.contractType)
+    || !['', 'Por coordinar', 'Tiempo completo', 'Tiempo parcial', 'Por horas', 'Por tarea'].includes(value.jornada)
+    || !['', 'Por coordinar', 'Sin requisito', 'Secundaria', 'Técnica en curso', 'Técnica completa', 'Universitaria en curso', 'Universitaria completa'].includes(value.minimumEducation)
+    || (value.experienceMonths != null && (!Number.isInteger(value.experienceMonths) || value.experienceMonths < 0 || value.experienceMonths > 600))
+    || (value.noExperienceRequired && value.experienceMonths != null && value.experienceMonths !== 0)) throw new Error('Revisa las condiciones estructuradas');
   if (value.applicationDeadlineMillis != null && (!Number.isFinite(value.applicationDeadlineMillis) || value.applicationDeadlineMillis < Date.now() - 86_400_000)) throw new Error('La fecha límite no es válida');
   return value;
 }
@@ -62,7 +69,7 @@ function createOpportunitiesService(db) {
         // pasar por el servidor.
         sourceType: 'direct', sourceLabel: 'TuEmpuje', applyMode: 'internal',
         createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
-        ...(applicationDeadlineMillis ? { applicationDeadline: Timestamp.fromMillis(applicationDeadlineMillis) } : {}),
+        applicationDeadline: Timestamp.fromMillis(applicationDeadlineMillis ?? Date.now() + 30 * 86_400_000),
       });
       return serialize(await ref.get());
     },

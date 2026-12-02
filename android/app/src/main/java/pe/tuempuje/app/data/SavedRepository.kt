@@ -120,10 +120,11 @@ class SavedRepository(context: Context) : Closeable {
     }
 
     fun saveSearch(name: String, query: String, category: String, location: String, mode: String,
-        onlyAvailable: Boolean, noExperience: Boolean, recentDays: Int) = write { account ->
+        onlyAvailable: Boolean, noExperience: Boolean, recentDays: Int, contractType: String = "", jornada: String = "", minimumEducation: String = "", maxExperienceMonths: Int? = null) = write { account ->
         val search = SavedSearch(UUID.randomUUID().toString(), name.trim().take(42).ifBlank { "Mi búsqueda" },
             query.trim().take(120), category, location.trim().take(100), mode, onlyAvailable, noExperience,
-            recentDays.coerceIn(0, 30), lastViewedAtSeconds = System.currentTimeMillis() / 1000)
+            recentDays.coerceIn(0, 30), lastViewedAtSeconds = System.currentTimeMillis() / 1000,
+            contractType = contractType, jornada = jornada, minimumEducation = minimumEducation, maxExperienceMonths = maxExperienceMonths)
         database.withTransaction {
             career.saveSearch(SavedSearchRecord(account, search.id, search.encode(), System.currentTimeMillis()))
             career.trimSearches(account)
