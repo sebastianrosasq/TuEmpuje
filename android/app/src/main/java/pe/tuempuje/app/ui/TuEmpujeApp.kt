@@ -291,7 +291,7 @@ internal fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityView
                     DestinationSurface { if (model.isGuest) GuestActionPrompt { openDestination("perfil") } else PublishScreen(services, model, onBack = { nav.popBackStack() }, onAccount = { openDestination("perfil") }) {
                         activityRevision++
                         openDestination("actividad")
-                        scope.launch { snackbar.showSnackbar("Oportunidad publicada") }
+                        scope.launch { snackbar.showSnackbar("Oportunidad enviada. Consulta su estado en Actividad") }
                     } }
                     }
                 }

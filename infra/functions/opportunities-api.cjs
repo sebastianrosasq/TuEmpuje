@@ -52,10 +52,11 @@ function createOpportunitiesService(db) {
         publicBusinessName: user.organization || '', publicBusinessSector: user.businessSector || '', publicBusinessDescription: user.businessDescription || '',
       } : {};
       if (user.accountType === 'company' && !text(extra.publicBusinessName, 2, 100)) throw new Error('Completa el perfil de empresa antes de publicar');
+      const trust = await db.collection('publisherTrust').doc(uid).get();
       const ref = db.collection('opportunities').doc();
       const { applicationDeadlineMillis, includeBusiness, ...fields } = value;
       await ref.set({
-        ...fields, ...extra, ownerId: uid, ownerName: user.displayName, selectedCount: 0, status: 'published',
+        ...fields, ...extra, ownerId: uid, ownerName: user.displayName, selectedCount: 0, status: trust.get('approved') === true ? 'published' : 'review',
         // La ruta REST conserva exactamente la misma semántica que la escritura
         // directa de Android. Una publicación propia nunca se vuelve externa por
         // pasar por el servidor.
@@ -68,7 +69,7 @@ function createOpportunitiesService(db) {
     async update(uid, id, input) {
       const ref = db.collection('opportunities').doc(id);
       const existing = await ref.get();
-      if (!existing.exists || existing.get('ownerId') !== uid || existing.get('status') !== 'published' || existing.get('selectedCount') !== 0) throw new Error('No puedes editar esta oportunidad');
+      if (!existing.exists || existing.get('ownerId') !== uid || !['published', 'review'].includes(existing.get('status')) || existing.get('selectedCount') !== 0) throw new Error('No puedes editar esta oportunidad');
       const value = cleanOpportunity(input);
       const { applicationDeadlineMillis, includeBusiness, ...fields } = value;
       const user = await profile(uid);
@@ -83,7 +84,7 @@ function createOpportunitiesService(db) {
     async remove(uid, id) {
       const ref = db.collection('opportunities').doc(id);
       const existing = await ref.get();
-      if (!existing.exists || existing.get('ownerId') !== uid || !['published', 'closed'].includes(existing.get('status'))) throw new Error('No puedes retirar esta oportunidad');
+      if (!existing.exists || existing.get('ownerId') !== uid || !['published', 'closed', 'review'].includes(existing.get('status'))) throw new Error('No puedes retirar esta oportunidad');
       await ref.update({ status: 'removed', removedAt: FieldValue.serverTimestamp() });
     },
     async apply(uid, id) {

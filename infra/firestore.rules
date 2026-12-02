@@ -150,6 +150,16 @@ service cloud.firestore {
         && data.publicBusinessDescription == profile.get('businessDescription', ''));
     }
 
+    function approvedPublisher(uid) {
+      return exists(/databases/$(database)/documents/publisherTrust/$(uid))
+        && get(/databases/$(database)/documents/publisherTrust/$(uid)).data.get('approved', false) == true;
+    }
+
+    match /publisherTrust/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
     function validOpportunity(data) {
       return data.keys().hasAll([
           'ownerId', 'title', 'description', 'location', 'pay', 'duration',
@@ -176,7 +186,7 @@ service cloud.firestore {
         && meaningfulText(data.pay, 3, 120)
         && meaningfulText(data.duration, 2, 120)
         && data.vacancies is int && data.vacancies >= 1 && data.vacancies <= 99
-        && data.status == 'published'
+        && data.status == (approvedPublisher(request.auth.uid) ? 'published' : 'review')
         && data.selectedCount == 0
         // Las publicaciones creadas desde Android siempre son internas. La
         // procedencia externa solo puede incorporarla el importador autorizado.
@@ -209,7 +219,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(request.resource.data.lastSelectedApplicantId)).data.status in ['pending', 'reviewing']
         && getAfter(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(request.resource.data.lastSelectedApplicantId)).data.status == 'selected';
       allow update: if signedIn() && active(request.auth.uid)
-        && resource.data.ownerId == request.auth.uid && resource.data.status == 'published'
+        && resource.data.ownerId == request.auth.uid && resource.data.status in ['published', 'review']
         && resource.data.selectedCount == 0
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'location', 'pay', 'duration', 'requirements', 'category', 'vacancies', 'updatedAt', 'noExperienceRequired', 'workMode', 'publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription', 'applicationDeadline'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['applicationDeadline']) || !('applicationDeadline' in request.resource.data) || (request.resource.data.applicationDeadline is timestamp && request.resource.data.applicationDeadline > request.time))
@@ -245,7 +255,7 @@ service cloud.firestore {
         && !request.resource.data.keys().hasAny(['publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription'])
         && request.resource.data.updatedAt == request.time;
       allow update: if signedIn() && active(request.auth.uid)
-        && resource.data.ownerId == request.auth.uid && resource.data.status == 'published'
+        && resource.data.ownerId == request.auth.uid && resource.data.status in ['published', 'review']
         && resource.data.selectedCount == 0
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'removedAt'])
         && request.resource.data.status == 'removed' && request.resource.data.removedAt == request.time;

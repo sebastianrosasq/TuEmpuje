@@ -8,11 +8,11 @@ El usuario pide conservar el contexto, no mezclar iniciativas y mejorar sobre la
 
 ## Punto de reanudación
 
-- Rama de avance: `codex/2.5`, acumulativa desde los pasos anteriores; siguiente rama `codex/3.1`.
+- Rama de avance: `codex/3.6`, acumulativa desde los pasos anteriores; siguiente rama `codex/4.1`.
 - Base de 0.1: `ec88ed8` (`Refine master plan with how-to for each step and narrower scope`).
 - Instrucción más reciente: continuar el maestro hasta terminar sin pedir autorizaciones entre pasos; se asume también la ejecución técnica antes repartida con Claude. Se mantiene la prohibición de push/merge a main. No entregar APK hasta cerrar el maestro.
 - 0.1 guardado y limpio; 0.2 consolidó el historial en rama local sin modificar main. 0.3–0.4 pendientes de integración externa y 0.5 pendiente de teléfono (ADB: cero dispositivos autorizados). No se declararon completados. 0.6 comprobó el Empu actual del README.
-- Pasos 2.1–2.5 implementados: ViewModels, estado unificado, separación de UI y SettingsRepository/DataStore + SavedRepository/Room. Compilación demo correcta; migración física pendiente. Siguiente paso: 3.1, verificación de correo.
+- Pasos 2.1–2.5 implementados: ViewModels, estado unificado, separación de UI y SettingsRepository/DataStore + SavedRepository/Room. Compilación demo correcta; migración física pendiente. Fase 3 implementada localmente (correo, visitante, registro y moderación/verificación); compilaciones correctas. Proveedor anónimo, reglas, bootstrap de publicadores y recorridos físicos no comprobados/activados en servicio. Siguiente paso: 4.1, propuesta de modelo estructurado.
 - El usuario pidió omitir nuevas baterías de pruebas, que comprobará manualmente; mantener compilación y documentar lo no verificado. No confundir compilación con pruebas físicas. No pedir aprobación entre pasos.
 - Fase 1: completa por indicación del usuario. No reabrir entregables ni atribuir pruebas nuevas a su declaración.
 - T1 está implementada: `AssistantViewModel` expone `StateFlow<AssistantUiState>` con `Idle`, `Loading`, `Success` y `Error`, invoca `AssistantGateway` y recibe eventos.

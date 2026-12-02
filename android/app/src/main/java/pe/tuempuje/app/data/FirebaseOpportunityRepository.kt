@@ -173,13 +173,14 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
                 "publicBusinessDescription" to profile.getString("businessDescription").orEmpty(),
             )
         } else emptyMap()
+        val approvedPublisher = firestore.collection("publisherTrust").document(command.ownerId).get(Source.SERVER).await().getBoolean("approved") == true
         val draft = command.draft
         firestore.collection("opportunities").document().set(mapOf(
             "ownerId" to command.ownerId, "ownerName" to name, "title" to draft.title.trim(),
             "description" to draft.description.trim(), "location" to draft.location.trim(), "pay" to draft.pay.trim(),
             "duration" to draft.duration.trim(), "requirements" to draft.requirements.trim(), "category" to draft.category.trim(),
             "noExperienceRequired" to draft.noExperienceRequired, "workMode" to draft.workMode, "vacancies" to draft.vacancies,
-            "selectedCount" to 0, "status" to "published", "sourceType" to "direct", "sourceLabel" to "TuEmpuje", "applyMode" to "internal",
+            "selectedCount" to 0, "status" to if (approvedPublisher) "published" else "review", "sourceType" to "direct", "sourceLabel" to "TuEmpuje", "applyMode" to "internal",
             "createdAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp(),
         ) + business + (draft.applicationDeadlineMillis?.let { mapOf("applicationDeadline" to Timestamp(Date(it))) } ?: emptyMap())).await()
     }
@@ -249,7 +250,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         rest?.let { it.update(command.opportunityId, command.draft.request()); return }
         val ref = firestore.collection("opportunities").document(command.opportunityId)
         val current = ref.get(Source.SERVER).await()
-        require(current.exists() && current.getString("ownerId") == command.ownerId && current.getString("status") == "published" && (current.getLong("selectedCount") ?: 0L) == 0L) { "No puedes editar esta oportunidad" }
+        require(current.exists() && current.getString("ownerId") == command.ownerId && current.getString("status") in setOf("published", "review") && (current.getLong("selectedCount") ?: 0L) == 0L) { "No puedes editar esta oportunidad" }
         val draft = command.draft
         val profile = firestore.collection("users").document(command.ownerId).get(Source.SERVER).await()
         val business = if (draft.includeBusiness) {
@@ -269,7 +270,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         rest?.let { it.remove(opportunityId); return }
         val ref = firestore.collection("opportunities").document(opportunityId)
         val current = ref.get(Source.SERVER).await()
-        require(current.exists() && current.getString("ownerId") == ownerId && current.getString("status") in setOf("published", "closed")) { "No puedes retirar esta oportunidad" }
+        require(current.exists() && current.getString("ownerId") == ownerId && current.getString("status") in setOf("published", "closed", "review")) { "No puedes retirar esta oportunidad" }
         ref.update(mapOf("status" to "removed", "removedAt" to FieldValue.serverTimestamp())).await()
     }
 

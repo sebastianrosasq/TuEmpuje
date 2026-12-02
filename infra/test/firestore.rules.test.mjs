@@ -46,6 +46,7 @@ beforeEach(async () => {
     const db = context.firestore();
     for (const uid of ['cliente', 'candidato', 'otro']) {
       await setDoc(doc(db, 'users', uid), profile(uid));
+      await setDoc(doc(db, 'publisherTrust', uid), { approved: true });
     }
     await setDoc(doc(db, 'opportunities', 'oferta'), opportunity('cliente'));
   });
@@ -759,4 +760,17 @@ test('solo moderación concede verificación y la solicitud es privada', async (
   await assertFails(getDoc(doc(user('otro'), 'companyVerificationRequests', 'cliente')));
   await assertFails(updateDoc(request, { status: 'approved' }));
   await assertFails(setDoc(doc(owner, 'companyVerifications', 'cliente'), { status: 'approved', organization: 'Empresa de prueba' }));
+});
+
+
+test('la primera oferta queda privada y solo moderación puede publicarla', async () => {
+  await env.withSecurityRulesDisabled(async context => { await deleteDoc(doc(context.firestore(), 'publisherTrust', 'cliente')); });
+  const owner = user('cliente');
+  const pending = doc(owner, 'opportunities', 'primera');
+  await assertFails(setDoc(pending, opportunity('cliente')));
+  await assertSucceeds(setDoc(pending, { ...opportunity('cliente'), status: 'review' }));
+  await assertSucceeds(getDoc(pending));
+  await assertFails(getDoc(doc(user('otro'), 'opportunities', 'primera')));
+  await assertFails(updateDoc(pending, { status: 'published', statusChangedAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(owner, 'publisherTrust', 'cliente'), { approved: true }));
 });

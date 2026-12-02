@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 3.6 — Revisión de primeras ofertas
+
+Implementado en `codex/3.6`: cuentas sin publisherTrust aprobado crean ofertas con status review. Solo su autor las ve, edita o retira; la UI distingue revisión de retirada y no anuncia publicación inmediata. La aprobación administrativa publica en transacción, concede confianza para publicaciones siguientes y registra auditoría. El rechazo retira. La ruta REST preparada usa el mismo criterio.
+
+Se amplió el panel local con primeras ofertas y sus condiciones. Las reglas bloquean autopublicación y autoconcesión de confianza; caso añadido. El script `infra/functions/bootstrap-publisher-trust.cjs --project ID` inventaría publicadores existentes sin escribir; `--apply` preserva su historial creando solo permisos ausentes, sin sobrescribir decisiones. Debe ejecutarse como parte de la actualización remota antes del despliegue de reglas, para no tratar todos los publicadores anteriores como nuevos.
+
+`compileDemoKotlin` correcto; sintaxis Node comprobada. Sin baterías de pruebas por instrucción del usuario. No se ejecutó el script contra la base ni se desplegaron reglas/funciones. Cola real, operador y revisión entre cuentas pendientes. La fase 3 está implementada localmente; todavía no se declara validada de extremo a extremo ni activada en servicios.
+
 ## Paso 3.5 — Verificación de empresas
 
 Implementado en `codex/3.5`: solicitud privada con RUC (formato/dígito verificador) o dominio del correo corporativo verificado. CompanyVerificationViewModel observa StateFlow y envía la solicitud mediante repositorio. El perfil permite solicitar y consultar el estado; la ficha de oferta muestra insignia solo con identidad pública aprobada cuyo nombre coincide con la empresa publicada.
