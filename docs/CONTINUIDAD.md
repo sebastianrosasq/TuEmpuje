@@ -8,6 +8,8 @@ El usuario pide conservar el contexto, no mezclar iniciativas y mejorar sobre la
 
 ## Punto de reanudación
 
+- Exploración siguiente sobre el Empu original: el usuario pidió conservar el diseño refinado y ver al menos seis variantes mezclando aspecto/color/logo. Guardada `docs/assets/empu/propuestas/empu-original-seis-variantes-v2.png` con Esencia, Cintas, Menta, Nocturno, En marcha y Primer empleo. Versión anterior intacta. Falta elegir variante; marcas ilustrativas pendientes de reemplazar por el SVG real. Sin cambios Android/Rive.
+
 - Última decisión de identidad: el usuario recuperó el PRIMER Empu, verde y escalonado (`entregables/tuempuje-video/public/empu.png`), y pidió mejorarlo sin perder su esencia. Se generó `docs/assets/empu/propuestas/empu-original-refinado-v1.png` como propuesta estática con transparencia. Las alternativas humanas/Cinta/Mochila/Brote no se eligieron. No se modificó Android ni se creó un rig Rive. Falta revisar el acabado y definir poses sobre esta base original.
 
 - Memoria solicitada por el usuario: `docs/26-pendientes-recordados.md` conserva la lista exacta de pendientes. Cuando pida «trae los pendientes» o equivalente, leerla y devolverla con su estado actualizado; no iniciar su ejecución solo por esta petición de guardado.

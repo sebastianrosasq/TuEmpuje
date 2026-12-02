@@ -502,4 +502,6 @@ A pedido del usuario, seis conceptos más originales y no humanos con vestimenta
 
 ### Empu original — dirección elegida y propuesta refinada
 
+Exploración posterior: seis variantes siguiendo el mismo cuerpo escalonado, con paletas, cintas y vestimentas ligeras, en `empu-original-seis-variantes-v2.png`. Referencia y resumen del prompt documentados junto a la imagen. Original refinado preservado. Inspección visual de la lámina; logo generado aproximado, no sustituye al recurso real. Sin cambios de aplicación, compilación ni pruebas por tratarse de propuestas gráficas. Falta selección y rig.
+
 El usuario eligió el primer personaje verde con cuerpo escalonado. Localizado el PNG original del video y generada una propuesta de refinamiento fiel, con volumen suave, cejas, saludo y pies cortos. Archivo `docs/assets/empu/propuestas/empu-original-refinado-v1.png`, con prompt completo y límites en el README. Segunda pasada para reducir el halo; el acabado del borde requiere revisión antes de usarlo en producción. Confirmadas dimensiones y presencia de canal alfa mediante inspección del PNG. No se sustituyeron los recursos de la app, no hay rig/animaciones nuevos y no se ejecutaron pruebas ni compilación Android porque solo cambian propuestas/documentación. La exploración material v3 queda como antecedente, no como identidad aprobada.

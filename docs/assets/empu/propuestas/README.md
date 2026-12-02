@@ -2,6 +2,8 @@
 
 ## Dirección vigente: recuperar al Empu original
 
+El usuario pidió conservar la propuesta refinada y comparar al menos seis variantes siguiendo ese mismo modelo. `empu-original-seis-variantes-v2.png` muestra Esencia, Cintas, Menta, Nocturno, En marcha y Primer empleo. Herramienta, referencia y resumen del prompt en `empu-original-seis-variantes-v2.md`. La versión anterior sigue intacta. Las marcas generadas son ilustrativas: se sustituirán por el SVG real al producir. Falta elegir variante; sin cambios Android/Rive.
+
 El usuario eligió trabajar con el primer Empu de cuerpo verde escalonado, localizado en `entregables/tuempuje-video/public/empu.png`. Las exploraciones humanas y no humanas que siguen quedan como antecedentes; no representan la identidad seleccionada.
 
 `empu-original-refinado-v1.png` conserva los tres niveles ascendentes hacia la derecha, ojos blancos y sonrisa, con volumen suave, cejas, mano saludando y pies cortos. Propuesta PNG de 1254×1254 con transparencia, creada con image_gen integrado a partir del original. Hubo una segunda pasada para retirar el halo exterior de la primera generación. Prompt completo en `empu-original-refinado-v1-prompt.txt`.
