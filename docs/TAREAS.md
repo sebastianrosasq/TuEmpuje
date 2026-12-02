@@ -499,3 +499,7 @@ El usuario eligió Rive y pidió ver las siete mejoras de diseño antes de aplic
 ### Exploración alternativa de Empu
 
 A pedido del usuario, seis conceptos más originales y no humanos con vestimentas distintas en docs/assets/empu/propuestas/empu-conceptos-no-humanos-v2.png. PNG conceptual generado con image_gen; prompt/dirección registrados en el README de propuestas. Sin elección definitiva, cambios Android, rig Rive ni pruebas nuevas.
+
+### Empu original — dirección elegida y propuesta refinada
+
+El usuario eligió el primer personaje verde con cuerpo escalonado. Localizado el PNG original del video y generada una propuesta de refinamiento fiel, con volumen suave, cejas, saludo y pies cortos. Archivo `docs/assets/empu/propuestas/empu-original-refinado-v1.png`, con prompt completo y límites en el README. Segunda pasada para reducir el halo; el acabado del borde requiere revisión antes de usarlo en producción. Confirmadas dimensiones y presencia de canal alfa mediante inspección del PNG. No se sustituyeron los recursos de la app, no hay rig/animaciones nuevos y no se ejecutaron pruebas ni compilación Android porque solo cambian propuestas/documentación. La exploración material v3 queda como antecedente, no como identidad aprobada.

@@ -8,6 +8,8 @@ El usuario pide conservar el contexto, no mezclar iniciativas y mejorar sobre la
 
 ## Punto de reanudación
 
+- Última decisión de identidad: el usuario recuperó el PRIMER Empu, verde y escalonado (`entregables/tuempuje-video/public/empu.png`), y pidió mejorarlo sin perder su esencia. Se generó `docs/assets/empu/propuestas/empu-original-refinado-v1.png` como propuesta estática con transparencia. Las alternativas humanas/Cinta/Mochila/Brote no se eligieron. No se modificó Android ni se creó un rig Rive. Falta revisar el acabado y definir poses sobre esta base original.
+
 - Memoria solicitada por el usuario: `docs/26-pendientes-recordados.md` conserva la lista exacta de pendientes. Cuando pida «trae los pendientes» o equivalente, leerla y devolverla con su estado actualizado; no iniciar su ejecución solo por esta petición de guardado.
 - Rama vigente: `codex/11.6`. El usuario eligió Rive y autorizó explorar las siete mejoras de dibujo, pidiendo una propuesta ANTES de implementarla. Primera propuesta humana en `docs/assets/empu/propuestas/empu-rive-propuesta-v1.png`. Después pidió más originalidad y opciones no humanas: lámina `empu-conceptos-no-humanos-v2.png` con Brote, Chispa, Colibrí, Vizcacha, Sillar y Cometa. Falta elegir/aprobar identidad. No hay cambios en Empu.kt ni integración de Rive. El resto de la fase 11 sigue pendiente.
 - Registro de cierre: `docs/25-cierre-implementacion-fase10.md`. Es la referencia de estado actual; los registros cronológicos de `docs/TAREAS.md` conservan pendientes de cada momento que pueden haber quedado resueltos después.

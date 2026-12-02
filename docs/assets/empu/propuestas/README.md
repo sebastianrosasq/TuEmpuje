@@ -1,5 +1,15 @@
 # Propuesta visual de Empu para Rive
 
+## Dirección vigente: recuperar al Empu original
+
+El usuario eligió trabajar con el primer Empu de cuerpo verde escalonado, localizado en `entregables/tuempuje-video/public/empu.png`. Las exploraciones humanas y no humanas que siguen quedan como antecedentes; no representan la identidad seleccionada.
+
+`empu-original-refinado-v1.png` conserva los tres niveles ascendentes hacia la derecha, ojos blancos y sonrisa, con volumen suave, cejas, mano saludando y pies cortos. Propuesta PNG de 1254×1254 con transparencia, creada con image_gen integrado a partir del original. Hubo una segunda pasada para retirar el halo exterior de la primera generación. Prompt completo en `empu-original-refinado-v1-prompt.txt`.
+
+Es una propuesta estática para revisión: el borde y su lectura a tamaño pequeño requieren acabado antes de producción. No es un rig Rive ni una animación. No se reemplazaron los recursos actuales ni se modificó Android. La silueta escalonada debe seguir visible si después se añaden prendas o accesorios.
+
+La exploración intermedia `empu-conceptos-materiales-v3.png` probó Cinta, Mochila y Brote en tres situaciones. Se inspiró en principios generales de volumen y adaptación contextual documentados por Android (https://blog.google/products/android/modern-look/) y expresividad de formas de Microsoft (https://github.com/microsoft/fluentui-emoji); no se copiaron personajes. Su prompt está en `empu-materiales-v3-prompt.txt`. El usuario redirigió después el trabajo hacia Empu original.
+
 2 de diciembre de 2026. `empu-rive-propuesta-v1.png` es una referencia visual generada con la herramienta integrada image_gen (skill imagegen), no una exportación de Rive ni una captura de la app.
 
 Entrada: `docs/assets/empu/empu-saluda.png`, exportación del personaje actual. El usuario eligió Rive y pidió ver una propuesta antes de aplicar el diseño. No se modificó Empu.kt ni se reemplazaron los PNG canónicos.
