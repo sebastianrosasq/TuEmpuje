@@ -30,7 +30,7 @@ interface AssistantGateway {
     suspend fun draftOpportunity(input: String, noExperienceRequired: Boolean? = null, category: String = "", taskDetails: String = ""): OpportunityDraft
 }
 
-class EmpuAssistant(private val services: FirebaseServices) : AssistantGateway, ProfileExtractionGateway, RequirementsGateway {
+class EmpuAssistant(private val services: FirebaseServices) : AssistantGateway, ProfileExtractionGateway, RequirementsGateway, pe.tuempuje.app.domain.repository.RequirementAssessmentGateway by FirebaseRequirementAssessor(services) {
     private val profileExtractor = FirebaseProfileExtractor(services)
     override suspend fun extractProfile(source: String) = profileExtractor.extractProfile(source)
     override suspend fun structureRequirements(source: String, noExperience: Boolean): List<pe.tuempuje.app.domain.model.Requirement> {

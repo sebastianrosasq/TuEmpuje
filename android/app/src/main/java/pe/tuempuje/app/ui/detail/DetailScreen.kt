@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import pe.tuempuje.app.domain.model.Opportunity
-import pe.tuempuje.app.domain.model.explainOpportunityMatch
 import pe.tuempuje.app.presentation.OpportunityViewModel
 import pe.tuempuje.app.profile.ResumeDraftStore
 import pe.tuempuje.app.profile.readApplicationCvPdf
@@ -288,18 +287,9 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
             Text("Conocimientos y requisitos", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             opportunity.noExperienceRequired?.let { Text(if (it) "No requiere experiencia previa" else "Requiere experiencia previa", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
             Text(opportunity.requirements, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            ConfirmedRequirements(services, opportunity.id)
-            if (!opportunity.own && model.profileAccountType == "person") {
-                val match = explainOpportunityMatch(opportunity, model.profileInterests, model.applicationProfile)
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Cómo se relaciona con tu perfil", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Text(if (match.reasons.isEmpty()) "Aún no hay suficientes datos para mostrar coincidencias. Puedes completar tus habilidades y disponibilidad." else match.reasons.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                        if (match.score > 0) Text("${match.score}% de coincidencias de texto", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        Text("Es una orientación basada en la información que escribiste; no garantiza una selección.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
+            if (!opportunity.own && model.profileAccountType == "person") RequirementAssessmentPanel(services, opportunity, model.applicationProfile)
+            else ConfirmedRequirements(services, opportunity.id)
+
             if (!opportunity.own) AppNotice("Cuida tu información: no pagues por postular ni compartas contraseñas o códigos de verificación. Si algo te parece sospechoso, reporta la oportunidad")
             Text("Quién publica", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {

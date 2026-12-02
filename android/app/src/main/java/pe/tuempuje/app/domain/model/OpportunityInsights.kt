@@ -9,7 +9,6 @@ import java.util.Locale
  * de un perfil y una oportunidad coincide.
  */
 data class OpportunityMatch(
-    val score: Int,
     val matchedTerms: List<String>,
     val reasons: List<String>,
 )
@@ -70,9 +69,7 @@ fun explainOpportunityMatch(
     if (matching.isNotEmpty()) reasons += "Menciona: ${matching.joinToString(", ")}" 
     if (profile.district.isNotBlank() && normalizedTerms(opportunity.location).any { it in normalizedTerms(profile.district) }) reasons += "La ubicación se parece a la de tu perfil"
     if (opportunity.noExperienceRequired == true) reasons += "No exige experiencia previa"
-    val raw = (if (opportunity.category in interests) 35 else 0) + matching.size * 12 +
-        (if (reasons.any { it.startsWith("La ubicación") }) 12 else 0) + (if (opportunity.noExperienceRequired == true) 8 else 0)
-    return OpportunityMatch(raw.coerceAtMost(92), matching, reasons.take(3))
+    return OpportunityMatch(matching, reasons.take(3))
 }
 
 fun reviewCvFit(

@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 7.1 — Evaluación por requisito con evidencia
+
+Implementado localmente en `codex/7.1`: se retira el cálculo del porcentaje opaco y su presentación. Evaluación tipada por requisito confirmado; coincidencia literal de habilidades por reglas y relación opcional de evidencias con Empu, consentimiento, JSON estructurado, validación de citas/IDs, reintento de JSON y caché por UID/entrada. Los resultados incluyen procedencia y no se comparten con la empresa. Ante error se conservan criterios y recorrido manual. Fuentes revisadas acotadas a 48 fragmentos completos con aviso.
+
+La ausencia de respaldo queda «no indicado». Se descartan propuestas con citas desconocidas o inválidas y no se acepta una incompatibilidad inferida por IA. Condiciones de ubicación, disponibilidad, formación y meses se muestran explícitas; el perfil anterior aún carece de valores estructurados comparables para algunas, por lo que no se inventa una equivalencia ni se considera otro distrito una incompatibilidad. Esa comparación debe completarse con las confirmaciones de la candidatura. El origen de una experiencia con cierre confirmado no certifica todos los detalles declarados.
+
+La primera compilación detectó imports ambiguos de alias heredados; se corrigieron y `compileDemoKotlin` pasó. Los dos ajustes finales de textos se incluyen en la próxima compilación. Se actualizó el caso existente que dependía del porcentaje, sin ejecutar pruebas por instrucción del usuario. No se evaluaron 40 pares ni se acreditó precisión/latencia. Requiere revisión real con Gemini/dispositivo y despliegue de reglas previas. Siguiente paso: 7.2, postulación guiada e integración de evaluación/confirmaciones.
+
 ## Paso 6.3 — Duplicación segura y plantillas por categoría
 
 Implementado localmente en `codex/6.3`: detalle propio abre un borrador nuevo para duplicar; conserva tareas, requisitos, modalidad, ubicación, condiciones y vacantes. Solo copia pago si cantidad/unidad son inequívocas; exige volver a indicar fecha/horario y genera nueva vigencia. Las preguntas llevan IDs nuevos. No copia postulaciones, conversaciones, estado ni aprobaciones. La revisión y publicación siguen siendo explícitas.

@@ -15,7 +15,7 @@ class OpportunityInsightsTest {
 
     @Test fun `match only explains terms present in profile`() {
         val result = explainOpportunityMatch(opportunity, setOf("Creativo"), ApplicationProfile(skills = "Edición de video", experience = "Organicé clips", district = "Cayma"))
-        assertTrue(result.score > 0)
+        assertTrue(result.reasons.isNotEmpty())
         assertTrue(result.matchedTerms.contains("edicion") || result.matchedTerms.contains("video"))
         assertTrue(result.reasons.any { it.contains("intereses") })
     }
