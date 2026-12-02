@@ -8,6 +8,8 @@ El usuario pide conservar el contexto, no mezclar iniciativas y mejorar sobre la
 
 ## Punto de reanudación
 
+- Última dirección del usuario: aclarar el Empu BASE original al verde menta de la lámina de seis variantes, conservando su forma. Propuesta en `docs/assets/empu/propuestas/empu-base-menta-v1.png`; sin ropa ni cambios estructurales nuevos. Versiones anteriores preservadas. Sin implementación Android/Rive; requiere pulido de bordes antes de producción.
+
 - Último pedido: cambios de forma de Empu, no solo prendas. Nueva comparación `docs/assets/empu/propuestas/empu-cambios-de-forma-v3.png` con seis anatomías: Compacto, En avance, Modular, Cinta viva, Orgánico y Plegado. Propuestas estáticas, sin selección ni integración. Conservar el primer Empu y todos los avances anteriores; no confundir exploración con identidad final.
 
 - Exploración siguiente sobre el Empu original: el usuario pidió conservar el diseño refinado y ver al menos seis variantes mezclando aspecto/color/logo. Guardada `docs/assets/empu/propuestas/empu-original-seis-variantes-v2.png` con Esencia, Cintas, Menta, Nocturno, En marcha y Primer empleo. Versión anterior intacta. Falta elegir variante; marcas ilustrativas pendientes de reemplazar por el SVG real. Sin cambios Android/Rive.

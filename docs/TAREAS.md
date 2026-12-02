@@ -502,6 +502,8 @@ A pedido del usuario, seis conceptos más originales y no humanos con vestimenta
 
 ### Empu original — dirección elegida y propuesta refinada
 
+Ajuste de color pedido por el usuario: propuesta `empu-base-menta-v1.png`, con el mismo personaje base en menta más claro, sin accesorios. image_gen integrado con dos referencias (base y lámina de color); prompt conservado. Inspección visual: color aclarado y forma reconocible; bordes del PNG pendientes de acabado. Versiones previas intactas, sin cambios de aplicación ni pruebas/compilación.
+
 Nueva exploración por corrección del usuario: seis cambios reales de silueta/rostro/anatomía sin vestimenta en `empu-cambios-de-forma-v3.png`, con prompt guardado. Original refinado usado como ascendencia, sin fijar proporciones. Inspección visual: seis construcciones distintas; Cinta viva se aleja más de la escalera rígida. Sin reemplazos Android, rig Rive, compilación ni pruebas de aplicación. Selección y refinamiento pendientes.
 
 Exploración posterior: seis variantes siguiendo el mismo cuerpo escalonado, con paletas, cintas y vestimentas ligeras, en `empu-original-seis-variantes-v2.png`. Referencia y resumen del prompt documentados junto a la imagen. Original refinado preservado. Inspección visual de la lámina; logo generado aproximado, no sustituye al recurso real. Sin cambios de aplicación, compilación ni pruebas por tratarse de propuestas gráficas. Falta selección y rig.

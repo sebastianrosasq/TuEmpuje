@@ -2,6 +2,8 @@
 
 ## Dirección vigente: recuperar al Empu original
 
+Último ajuste solicitado: `empu-base-menta-v1.png` aclara la versión original refinada a menta, usando la opción Menta de la lámina del usuario como referencia de color. Herramienta: image_gen integrado. Prompt completo en `empu-base-menta-v1-prompt.txt`. Se preservan escalones, rostro, saludo y pies; sin ropa ni cintas. PNG de exploración con canal alfa; requiere pulido de bordes para producción, no es el recurso final de Android. Referencia anterior intacta.
+
 Exploración más reciente: el usuario pidió cambios del personaje, no solo vestimenta. `empu-cambios-de-forma-v3.png` compara Compacto, En avance, Modular, Cinta viva, Orgánico y Plegado. Se varían silueta, proporciones, construcción de escalones, rostro y extremidades, sin ropa. Imagen generada con image_gen a partir del original refinado; prompt completo en `empu-cambios-de-forma-v3-prompt.txt`. Modular conserva claramente la progresión escalonada; Cinta viva es una reinterpretación más distante, sin los tres escalones rígidos originales. Las expresiones mostradas son bocetos de identidad, no guía final de personalidad. Ninguna alternativa seleccionada ni implementada; anteriores preservadas.
 
 El usuario pidió conservar la propuesta refinada y comparar al menos seis variantes siguiendo ese mismo modelo. `empu-original-seis-variantes-v2.png` muestra Esencia, Cintas, Menta, Nocturno, En marcha y Primer empleo. Herramienta, referencia y resumen del prompt en `empu-original-seis-variantes-v2.md`. La versión anterior sigue intacta. Las marcas generadas son ilustrativas: se sustituirán por el SVG real al producir. Falta elegir variante; sin cambios Android/Rive.
