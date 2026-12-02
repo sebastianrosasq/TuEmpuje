@@ -13,7 +13,7 @@ Los textos anteriores del perfil permanecen sin borrar. La migración crea un bl
 | Entidad | Campos |
 |---|---|
 | Experience | id, role (120), organization (100), start/end opcionales YYYY-MM, current, tasks (hasta 8 × 500), achievements (8 × 500), skillIds (8), evidenceIds (8), origin, sourceId (160), schemaVersion=1, createdAt/updatedAt |
-| Education | id, institution (160), program (160), status (en curso/completado/incompleto), start/end opcionales, description (1000), evidenceIds (8), origin, schemaVersion y marcas de tiempo |
+| Education | id, institution (160), program (160), status (sin indicar/en curso/completado/incompleto), start/end opcionales, description (1000), evidenceIds (8), origin, schemaVersion y marcas de tiempo |
 | Skill | id, name (80), level opcional declarado por la persona, evidenceIds (8), origin, schemaVersion y marcas de tiempo |
 | Evidence | id, sourceType (CV_TEXT/JOURNAL/REFERENCE/CONFIRMATION/DECLARED), sourceId (160), quote (1000), sourceHash opcional SHA-256, schemaVersion y marcas de tiempo |
 | Requirement | id, text (500), kind MUST/NICE, category SKILL/EXPERIENCE/EDUCATION/AVAILABILITY/LOCATION/DOCUMENT, evidenceExpected (500), sourceQuote (1000), confirmedByPublisher, schemaVersion y marcas de tiempo |

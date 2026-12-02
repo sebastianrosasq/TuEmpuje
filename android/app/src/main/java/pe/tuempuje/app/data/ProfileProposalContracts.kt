@@ -33,7 +33,7 @@ internal fun decodeProfileProposal(json: JSONObject, source: String, sourceHash:
     fun evidence(value: JSONObject): Evidence? {
         val quote = value.optString("quote").trim()
         if (!validSourceCitation(source, quote)) return null
-        return Evidence("source-" + stableId(sourceHash + quote), EvidenceSource.CV_TEXT, "cv-$sourceHash", quote, sourceHash)
+        return Evidence("source-" + stableId(sourceHash + normalizedCitation(quote)), EvidenceSource.CV_TEXT, "cv-$sourceHash", quote, sourceHash)
     }
     fun texts(values: JSONArray?, quote: String): List<String> = (0 until (values?.length() ?: 0)).mapNotNull { index ->
         literal(values!!.optString(index), quote, 500)?.takeIf { it.isNotBlank() }
@@ -44,7 +44,12 @@ internal fun decodeProfileProposal(json: JSONObject, source: String, sourceHash:
             val value = values.optJSONObject(index)
             val evidence = value?.let(::evidence)
             if (value == null || evidence == null || index >= if (kind == "skills") 20 else 8) { discarded++; continue }
-            val id = "cv-" + stableId(sourceHash + kind + value.toString())
+            val identity = when (kind) {
+                "experiences" -> listOf(value.optString("role"), value.optString("organization"), value.optString("start"), value.optString("end"))
+                "education" -> listOf(value.optString("institution"), value.optString("program"), value.optString("start"), value.optString("end"))
+                else -> listOf(value.optString("name"))
+            }.joinToString("|") { normalizedCitation(it) }
+            val id = "cv-" + stableId("$sourceHash/$kind/$identity")
             val quote = evidence.quote
             val proposed = when (kind) {
                 "experiences" -> {

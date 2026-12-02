@@ -80,9 +80,8 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
     var questions by rememberSaveable(profile.uid) { mutableStateOf("") }
     var consent by rememberSaveable(profile.uid) { mutableStateOf(false) }
     var adult by rememberSaveable(profile.uid) { mutableStateOf(false) }
-    var pdfConsent by remember(profile.uid) { mutableStateOf(false) }
-    var selectedImport by remember(profile.uid, opportunity?.id) { mutableStateOf<Uri?>(null) }
-    var previewPage by remember(profile.uid, opportunity?.id) { mutableIntStateOf(0) }
+    var selectedImport by rememberSaveable(profile.uid, opportunity?.id) { mutableStateOf<Uri?>(null) }
+    var previewPage by rememberSaveable(profile.uid, opportunity?.id) { mutableIntStateOf(0) }
     var documentBusy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -120,7 +119,6 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
             }.isSuccess
             selectedImport = uri
             previewPage = 0
-            pdfConsent = false
             error = if (retained) null else "El archivo puede dejar de estar disponible si cierras la aplicación. Puedes continuar o elegirlo otra vez"
         }
     }
@@ -311,27 +309,16 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
                                 }
                             }
                         }
-                        Text("El PDF completo, incluidos los datos personales que contenga, se enviará al servicio de asistencia configurado para analizarlo. Revisa el archivo antes de continuar", style = MaterialTheme.typography.bodySmall)
-                        Row(Modifier.fillMaxWidth().toggleable(value = pdfConsent, enabled = !busy, role = Role.Checkbox, onValueChange = { pdfConsent = it }), verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = pdfConsent, onCheckedChange = null, enabled = !busy)
-                            Text("Acepto enviar este PDF para su análisis", style = MaterialTheme.typography.bodySmall)
+                        ResumePdfImportPanel(selectedImport!!, profile, services, adult, opportunity?.requirements.orEmpty(), onBusy = { documentBusy = it }) { draft ->
+                            if (draft.summary.isNotBlank()) summary = draft.summary
+                            if (draft.skills.isNotBlank()) skills = draft.skills
+                            if (draft.experience.isNotBlank()) experience = draft.experience
+                            if (draft.education.isNotBlank()) education = draft.education
+                            questions = draft.questions
+                            message = draft.notice
                         }
-                        OutlinedButton(enabled = !busy && importedPreview is ImportedPdfPreview.Ready && pdfConsent && adult && !services.isLocal, onClick = {
-                            val uri = selectedImport ?: return@OutlinedButton
-                            documentBusy = true; error = null
-                            scope.launch {
-                                try {
-                                    val pdf = withContext(Dispatchers.IO) { readCvForAnalysis(context.contentResolver, uri) }
-                                    assistantViewModel.onEvent(AssistantEvent.ReviewResumePdf(pdf, opportunity?.requirements.orEmpty()))
-                                }
-                                catch (e: CancellationException) { throw e }
-                                catch (e: IllegalArgumentException) { error = e.message ?: "Selecciona un PDF válido" }
-                                catch (_: Exception) { error = "No se pudo leer este PDF. Elige otro archivo" }
-                                finally { documentBusy = false }
-                            }
-                        }, modifier = Modifier.fillMaxWidth()) { Text("Analizar PDF con Empu") }
                         if (services.isLocal) Text("El análisis necesita conexión al servicio de IA. Puedes continuar manualmente", style = MaterialTheme.typography.bodySmall)
-                        TextButton(enabled = !busy, onClick = { selectedImport = null; pdfConsent = false }) { Text("Quitar PDF") }
+                        TextButton(enabled = !busy, onClick = { selectedImport = null }) { Text("Quitar PDF") }
                     }
                 }
             }

@@ -13,6 +13,17 @@ class FirebaseCareerRepository(private val auth: FirebaseAuth, private val db: F
         require(auth.currentUser?.let { it.uid == uid && !it.isAnonymous } == true) { "Inicia sesión con tu cuenta para actualizar el perfil" }
     }
     private fun collection(uid: String, name: String) = db.collection("users").document(uid).collection(name)
+    override suspend fun fillEmptyLegacyFields(uid: String, skills: String, experience: String, education: String) {
+        own(uid)
+        val ref = db.collection("users").document(uid)
+        db.runTransaction { tx ->
+            val previous = tx.get(ref)
+            require(previous.exists()) { "Completa primero tu perfil" }
+            val values = mapOf("skills" to skills.take(500), "experience" to experience.take(1500), "education" to education.take(500))
+                .filter { (key, value) -> previous.getString(key).isNullOrBlank() && value.isNotBlank() }
+            if (values.isNotEmpty()) tx.update(ref, values)
+        }.await()
+    }
     override suspend fun migrateLegacyProfile(uid: String) {
         own(uid)
         val marker = collection(uid, "careerMetadata").document("legacyMigration")

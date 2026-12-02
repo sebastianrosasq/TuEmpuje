@@ -5,6 +5,7 @@ import pe.tuempuje.app.domain.model.*
 
 interface CareerRepository {
     suspend fun migrateLegacyProfile(uid: String)
+    suspend fun fillEmptyLegacyFields(uid: String, skills: String, experience: String, education: String)
     fun observe(uid: String): Flow<CareerProfile>
     fun observeRequirements(opportunityId: String): Flow<List<Requirement>>
     suspend fun saveExperience(uid: String, value: Experience, sources: List<Evidence> = emptyList())

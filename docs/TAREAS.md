@@ -1,5 +1,15 @@
 # Estado de tareas
 
+## Paso 5.3 — Revisión y aceptación individual del CV
+
+Implementado en `codex/5.3`: ResumePdfImportPanel y ResumeImportViewModel sustituyen el envío directo del PDF con texto. Primero se extrae localmente, se muestra el texto minimizado editable y se exige consentimiento. El análisis produce tarjetas con cita, aceptar/corregir/descartar y guardado individual con evidencias en transacción. Las correcciones se marcan DECLARED; no se presentan como extracción literal. Nada no aceptado pasa al perfil.
+
+Solo en documentos sin texto suficiente se ofrece enviar el PDF completo con consentimiento adicional explícito. El resultado queda como borrador no verificado, sin incorporación automática al perfil estructurado. Las solicitudes se cancelan al salir; una escritura ya aceptada puede completarse. URI de importación y página se conservan al recrear pantalla.
+
+Los datos aceptados pueden usarse en el CV. Para compatibilidad con la postulación existente se rellenan únicamente campos antiguos vacíos, sin sobrescribir el texto previo. Los límites del borrador pueden abreviar contenido y se avisa; la información completa permanece estructurada. IDs se derivan de fuente/tipo/identidad para no depender del orden de claves JSON.
+
+Compilación demo correcta incluyendo los cambios finales de 5.2; ningún archivo de UI supera 500 líneas. Sin baterías de pruebas por instrucción del usuario. Pendientes: lectura de CV reales variados, permisos de proveedor de archivos, acceso real a Gemini y guardado Firestore con las nuevas reglas desplegadas. No se acreditan precisión o tiempos de las metas del plan.
+
 ## Paso 5.2 — Propuestas de perfil con citas
 
 Preparado en `codex/5.2`: EmpuAssistant incorpora ProfileExtractionGateway mediante FirebaseProfileExtractor. Extrae experiencias, formación y habilidades con esquema JSON, 8.192 tokens de salida, un reintento solo ante respuesta no interpretable y caché en memoria por UID/hash. IDs deterministas evitan duplicados al repetir el mismo texto. Ninguna propuesta se guarda automáticamente.
