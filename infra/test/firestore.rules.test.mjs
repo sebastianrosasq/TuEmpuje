@@ -774,3 +774,23 @@ test('la primera oferta queda privada y solo moderación puede publicarla', asyn
   await assertFails(updateDoc(pending, { status: 'published', statusChangedAt: serverTimestamp() }));
   await assertFails(setDoc(doc(owner, 'publisherTrust', 'cliente'), { approved: true }));
 });
+
+
+const careerExperience = () => ({ schemaVersion: 1, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), role: 'Apoyo en edición', organization: '', start: '', end: '', current: false, tasks: ['Edición de dos videos'], achievements: [], skillIds: [], evidenceIds: [], origin: 'DECLARED', sourceId: '' });
+test('experiencias privadas, origen comprobado y todos los elementos validados', async () => {
+  const ref = doc(user('candidato'), 'users', 'candidato', 'experiences', 'propia');
+  await assertSucceeds(setDoc(ref, careerExperience()));
+  await assertFails(getDoc(doc(user('cliente'), 'users', 'candidato', 'experiences', 'propia')));
+  await assertFails(setDoc(doc(user('otro'), 'users', 'candidato', 'experiences', 'ajena'), careerExperience()));
+  await assertFails(setDoc(ref, { ...careerExperience(), origin: 'CONFIRMED', sourceId: 'oferta' }));
+  await assertFails(setDoc(ref, { ...careerExperience(), tasks: ['Bien', 123] }));
+  await assertFails(setDoc(ref, { ...careerExperience(), evidenceIds: ['inexistente'] }));
+});
+test('requisitos solo del autor y confirmados, con lectura para postulantes', async () => {
+  const ref = doc(user('cliente'), 'opportunities', 'oferta', 'requirements', 'requisito');
+  const data = { schemaVersion: 1, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), text: 'Disponibilidad los sábados', kind: 'MUST', category: 'AVAILABILITY', evidenceExpected: '', sourceQuote: '', confirmedByPublisher: true };
+  await assertSucceeds(setDoc(ref, data));
+  await assertSucceeds(getDoc(doc(user('candidato'), 'opportunities', 'oferta', 'requirements', 'requisito')));
+  await assertFails(setDoc(doc(user('otro'), 'opportunities', 'oferta', 'requirements', 'ajeno'), data));
+  await assertFails(setDoc(doc(user('cliente'), 'opportunities', 'oferta', 'requirements', 'sin-confirmar'), { ...data, confirmedByPublisher: false }));
+});

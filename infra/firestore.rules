@@ -62,6 +62,130 @@ service cloud.firestore {
         && (!('portfolio' in data) || textWithin(data.portfolio, 0, 500));
     }
 
+    function careerBase(data) {
+      return data.schemaVersion == 1 && data.createdAt is timestamp && data.updatedAt == request.time;
+    }
+    function careerTexts(items, max) {
+      return items is list && items.size() <= 8
+        && (items.size() <= 0 || meaningfulText(items[0], 1, max))
+        && (items.size() <= 1 || meaningfulText(items[1], 1, max))
+        && (items.size() <= 2 || meaningfulText(items[2], 1, max))
+        && (items.size() <= 3 || meaningfulText(items[3], 1, max))
+        && (items.size() <= 4 || meaningfulText(items[4], 1, max))
+        && (items.size() <= 5 || meaningfulText(items[5], 1, max))
+        && (items.size() <= 6 || meaningfulText(items[6], 1, max))
+        && (items.size() <= 7 || meaningfulText(items[7], 1, max))
+        ;
+    }
+    function careerIds(items) {
+      return careerTexts(items, 160)
+        && (items.size() <= 0 || items[0].matches('[A-Za-z0-9_-]+'))
+        && (items.size() <= 1 || items[1].matches('[A-Za-z0-9_-]+'))
+        && (items.size() <= 2 || items[2].matches('[A-Za-z0-9_-]+'))
+        && (items.size() <= 3 || items[3].matches('[A-Za-z0-9_-]+'))
+        && (items.size() <= 4 || items[4].matches('[A-Za-z0-9_-]+'))
+        && (items.size() <= 5 || items[5].matches('[A-Za-z0-9_-]+'))
+        && (items.size() <= 6 || items[6].matches('[A-Za-z0-9_-]+'))
+        && (items.size() <= 7 || items[7].matches('[A-Za-z0-9_-]+'))
+        ;
+    }
+    function careerSources(uid, items) {
+      return careerIds(items)
+        && (items.size() <= 0 || existsAfter(/databases/$(database)/documents/users/$(uid)/evidence/$(items[0])))
+        && (items.size() <= 1 || existsAfter(/databases/$(database)/documents/users/$(uid)/evidence/$(items[1])))
+        && (items.size() <= 2 || existsAfter(/databases/$(database)/documents/users/$(uid)/evidence/$(items[2])))
+        && (items.size() <= 3 || existsAfter(/databases/$(database)/documents/users/$(uid)/evidence/$(items[3])))
+        && (items.size() <= 4 || existsAfter(/databases/$(database)/documents/users/$(uid)/evidence/$(items[4])))
+        && (items.size() <= 5 || existsAfter(/databases/$(database)/documents/users/$(uid)/evidence/$(items[5])))
+        && (items.size() <= 6 || existsAfter(/databases/$(database)/documents/users/$(uid)/evidence/$(items[6])))
+        && (items.size() <= 7 || existsAfter(/databases/$(database)/documents/users/$(uid)/evidence/$(items[7])))
+        ;
+    }
+    function careerMonth(value) { return value is string && (value == '' || value.matches('[0-9]{4}-(0[1-9]|1[0-2])')); }
+    function careerPeriod(data) {
+      return careerMonth(data.start) && careerMonth(data.end)
+        && (data.start == '' || data.end == '' || data.start <= data.end);
+    }
+    function confirmedCareerWork(uid, source) {
+      return source is string && source.matches('[A-Za-z0-9_-]{1,160}')
+        && exists(/databases/$(database)/documents/opportunities/$(source)/applications/$(uid))
+        && get(/databases/$(database)/documents/opportunities/$(source)/applications/$(uid)).data.status == 'completed'
+        && get(/databases/$(database)/documents/opportunities/$(source)/applications/$(uid)).data.workerConfirmedAt is timestamp;
+    }
+    function validCareerExperience(uid, data) {
+      return data.keys().hasOnly(['schemaVersion', 'createdAt', 'updatedAt', 'role', 'organization', 'start', 'end', 'current', 'tasks', 'achievements', 'skillIds', 'evidenceIds', 'origin', 'sourceId'])
+        && careerBase(data) && meaningfulText(data.role, 2, 120) && textWithin(data.organization, 0, 100)
+        && careerPeriod(data) && data.current is bool && (!data.current || data.end == '')
+        && careerTexts(data.tasks, 500) && careerTexts(data.achievements, 500)
+        && careerIds(data.skillIds) && careerSources(uid, data.evidenceIds) && textWithin(data.sourceId, 0, 160)
+        && (data.origin in ['DECLARED', 'CV']
+          || (data.origin == 'JOURNAL' && data.sourceId.matches('[A-Za-z0-9_-]{1,160}')
+            && exists(/databases/$(database)/documents/users/$(uid)/journal/$(data.sourceId)))
+          || (data.origin == 'CONFIRMED' && confirmedCareerWork(uid, data.sourceId)));
+    }
+    function validCareerEducation(uid, data) {
+      return data.keys().hasOnly(['schemaVersion', 'createdAt', 'updatedAt', 'institution', 'program', 'status', 'start', 'end', 'description', 'evidenceIds', 'origin'])
+        && careerBase(data) && meaningfulText(data.institution, 2, 160) && meaningfulText(data.program, 2, 160)
+        && data.status in ['En curso', 'Completado', 'Incompleto'] && careerPeriod(data)
+        && textWithin(data.description, 0, 1000) && careerSources(uid, data.evidenceIds) && data.origin in ['DECLARED', 'CV'];
+    }
+    function validCareerSkill(uid, data) {
+      return data.keys().hasOnly(['schemaVersion', 'createdAt', 'updatedAt', 'name', 'level', 'evidenceIds', 'origin'])
+        && careerBase(data) && meaningfulText(data.name, 2, 80) && data.level in ['', 'Básico', 'Intermedio', 'Avanzado']
+        && careerSources(uid, data.evidenceIds) && data.origin in ['DECLARED', 'CV', 'JOURNAL'];
+    }
+    function validCareerEvidence(uid, data) {
+      return data.keys().hasOnly(['schemaVersion', 'createdAt', 'updatedAt', 'sourceType', 'sourceId', 'quote', 'sourceHash'])
+        && careerBase(data) && meaningfulText(data.sourceId, 1, 160) && meaningfulText(data.quote, 1, 1000)
+        && data.sourceHash is string && (data.sourceHash == '' || data.sourceHash.matches('[a-f0-9]{64}'))
+        && (data.sourceType in ['DECLARED', 'CV_TEXT']
+          || (data.sourceType == 'JOURNAL' && data.sourceId.matches('[A-Za-z0-9_-]{1,160}')
+            && exists(/databases/$(database)/documents/users/$(uid)/journal/$(data.sourceId)))
+          || (data.sourceType == 'CONFIRMATION' && confirmedCareerWork(uid, data.sourceId)
+            && data.quote == get(/databases/$(database)/documents/opportunities/$(data.sourceId)).data.title)
+          || (data.sourceType == 'REFERENCE' && data.sourceId.matches('[A-Za-z0-9_-]{1,160}')
+            && get(/databases/$(database)/documents/workReferences/$(data.sourceId)).data.workerId == uid
+            && data.quote == get(/databases/$(database)/documents/workReferences/$(data.sourceId)).data.text));
+    }
+
+    match /users/{uid}/{careerCollection}/{entryId} {
+      function ownCareer() { return signedIn() && request.auth.uid == uid && active(uid); }
+      function careerCollectionAllowed() { return careerCollection in ['experiences', 'education', 'skills', 'evidence']; }
+      function validCareer() {
+        let data = request.resource.data;
+        return entryId.matches('[A-Za-z0-9_-]{1,160}') && (
+          (careerCollection == 'experiences' && validCareerExperience(uid, data))
+          || (careerCollection == 'education' && validCareerEducation(uid, data))
+          || (careerCollection == 'skills' && validCareerSkill(uid, data))
+          || (careerCollection == 'evidence' && validCareerEvidence(uid, data)));
+      }
+      allow read: if ownCareer() && careerCollectionAllowed();
+      allow create: if ownCareer() && careerCollectionAllowed() && validCareer() && request.resource.data.createdAt == request.time;
+      allow update: if ownCareer() && careerCollectionAllowed() && validCareer() && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if ownCareer() && careerCollectionAllowed();
+    }
+
+    match /opportunities/{opportunityId}/requirements/{requirementId} {
+      function requirementOwner() {
+        return signedIn() && active(request.auth.uid)
+          && get(/databases/$(database)/documents/opportunities/$(opportunityId)).data.ownerId == request.auth.uid;
+      }
+      function validRequirement() {
+        let data = request.resource.data;
+        return requirementId.matches('[A-Za-z0-9_-]{1,160}') && careerBase(data)
+          && data.keys().hasOnly(['schemaVersion', 'createdAt', 'updatedAt', 'text', 'kind', 'category', 'evidenceExpected', 'sourceQuote', 'confirmedByPublisher'])
+          && meaningfulText(data.text, 2, 500) && data.kind in ['MUST', 'NICE']
+          && data.category in ['SKILL', 'EXPERIENCE', 'EDUCATION', 'AVAILABILITY', 'LOCATION', 'DOCUMENT']
+          && textWithin(data.evidenceExpected, 0, 500) && textWithin(data.sourceQuote, 0, 1000)
+          && data.confirmedByPublisher == true;
+      }
+      allow read: if request.auth != null && (get(/databases/$(database)/documents/opportunities/$(opportunityId)).data.status == 'published'
+        || requirementOwner() || (signedIn() && exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(request.auth.uid))));
+      allow create: if verifiedEmail() && requirementOwner() && validRequirement() && request.resource.data.createdAt == request.time;
+      allow update: if verifiedEmail() && requirementOwner() && validRequirement() && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if requirementOwner();
+    }
+
     match /companyVerifications/{uid} {
       // This projection contains only reviewed public identity, never the RUC/domain.
       allow get: if request.auth != null;

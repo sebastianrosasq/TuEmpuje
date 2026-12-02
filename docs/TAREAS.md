@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 4.2 — Modelos y repositorio estructurados
+
+Implementado en `codex/4.2`: entidades de dominio Experience, Education, Skill, Evidence y Requirement; CareerRepository y adaptador Firebase con observación Flow, cancelación de escuchas, transacciones y marcas de tiempo. Una aceptación puede guardar entidad y evidencias juntas. Las fechas desconocidas permanecen vacías.
+
+Las reglas limitan todos los elementos de las listas (hasta ocho), comprueban referencias a evidencias, preservan createdAt y restringen datos personales al dueño. El origen CONFIRMED exige trabajo completado y workerConfirmedAt; una evidencia de confirmación usa el título real del trabajo y una referencia usa el texto real. Los requisitos solo los guarda el autor tras confirmar. Casos de permisos/procedencia añadidos.
+
+Compilación demo correcta, sin ejecución de baterías por instrucción del usuario ni despliegue de reglas. La lectura por la empresa todavía no se abre: la instantánea explícitamente compartida se implementa en la postulación de la fase 7; no se concede acceso al perfil privado completo. La procedencia CV no certifica hechos, y la validación de citas pertenece a fase 5.
+
 ## Paso 4.1 — Propuesta de datos
 
 Registrado en `docs/24-modelo-estructurado-ia.md`, rama `codex/4.1`, antes de programar los modelos. Define Experience, Education, Skill, Evidence y Requirement, límites, origen, confirmación comprobable y separación entre perfil privado e instantánea compartida. Se continúa bajo la instrucción posterior de ejecutar el maestro sin autorizaciones entre pasos; no se atribuye una aprobación humana específica del esquema. Paso documental: sin nueva compilación ni pruebas; la última compilación de código terminó correctamente en 3.6.
