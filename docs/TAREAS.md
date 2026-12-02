@@ -1,5 +1,14 @@
 # Estado de tareas
 
+## Paso 2.2 — InboxViewModel y JournalViewModel
+
+Implementado en `codex/2.2`. Bandeja y Bitácora ya no crean repositorios ni gestionan escuchas y operaciones Firestore desde Composables. Sus fábricas inyectan gateways y adaptadores de lectura/locales; las pantallas observan StateFlow y envían eventos, conservando la disposición y los textos.
+
+- Bandeja combina conversaciones de empresa y postulante, estados de historial y vistas previas. Solo abre escuchas de mensajes y recibos para filas visibles; evita duplicarlas al recomponer. Retira escuchas al salir y descarta callbacks antiguos, incluso si una oferta se quita y vuelve a aparecer.
+- Bitácora conserva formulario, ID de entrada y copia original en SavedStateHandle; mantiene confirmación de descarte, límites de campos y habilidades seleccionadas. Crear, editar, borrar, error y reintento quedan en el ViewModel. Un fallo o tiempo agotado no borra el formulario ni crea un ID nuevo al reintentar. El estado «tiene CV» se actualiza al volver a la vista.
+- Ocho pruebas de Bandeja y diez de Bitácora con fuentes falsas, incluyendo observación limitada a filas visibles, no leídos, suscripciones antiguas, carga/error, edición y borradores, tiempo agotado, exclusión de guardados simultáneos, eliminación y límite de 50 entradas.
+- Verificación: `testDebugUnitTest` y `compileDemoKotlin` correctos con JDK 21. No se tocaron reglas ni infraestructura. Revisión de fuentes confirma que los dos Composables ya no instancian repositorios ni llaman a save/delete/observe. La prueba visual y sincronización real en dos dispositivos sigue pendiente de teléfono.
+
 ## Paso 2.1 — ConversationViewModel
 
 Implementado en `codex/2.1`. `ConversationScreen` observa `ConversationUiState` y envía eventos; ya no crea repositorios, abre escuchas, envía mensajes ni reportes directamente. La fábrica inyecta `ConversationGateway`, el almacenamiento de lectura y `SavedStateHandle`. Se conservan textos, acciones y disposición visual.

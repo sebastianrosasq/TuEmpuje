@@ -12,27 +12,21 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.FirebaseFirestore
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
+import androidx.lifecycle.viewmodel.compose.viewModel
 import pe.tuempuje.app.ui.components.AppEmptyState
 import pe.tuempuje.app.ui.components.AppLoadingState
 import pe.tuempuje.app.ui.components.AppNotice
 import pe.tuempuje.app.ui.components.Empu
 import pe.tuempuje.app.ui.components.EmpuMood
 import pe.tuempuje.app.data.JournalEntry
-import pe.tuempuje.app.data.JournalRepository
 import pe.tuempuje.app.domain.model.Opportunity
 import pe.tuempuje.app.domain.model.nextStep
 import pe.tuempuje.app.domain.model.progressMilestones
-import pe.tuempuje.app.profile.ResumeDraftStore
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.ui.semantics.semantics
@@ -40,61 +34,42 @@ import androidx.compose.ui.semantics.semantics
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, confirmedExperiences: List<Opportunity>, applicationStatuses: Collection<String> = emptyList(), onBack: () -> Unit, onAddToCv: (String) -> Unit, onSearchSkill: (String) -> Unit) {
-    val repository = remember(uid, firestore) { JournalRepository(firestore, uid) }
     val appContext = androidx.compose.ui.platform.LocalContext.current
-    val hasCv = remember(uid) { ResumeDraftStore(appContext).load(uid, null) != null }
-    var entries by remember(uid) { mutableStateOf<List<JournalEntry>>(emptyList()) }
-    var loading by remember(uid) { mutableStateOf(true) }
-    var error by remember(uid) { mutableStateOf<String?>(null) }
-    var revision by remember(uid) { mutableIntStateOf(0) }
-    var editing by rememberSaveable(uid) { mutableStateOf(false) }
-    var editingExisting by rememberSaveable(uid) { mutableStateOf(false) }
-    var newEntryId by rememberSaveable(uid) { mutableStateOf("") }
-    var deleteEntry by remember(uid) { mutableStateOf<JournalEntry?>(null) }
-    var title by rememberSaveable(uid) { mutableStateOf("") }
-    var description by rememberSaveable(uid) { mutableStateOf("") }
-    var skills by rememberSaveable(uid) { mutableStateOf("") }
-    var kind by rememberSaveable(uid) { mutableStateOf("Proyecto") }
-    var context by rememberSaveable(uid) { mutableStateOf("") }
-    var learning by rememberSaveable(uid) { mutableStateOf("") }
-    var period by rememberSaveable(uid) { mutableStateOf("") }
-    var original by rememberSaveable(uid) { mutableStateOf("") }
-    var confirmDiscard by remember { mutableStateOf(false) }
-    var saving by remember(uid) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    fun edit(entry: JournalEntry?) {
-        editingExisting = entry != null; newEntryId = entry?.id ?: repository.newId(); title = entry?.title.orEmpty(); description = entry?.description.orEmpty()
-        skills = entry?.skills.orEmpty(); kind = entry?.kind ?: "Proyecto"; context = entry?.context.orEmpty(); learning = entry?.learning.orEmpty(); period = entry?.period.orEmpty()
-        original = listOf(title, description, skills, kind, context, learning, period).joinToString("\u0000"); error = null; editing = true
-    }
-    fun leave() {
-        if (saving) return
-        if (editing && original != listOf(title, description, skills, kind, context, learning, period).joinToString("\u0000")) confirmDiscard = true
-        else if (editing) editing = false else onBack()
-    }
+    val factory = remember(uid, firestore, appContext) { JournalViewModelFactory(firestore, uid, appContext) }
+    val model: JournalViewModel = viewModel(key = "journal/$uid", factory = factory)
+    val state by model.uiState.collectAsState()
+    fun event(value: JournalEvent) = model.onEvent(value)
+    val entries = state.entries
+    val loading = state.loading
+    val error = state.error
+    val hasCv = state.hasCv
+    val editing = state.editor != null
+    val deleteEntry = state.deleteEntry
+    val title = state.editor?.entry?.title.orEmpty()
+    val description = state.editor?.entry?.description.orEmpty()
+    val skills = state.editor?.entry?.skills.orEmpty()
+    val kind = state.editor?.entry?.kind ?: "Proyecto"
+    val context = state.editor?.entry?.context.orEmpty()
+    val learning = state.editor?.entry?.learning.orEmpty()
+    val period = state.editor?.entry?.period.orEmpty()
+    val confirmDiscard = state.confirmDiscard
+    val saving = state.saving
+    fun edit(entry: JournalEntry?) = event(JournalEvent.Edit(entry))
+    fun leave() = event(JournalEvent.Leave)
     BackHandler { leave() }
-    DisposableEffect(repository, revision) {
-        loading = true; error = null
-        val listener = repository.observe { result ->
-            loading = false
-            result.onSuccess { entries = it }.onFailure { error = "No se pudo cargar tu bitácora. Revisa tu conexión" }
-        }
-        onDispose { listener.remove() }
+    LaunchedEffect(model, state.exitRequested) {
+        if (state.exitRequested) { event(JournalEvent.ExitHandled); onBack() }
     }
-    if (confirmDiscard) AlertDialog(onDismissRequest = { confirmDiscard = false }, title = { Text("¿Descartar cambios?") }, text = { Text("Los cambios de esta experiencia aún no están guardados") }, confirmButton = { TextButton(onClick = { confirmDiscard = false; editing = false }) { Text("Descartar") } }, dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Seguir editando") } })
+    DisposableEffect(model) {
+        event(JournalEvent.Start)
+        onDispose { event(JournalEvent.Stop) }
+    }
+    if (confirmDiscard) AlertDialog(onDismissRequest = { event(JournalEvent.KeepEditing) }, title = { Text("¿Descartar cambios?") }, text = { Text("Los cambios de esta experiencia aún no están guardados") }, confirmButton = { TextButton(onClick = { event(JournalEvent.Discard) }) { Text("Descartar") } }, dismissButton = { TextButton(onClick = { event(JournalEvent.KeepEditing) }) { Text("Seguir editando") } })
     deleteEntry?.let { entry ->
-        AlertDialog(onDismissRequest = { if (!saving) deleteEntry = null }, title = { Text("¿Eliminar experiencia?") },
+        AlertDialog(onDismissRequest = { event(JournalEvent.RequestDelete(null)) }, title = { Text("¿Eliminar experiencia?") },
             text = { Text("Se eliminará «${entry.title}» de tu bitácora. Tus CV guardados no cambiarán") },
-            confirmButton = { TextButton(enabled = !saving, onClick = {
-                saving = true; error = null
-                scope.launch {
-                    try { withTimeout(15_000) { repository.delete(entry.id) }; deleteEntry = null }
-                    catch (_: TimeoutCancellationException) { error = "No se confirmó la eliminación. Revisa tu bitácora antes de reintentar" }
-                    catch (e: CancellationException) { throw e }
-                    catch (_: Exception) { error = "No se pudo confirmar la eliminación. Revisa tu conexión" }
-                    finally { saving = false }
-                }
-            }) { Text("Eliminar") } }, dismissButton = { TextButton(enabled = !saving, onClick = { deleteEntry = null }) { Text("Cancelar") } })
+            confirmButton = { TextButton(enabled = !saving, onClick = { event(JournalEvent.Delete) }) { Text("Eliminar") } },
+            dismissButton = { TextButton(enabled = !saving, onClick = { event(JournalEvent.RequestDelete(null)) }) { Text("Cancelar") } })
     }
     LazyColumn(contentPadding = PaddingValues(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
@@ -132,42 +107,32 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
                 }
             }
         }
-        error?.let { message -> item { AppNotice(message, isError = true); if (!editing) TextButton(onClick = { revision++ }) { Text("Reintentar") } } }
+        error?.let { message -> item { AppNotice(message, isError = true); if (!editing) TextButton(onClick = { event(JournalEvent.Refresh) }) { Text("Reintentar") } } }
         if (editing) {
             item { Text("Tipo de experiencia", style = MaterialTheme.typography.titleMedium) }
             item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Proyecto", "Experiencia personal", "Voluntariado", "Trabajo").forEach { option ->
-                    FilterChip(selected = kind == option, enabled = !saving, onClick = { kind = option }, label = { Text(option) })
+                    FilterChip(selected = kind == option, enabled = !saving, onClick = { event(JournalEvent.Change(JournalField.KIND, option)) }, label = { Text(option) })
                 }
             } }
-            item { OutlinedTextField(value = title, onValueChange = { title = it.take(100) }, label = { Text("Título · obligatorio") }, placeholder = { Text("Apoyo en una tienda familiar") }, singleLine = true, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
-            item { OutlinedTextField(value = context, onValueChange = { context = it.take(200) }, label = { Text("Lugar o contexto · opcional") }, placeholder = { Text("Tienda familiar, proyecto de clase…") }, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
-            item { OutlinedTextField(value = period, onValueChange = { period = it.take(80) }, label = { Text("¿Cuándo fue? · opcional") }, placeholder = { Text("2025, durante tres meses…") }, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
-            item { OutlinedTextField(value = description, onValueChange = { description = it.take(1500) }, label = { Text("¿Qué hiciste? · obligatorio") }, placeholder = { Text("Organicé productos y ayudé a atender clientes") }, supportingText = { Text("Cuéntalo con tus propias palabras, al menos 10 caracteres") }, minLines = 3, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
-            item { OutlinedTextField(value = learning, onValueChange = { learning = it.take(500) }, label = { Text("¿Qué aprendiste o lograste? · opcional") }, placeholder = { Text("Aprendí a organizar pedidos") }, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
-            item { OutlinedTextField(value = skills, onValueChange = { skills = it.take(300) }, label = { Text("Habilidades · opcional") }, placeholder = { Text("Organización, atención al cliente") }, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(value = title, onValueChange = { event(JournalEvent.Change(JournalField.TITLE, it)) }, label = { Text("Título · obligatorio") }, placeholder = { Text("Apoyo en una tienda familiar") }, singleLine = true, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(value = context, onValueChange = { event(JournalEvent.Change(JournalField.CONTEXT, it)) }, label = { Text("Lugar o contexto · opcional") }, placeholder = { Text("Tienda familiar, proyecto de clase…") }, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(value = period, onValueChange = { event(JournalEvent.Change(JournalField.PERIOD, it)) }, label = { Text("¿Cuándo fue? · opcional") }, placeholder = { Text("2025, durante tres meses…") }, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(value = description, onValueChange = { event(JournalEvent.Change(JournalField.DESCRIPTION, it)) }, label = { Text("¿Qué hiciste? · obligatorio") }, placeholder = { Text("Organicé productos y ayudé a atender clientes") }, supportingText = { Text("Cuéntalo con tus propias palabras, al menos 10 caracteres") }, minLines = 3, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(value = learning, onValueChange = { event(JournalEvent.Change(JournalField.LEARNING, it)) }, label = { Text("¿Qué aprendiste o lograste? · opcional") }, placeholder = { Text("Aprendí a organizar pedidos") }, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(value = skills, onValueChange = { event(JournalEvent.Change(JournalField.SKILLS, it)) }, label = { Text("Habilidades · opcional") }, placeholder = { Text("Organización, atención al cliente") }, enabled = !saving, modifier = Modifier.fillMaxWidth()) }
             item { Text("Puedes elegir solo las habilidades que realmente usaste", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             item { FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("Organización", "Atención al cliente", "Trabajo en equipo", "Comunicación", "Edición digital").forEach { suggestion ->
                     val chosen = skills.split(',').any { it.trim().equals(suggestion, ignoreCase = true) }
                     FilterChip(selected = chosen, enabled = !saving, onClick = {
-                        val values = skills.split(',').map { it.trim() }.filter { it.isNotBlank() }.toMutableList()
-                        if (chosen) values.removeAll { it.equals(suggestion, ignoreCase = true) } else values.add(suggestion)
-                        val updated = values.joinToString(", "); if (updated.length <= 300) skills = updated
+                        event(JournalEvent.ToggleSkill(suggestion))
                     }, label = { Text(suggestion) })
                 }
             } }
             item { Text("Describe hechos reales. No hace falta que sea un empleo formal", style = MaterialTheme.typography.bodySmall) }
             item { Button(enabled = !saving && title.trim().length >= 2 && description.trim().length >= 10, modifier = Modifier.fillMaxWidth(), onClick = {
-                saving = true; error = null
-                val entry = JournalEntry(newEntryId, title.trim(), description.trim(), skills.trim(), kind, context.trim(), learning.trim(), period.trim())
-                scope.launch {
-                    try { withTimeout(15_000) { repository.save(entry, !editingExisting) }; editing = false }
-                    catch (_: TimeoutCancellationException) { error = "No se confirmó el guardado. Revisa tu bitácora antes de reintentar" }
-                    catch (e: CancellationException) { throw e }
-                    catch (_: Exception) { error = "No se pudo confirmar el guardado. Revisa tu conexión" }
-                    finally { saving = false }
-                }
+                event(JournalEvent.Save)
             }) { Text(if (saving) "Guardando…" else "Guardar experiencia") } }
         } else {
             item {
@@ -197,7 +162,7 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
                             val firstSkill = entry.skills.split(',').firstOrNull { it.isNotBlank() }?.trim()
                             if (firstSkill != null) TextButton(onClick = { onSearchSkill(firstSkill) }) { Text("Buscar por habilidad") }
                             TextButton(onClick = { edit(entry) }) { Text("Editar") }
-                            TextButton(onClick = { deleteEntry = entry }) { Text("Eliminar") }
+                            TextButton(onClick = { event(JournalEvent.RequestDelete(entry)) }) { Text("Eliminar") }
                         }
                     }
                 }
