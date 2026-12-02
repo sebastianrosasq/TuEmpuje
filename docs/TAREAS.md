@@ -1,5 +1,11 @@
 # Estado de tareas
 
+## Paso 0.2 — Consolidación local del historial
+
+Rama `codex/0.2`, descendiente de `codex/0.1`. Se comprobó mediante `merge --ff-only` que la rama ya contiene T1 y `v3/etapa-a`, sin conflictos. El usuario pidió continuar sin autorizaciones entre pasos y asumir la ejecución técnica del maestro. Se conserva su prohibición de push y merge a main: esa parte de 0.2 y el despliegue 0.3 quedan pendientes de integración externa, no se declaran realizados. 0.4 no elimina ramas que aún no se integraron en main. 0.5 queda pendiente de medición física: ADB no detectó ningún dispositivo autorizado. Estas dependencias no impiden desarrollar los cambios en ramas locales que contienen todo el historial.
+
+Verificación local: `testDebugUnitTest compileDemoKotlin` en verde con JDK 21. Aviso del entorno por versiones de metadatos SDK distintas; no impidió la compilación. Sin cambios de reglas. La confirmación más reciente del usuario elimina autorizaciones entre pasos: se continúa el maestro sin detenerse por el reparto C/X; accesos externos no disponibles siguen registrándose como pendientes reales.
+
 ## Paso 0.1 — Guardar el trabajo pendiente de Codex
 
 **Estado:** completado en `codex/0.1`, pendiente de aprobación del usuario para el relevo al siguiente paso. Base: `ec88ed8`. Plan vigente: `docs/23-plan-maestro-final.md`. La Fase 1 está completa por indicación del usuario.
