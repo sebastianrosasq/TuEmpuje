@@ -64,3 +64,22 @@ export async function beginTransaction(): Promise<string> {
   if (!response.ok) throw configuration();
   return (await response.json()).transaction;
 }
+
+export async function queryDocuments(collection: string, field: string, value: string, limit = 25, group = false): Promise<Row[]> {
+  if (![collection, field].every(value => /^[A-Za-z][A-Za-z0-9_]*$/.test(value))) throw new HttpError(400, "invalid_query", "Consulta no válida");
+  const response = await googleRequest(`https://firestore.googleapis.com/v1/${databaseName()}/documents:runQuery`, { method: "POST", body: JSON.stringify({ structuredQuery: {
+    from: [{ collectionId: collection, allDescendants: group }], where: { fieldFilter: { field: { fieldPath: field }, op: "EQUAL", value: encode(value) } }, limit,
+  } }) });
+  if (!response.ok) throw configuration("No se pudo consultar el recorrido de eliminación");
+  const results = await response.json(); return results.filter((item: { document?: Document }) => item.document).map((item: { document: Document }) => row(item.document));
+}
+
+export async function childCollections(path: string): Promise<string[]> {
+  const names: string[] = []; let token: string | undefined;
+  do {
+    const response = await googleRequest(`https://firestore.googleapis.com/v1/${documentName(path)}:listCollectionIds`, { method: "POST", body: JSON.stringify({ pageSize: 100, ...(token ? { pageToken: token } : {}) }) });
+    if (!response.ok) throw configuration();
+    const data = await response.json(); names.push(...(data.collectionIds ?? [])); token = data.nextPageToken;
+  } while (token);
+  return names;
+}

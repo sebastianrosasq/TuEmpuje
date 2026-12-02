@@ -421,3 +421,10 @@ El usuario descartó HTML, mercado, diferencial y resultados. Se entregó un nue
 
 - Versión vigente: `entregables/diapositivas/TuEmpuje-Empezar-tambien-cuenta.pptx`.
 - «Empezar también cuenta» en portada y cierre; «Una oportunidad. Un trabajo. Un siguiente paso» como apoyo en portada y la conexión entre primeras experiencias, personas y empresas en la solución. Se mantienen ocho láminas, logo central transparente, tipografías incrustadas y animaciones nativas. Render y validación correctos.
+
+## Paso 9.4 — Eliminación automática por bloques
+
+- Rama `codex/9.4`. Endpoint propio con reautenticación reciente inicial, bloqueo de identidad, checkpoints, lease y limpieza de archivos mediante Storage API. Elimina árboles Firestore desde los hijos, referencias/reportes y ajusta vacantes al retirar candidaturas seleccionadas. Reintentar no repite el trabajo ya terminado.
+- La app llama al servidor y limpia los datos locales/cierra sesión solo tras recibir confirmación. El diálogo explica irreversibilidad, conexión y recuperación de interrupciones.
+- `account-storage-locks.sql` aplicada; consulta de catálogo confirmó las dos políticas restrictivas. `delete-account` desplegada. `deno check` correcto; `compileDemoKotlin` BUILD SUCCESSFUL (21 s). No se eliminó ninguna cuenta ni se ejecutaron baterías por instrucción del usuario.
+- Riesgos: sin prueba destructiva E2E no se acredita ausencia de huérfanos. Reanudación requiere sesión/token válido; una interrupción prolongada tras eliminar la identidad puede requerir operación administrativa. La migración conserva un bloqueo técnico por UID para impedir acceso con JWT antiguos. Nuevos tipos de datos deberán incorporarse a la limpieza.

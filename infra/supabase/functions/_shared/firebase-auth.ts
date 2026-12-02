@@ -22,7 +22,7 @@ async function signingKey(kid: string) {
   return importX509(certificate, "RS256");
 }
 export type Session = { uid: string; authTime: number; verifiedEmail: boolean };
-export async function requireSession(request: Request, options: { verified?: boolean; recent?: boolean; allowDeleting?: boolean } = {}): Promise<Session> {
+export async function requireSession(request: Request, options: { verified?: boolean; recent?: boolean; allowDeleting?: boolean; allowDeleted?: boolean } = {}): Promise<Session> {
   const token = request.headers.get("authorization")?.match(/^Bearer ([^\s]+)$/i)?.[1];
   if (!token || token.length > 12_000) throw new HttpError(401, "authentication_required", "Inicia sesión con tu cuenta");
   const project = projectId();
@@ -41,6 +41,10 @@ export async function requireSession(request: Request, options: { verified?: boo
   const response = await googleRequest(`https://identitytoolkit.googleapis.com/v1/projects/${project}/accounts:lookup`, { method: "POST", body: JSON.stringify({ localId: [uid] }) });
   if (!response.ok) throw configuration("No se pudo comprobar la cuenta");
   const user = (await response.json()).users?.[0];
+  if (!user && options.allowDeleted) {
+    const deletion = await getDocument(`deletionJobs/${uid}`);
+    if (deletion && Number(deletion.data.stage) >= 5) return { uid, authTime, verifiedEmail: false };
+  }
   if (!user || user.localId !== uid || user.disabled || authTime < Number(user.validSince ?? 0)) throw new HttpError(401, "revoked_session", "Vuelve a iniciar sesión");
   if (options.verified !== false && user.emailVerified !== true) throw new HttpError(403, "email_unverified", "Verifica tu correo para continuar");
   if (options.recent && now - authTime > 300) throw new HttpError(401, "recent_login_required", "Vuelve a iniciar sesión antes de esta operación");

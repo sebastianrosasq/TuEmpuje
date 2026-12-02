@@ -195,25 +195,25 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
         AlertDialog(
             onDismissRequest = { if (!state.loading) { confirmDelete = false; deletePassword = "" } },
             icon = { Empu(EmpuMood.SAD, Modifier.size(112.dp)) },
-            title = { Text("Solicitar eliminación") },
+            title = { Text("Eliminar mi cuenta") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("El equipo revisará tu solicitud y eliminará tu cuenta, perfil, publicaciones, postulaciones y datos asociados. Una vez eliminados, no se podrán recuperar")
-                    Text("Al enviar la solicitud se borrarán los borradores y guardados de esta cuenta en este dispositivo", style = MaterialTheme.typography.bodySmall)
+                    Text("Se eliminarán tu cuenta, perfil, publicaciones, postulaciones, conversaciones y archivos privados. El proceso es irreversible y puede tardar unos minutos. Mantén esta pantalla abierta")
+                    Text("Al terminar se limpiarán los borradores y guardados de esta cuenta en este dispositivo", style = MaterialTheme.typography.bodySmall)
                     Text("Las copias de archivos descargadas en tus dispositivos debes borrarlas allí", style = MaterialTheme.typography.bodySmall)
-                    Text(if (deletionPending) "Ya tienes una solicitud pendiente. La eliminación no es inmediata" else "La eliminación no es inmediata. Confirma tu identidad para enviar la solicitud")
-                    if (!deletionPending && hasPassword) OutlinedTextField(value = deletePassword, onValueChange = { deletePassword = it },
+                    Text("Confirma tu identidad. Si se interrumpe, vuelve a esta opción para reanudar la eliminación")
+                    if (hasPassword) OutlinedTextField(value = deletePassword, onValueChange = { deletePassword = it },
                         label = { Text("Contraseña") }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                 }
             },
             confirmButton = {
                 Column {
-                    if (!deletionPending && hasPassword) TextButton(enabled = !state.loading && deletePassword.isNotEmpty(), onClick = {
+                    if (hasPassword) TextButton(enabled = !state.loading && deletePassword.isNotEmpty(), onClick = {
                         val credential = EmailAuthProvider.getCredential(state.email, deletePassword)
                         deletePassword = ""; confirmDelete = false; account.requestAccountDeletion(credential, clearLocalData)
-                    }) { Text("Solicitar con contraseña") }
-                    if (!deletionPending && hasGoogle) TextButton(enabled = !state.loading && !deleteGoogleBusy && BuildConfig.FIREBASE_WEB_CLIENT_ID.isNotBlank(), onClick = {
+                    }) { Text("Eliminar con contraseña") }
+                    if (hasGoogle) TextButton(enabled = !state.loading && !deleteGoogleBusy && BuildConfig.FIREBASE_WEB_CLIENT_ID.isNotBlank(), onClick = {
                         deleteGoogleBusy = true
                         scope.launch {
                             try {
@@ -230,7 +230,7 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
                             } catch (_: Exception) { account.reportGoogleError("No se pudo confirmar la cuenta de Google")
                             } finally { deleteGoogleBusy = false }
                         }
-                    }) { Text("Solicitar con Google") }
+                    }) { Text("Eliminar con Google") }
                 }
             },
             dismissButton = { TextButton(enabled = !state.loading, onClick = { confirmDelete = false; deletePassword = "" }) { Text("Cancelar") } },
@@ -354,7 +354,7 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
                     ProfileMenuRow("Cambiar tipo de cuenta", if (isEmployer) "Actualmente usas una cuenta de empresa" else "Actualmente usas una cuenta personal", Icons.Rounded.SwapHoriz, enabled = !state.loading, onClick = onChoosePurpose)
                 }
             }
-            if (state.uid != null) TextButton(enabled = !state.loading, onClick = { confirmDelete = true }) { Text(if (deletionPending) "Solicitud de eliminación pendiente" else "Eliminar cuenta", color = MaterialTheme.colorScheme.error) }
+            if (state.uid != null) TextButton(enabled = !state.loading, onClick = { confirmDelete = true }) { Text(if (deletionPending) "Continuar eliminación de cuenta" else "Eliminar cuenta", color = MaterialTheme.colorScheme.error) }
         }
     }
 }

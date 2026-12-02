@@ -438,17 +438,19 @@ class AccountViewModel(
             try {
                 withTimeout(30_000) { user.reauthenticate(credential).await() }
                 withTimeout(30_000) { user.getIdToken(true).await() }
-                val created = withTimeout(30_000) {
-                    profiles.requestDeletion(user.uid)
+                val completed = pe.tuempuje.app.data.AccountDeletionRepository(auth).delete()
+                if (completed) {
+                    val localCleanup = try { clearLocalData(user.uid); true } catch (exception: CancellationException) { throw exception } catch (_: Exception) { false }
+                    auth.signOut()
+                    mutableState.value = AccountUiState(loading = false, message = if (localCleanup) "Tu cuenta y sus datos fueron eliminados" else "Tu cuenta fue eliminada. Revisa los archivos descargados de este dispositivo")
+                } else {
+                    mutableState.value = previous.copy(loading = false, deletionPending = true, message = "La eliminación continúa pendiente. Pulsa eliminar cuenta para reanudarla; los pasos terminados no se repiten")
                 }
-                val localCleanup = try { clearLocalData(user.uid); true } catch (exception: CancellationException) { throw exception } catch (_: Exception) { false }
-                val message = if (created) "Tu solicitud fue enviada. El equipo eliminará tu cuenta y sus datos" else "Ya tienes una solicitud de eliminación pendiente"
-                mutableState.value = previous.copy(loading = false, error = null, message = if (localCleanup) message else "$message. No se pudieron limpiar todos los datos locales")
             } catch (exception: CancellationException) {
                 if (exception !is TimeoutCancellationException) throw exception
-                mutableState.value = previous.copy(loading = false, error = "No se confirmó la solicitud. Comprueba tu conexión y vuelve a intentarlo")
+                mutableState.value = previous.copy(loading = false, error = "No se confirmó el final. Revisa tu conexión y vuelve a pulsar eliminar cuenta para continuar")
             } catch (exception: Exception) {
-                mutableState.value = previous.copy(loading = false, error = "No se pudo enviar la solicitud. Verifica tu identidad y tu conexión e inténtalo de nuevo")
+                mutableState.value = previous.copy(loading = false, error = "No se confirmó el final. Verifica tu identidad y conexión y vuelve a pulsar eliminar cuenta para reanudar")
             } finally {
                 operationActive = false
             }
