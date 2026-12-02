@@ -737,3 +737,14 @@ test('la nacionalidad es opcional y conserva límite y tipo', async () => {
   await assertFails(updateDoc(ref, { nationality: 'x'.repeat(81) }));
   await assertFails(updateDoc(ref, { nationality: 123 }));
 });
+
+
+test('sesión anónima solo lee ofertas publicadas sin acceder a perfiles ni escribir', async () => {
+  const guest = env.authenticatedContext('visitante', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  await assertSucceeds(getDoc(doc(guest, 'opportunities', 'oferta')));
+  await assertSucceeds(getDocs(query(collection(guest, 'opportunities'), where('status', '==', 'published'))));
+  await assertFails(getDoc(doc(guest, 'users', 'cliente')));
+  await assertFails(setDoc(doc(guest, 'opportunities', 'nueva'), opportunity('visitante')));
+  await assertFails(setDoc(doc(guest, 'opportunities', 'oferta', 'applications', 'visitante'), application('visitante')));
+  await assertFails(setDoc(doc(guest, 'users', 'visitante'), profile('visitante')));
+});

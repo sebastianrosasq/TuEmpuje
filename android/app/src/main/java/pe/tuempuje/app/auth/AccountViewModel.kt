@@ -9,6 +9,7 @@ import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.ListenerRegistration
@@ -25,6 +26,7 @@ data class AccountUiState(
     val loading: Boolean = true,
     val uid: String? = null,
     val email: String = "",
+    val anonymousSession: Boolean = false,
     val emailVerified: Boolean = false,
     val displayName: String = "",
     val dni: String = "",
@@ -72,6 +74,14 @@ class AccountViewModel(
 
     init {
         auth.addAuthStateListener(authListener)
+    }
+
+    fun browseAnonymously() {
+        if (auth.currentUser != null) return
+        runOperation {
+            withTimeout(12_000) { auth.signInAnonymously().await() }
+            mutableState.value = AccountUiState(loading = false, anonymousSession = true)
+        }
     }
 
     fun signIn(email: String, password: String) {
@@ -185,7 +195,13 @@ class AccountViewModel(
         }
         runOperation {
             val user = withTimeout(12_000) {
-                auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+                val credential = GoogleAuthProvider.getCredential(idToken, null)
+                val guest = auth.currentUser?.takeIf { it.isAnonymous }
+                if (guest == null) auth.signInWithCredential(credential).await()
+                else try { guest.linkWithCredential(credential).await() }
+                catch (_: com.google.firebase.auth.FirebaseAuthUserCollisionException) {
+                    auth.signInWithCredential(credential).await()
+                }
             }.user ?: error("La sesión no se inició")
             val profile = withTimeout(12_000) { profiles.load(user.uid) }
             if (profile.exists()) {
@@ -220,7 +236,11 @@ class AccountViewModel(
         runOperation(
             timeoutMessage = "No se confirmó la creación de la cuenta, intenta iniciar sesión antes de registrarte otra vez",
         ) {
-            val user = withTimeout(12_000) { auth.createUserWithEmailAndPassword(emailValue, password).await() }.user
+            val user = withTimeout(12_000) {
+                val guest = auth.currentUser?.takeIf { it.isAnonymous }
+                if (guest != null) guest.linkWithCredential(EmailAuthProvider.getCredential(emailValue, password)).await()
+                else auth.createUserWithEmailAndPassword(emailValue, password).await()
+            }.user
                 ?: error("No se creó la cuenta")
             try {
                 writeProfile(user, cleanName, cleanDni, cleanPhone, nationality, role, interests, district, organization, documentType, creating = true)
@@ -399,10 +419,10 @@ class AccountViewModel(
 
     private fun refresh(user: FirebaseUser?) {
         val request = ++revision
-        if (user == null) {
+        if (user == null || user.isAnonymous) {
             deletionListener?.remove()
             deletionListener = null
-            mutableState.value = AccountUiState(loading = false)
+            mutableState.value = AccountUiState(loading = false, anonymousSession = user?.isAnonymous == true)
             return
         }
         deletionListener?.remove()
@@ -444,6 +464,10 @@ class AccountViewModel(
     }
 
     private suspend fun loadProfile(user: FirebaseUser) {
+        if (user.isAnonymous) {
+            mutableState.value = AccountUiState(loading = false, anonymousSession = true)
+            return
+        }
         val profile = withTimeout(12_000) { profiles.load(user.uid) }
         mutableState.value = if (profile.metadata.hasPendingWrites()) {
             signedIn(user).copy(profileLoadFailed = true, error = unconfirmedProfileMessage)
@@ -498,7 +522,8 @@ class AccountViewModel(
 
     private fun signedIn(user: FirebaseUser, name: String = "") = AccountUiState(
         loading = false,
-        uid = user.uid,
+        uid = user.uid.takeUnless { user.isAnonymous },
+        anonymousSession = user.isAnonymous,
         email = user.email.orEmpty(),
         emailVerified = user.isEmailVerified,
         displayName = name,

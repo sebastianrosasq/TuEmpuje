@@ -17,6 +17,7 @@ data class OpportunityUiState(
     val currentReference: WorkReference? = null,
     val referencesLoading: Boolean = false,
     val referencesError: String? = null,
+    val isGuest: Boolean = false,
     val userId: String? = null,
     val profileReady: Boolean = false,
     val applicationProfile: ApplicationProfile = ApplicationProfile(),

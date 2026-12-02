@@ -66,6 +66,8 @@ class OpportunityViewModel(
         private set
     var referencesError by mutableStateOf<String?>(null)
         private set
+    var isGuest by mutableStateOf(false)
+        private set
     var userId by mutableStateOf<String?>(null)
         private set
     var profileReady by mutableStateOf(false)
@@ -134,7 +136,7 @@ class OpportunityViewModel(
         feed = opportunities.toList(), applications = applications.toMap(), confirmedWork = confirmedWork.toMap(),
         applicationSubmittedAt = applicationSubmittedAt.toMap(), applicationHasCv = applicationHasCv.toMap(),
         candidates = candidates.toList(), publicReferences = publicReferences.toList(), currentReference = currentReference,
-        referencesLoading = referencesLoading, referencesError = referencesError, userId = userId,
+        referencesLoading = referencesLoading, referencesError = referencesError, userId = userId, isGuest = isGuest,
         profileReady = profileReady, applicationProfile = applicationProfile, profileLoaded = profileLoaded,
         profileRole = profileRole, profileAccountType = profileAccountType, profileInterests = profileInterests.toSet(),
         profileOrganization = profileOrganization, profileBusinessSector = profileBusinessSector, profileBusinessDescription = profileBusinessDescription,
@@ -144,7 +146,7 @@ class OpportunityViewModel(
     )
 
     private fun observeUser(uid: String?) {
-        if (uid == userId && (opportunityListener != null || restFeedJob != null)) return
+        if (uid == userId && isGuest == (sessionRepository?.isAnonymous() == true) && (opportunityListener != null || restFeedJob != null)) return
         opportunityListener?.cancel()
         restFeedJob?.cancel()
         applicationListener?.cancel()
@@ -163,6 +165,7 @@ class OpportunityViewModel(
         applicationListener = null
         candidateListener = null
         userId = uid
+        isGuest = sessionRepository?.isAnonymous() == true
         opportunities.clear()
         applications.clear()
         confirmedWork.clear()
@@ -181,6 +184,11 @@ class OpportunityViewModel(
         }
         loading = true
         applicationsLoading = true
+        if (isGuest) {
+            applicationsLoading = false
+            observeFirestoreOpportunityFeed(uid)
+            return
+        }
         profileListener = opportunityRepository.observeProfile(uid) { result ->
             if (uid != userId) return@observeProfile
             result.onFailure { profileLoaded = false; profileReady = false }.onSuccess { profile ->

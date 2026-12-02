@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 3.3 — Exploración como visitante
+
+Implementado en `codex/3.3`: inicio de sesión anónima al abrir sin cuenta, feed público sin consultas a perfiles/postulaciones privadas, navegación de visitante y CTA explícita de registro en el detalle. Actividad, mensajes y publicación ofrecen ir a la cuenta. No se programa el worker privado para visitantes.
+
+El registro por correo vincula la credencial al UID anónimo y conserva los guardados. Google vincula cuando la cuenta es nueva y permite iniciar sesión con una existente si la credencial ya está usada. La sesión observa cambios de token y distingue una vinculación con el mismo UID para iniciar el perfil real. Las reglas restringen sesiones anónimas a la lectura de ofertas publicadas.
+
+Compilación demo correcta. Casos de reglas añadidos, no ejecutados por instrucción del usuario. Pendientes de servicio: comprobar/habilitar proveedor anónimo en Firebase y desplegar reglas. Si el proveedor está deshabilitado se conserva el acceso por correo/Google y se informa el error. Iniciar sesión en una cuenta ya existente cambia el UID; sus guardados anteriores no se mezclan automáticamente con los del visitante. Referencia: https://firebase.google.com/docs/auth/android/anonymous-auth.
+
 ## Paso 3.2 — Contraseñas y nacionalidad
 
 Implementado en `codex/3.2`: registro y restablecimiento exigen ocho caracteres; el inicio de sesión conserva compatibilidad con contraseñas antiguas de seis o siete. La nacionalidad es opcional al crear y editar el perfil, y las reglas permiten vacío con límite de 80 caracteres y tipo string.

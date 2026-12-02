@@ -336,6 +336,10 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
                 if (OpportunityAction.APPLY in actions && !applied && model.profileAccountType == "person" && opensExternally) {
                     AppNotice("La postulación se completa en la fuente original. TuEmpuje no enviará tu perfil ni tu CV sin una confirmación específica.")
                 }
+                if (model.isGuest && opportunity.status == "published") {
+                    AppPrimaryButton("Crear cuenta para postular", onClick = onProfile)
+                    Text("Puedes seguir explorando. Tus guardados se conservarán al crear la cuenta.", style = MaterialTheme.typography.bodySmall)
+                }
                 if (opportunity.status == "published" && !applied && model.profileAccountType == "company") AppNotice("Las cuentas de empresa pueden consultar oportunidades y publicar, las postulaciones son para cuentas personales")
                 if (applied) {
                     AppNotice(when (status) { "reviewing" -> "Tu postulación está en revisión"; "selected" -> "Fuiste seleccionado"; "rejected" -> "No fuiste seleccionado para esta oportunidad"; "completed" -> "Trabajo finalizado"; else -> "Postulación enviada" })

@@ -87,17 +87,20 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
         viewModel(factory = pe.tuempuje.app.auth.AccountViewModelFactory(it.auth, it.firestore))
     }
     val verificationState = verificationAccount?.state?.collectAsState()?.value
+    LaunchedEffect(services, verificationState?.uid, verificationState?.anonymousSession) {
+        if (services != null && services.auth.currentUser == null) verificationAccount?.browseAnonymously()
+    }
     val preferences = LocalAppPreferences.current
     var showIntro by rememberSaveable { mutableStateOf(preferences?.introSeen != true) }
     val appContext = LocalContext.current.applicationContext
     LaunchedEffect(model.userId, preferences?.backgroundNotifications, preferences?.notifyMessages, preferences?.notifyStatuses, preferences?.notifySavedSearches, preferences?.notificationMinutes) {
-        NotificationScheduler.update(appContext, model.userId, preferences?.backgroundNotifications == true, preferences?.notifyMessages != false, preferences?.notifyStatuses != false, preferences?.notifySavedSearches == true, preferences?.notificationMinutes ?: 60)
+        NotificationScheduler.update(appContext, model.userId.takeUnless { model.isGuest }, preferences?.backgroundNotifications == true, preferences?.notifyMessages != false, preferences?.notifyStatuses != false, preferences?.notifySavedSearches == true, preferences?.notificationMinutes ?: 60)
     }
     var choosePurpose by rememberSaveable { mutableStateOf(preferences?.purpose == null) }
     var purposeSaving by remember { mutableStateOf(false) }
     var purposeError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(model.userId, model.profileLoaded, model.profileAccountType, model.profileInterests) {
-        if (model.profileLoaded && preferences != null) {
+        if (model.profileLoaded && !model.isGuest && preferences != null) {
             if (model.profileAccountType == null) choosePurpose = true
             else {
                 preferences.updatePurpose(if (model.profileAccountType == "company") "employer" else "worker", model.profileInterests)
@@ -110,7 +113,7 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
             Box(Modifier.fillMaxSize()) {
                 if (verificationState?.uid != null && !verificationState.emailVerified && resetCode == null) {
                     pe.tuempuje.app.ui.auth.EmailVerificationScreen(verificationState, verificationAccount!!)
-                } else if (choosePurpose && resetCode == null) PurposeScreen(if (model.profileLoaded && model.profileAccountType == null) null else preferences?.purpose, preferences?.interests.orEmpty(), purposeSaving, purposeError, requireCompanyName = model.userId != null && model.profileLoaded, initialCompanyName = model.profileOrganization, onCancel = { choosePurpose = false }) { role, interests, companyName ->
+                } else if (choosePurpose && !model.isGuest && resetCode == null) PurposeScreen(if (model.profileLoaded && model.profileAccountType == null) null else preferences?.purpose, preferences?.interests.orEmpty(), purposeSaving, purposeError, requireCompanyName = model.userId != null && model.profileLoaded, initialCompanyName = model.profileOrganization, onCancel = { choosePurpose = false }) { role, interests, companyName ->
                     purposeError = null
                     if (model.userId == null) {
                         preferences?.updatePurpose(role, interests)
@@ -123,7 +126,7 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
                             else purposeError = "No se pudieron guardar tus preferencias, revisa tu conexión e inténtalo nuevamente"
                         }
                     }
-                } else if (services != null && (model.userId == null || !model.profileLoaded)) {
+                } else if (services != null && (model.userId == null || (!model.isGuest && !model.profileLoaded))) {
                     Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
                         Box(Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
                             AccountScreen(services.auth, services.firestore, onSettings = {}, onSaved = {}, onChoosePurpose = { choosePurpose = true }, resetCode = resetCode, onResetConsumed = onResetConsumed, authGate = true)
@@ -131,7 +134,7 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
                     }
                 } else if (services != null) TuEmpujeContent(services, model, resetCode, onResetConsumed, notificationDestination, notificationRevision, onChoosePurpose = { choosePurpose = true })
                 else Box(Modifier.safeDrawingPadding().padding(22.dp)) { AppNotice("No se pudo conectar con el servicio de cuentas") }
-                if (services != null && model.userId != null && model.profileLoaded) ConsentGate(model.userId) { services.auth.signOut() }
+                if (services != null && !model.isGuest && model.userId != null && model.profileLoaded) ConsentGate(model.userId) { services.auth.signOut() }
                 if (showIntro) WelcomeIntro { showIntro = false; preferences?.markIntroSeen() }
             }
         }
@@ -158,7 +161,7 @@ internal fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityView
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     // Barra según el rol: quien busca trabajo no ve «Publicar» hasta que publica algo; puede hacerlo desde Explorar.
-    val canSeePublish = model.profileAccountType == "company" || model.opportunities.any { it.own }
+    val canSeePublish = !model.isGuest && (model.profileAccountType == "company" || model.opportunities.any { it.own })
     val availableDestinations = destinations.filter { it.route != "publicar" || canSeePublish }
     val navigationGroups = if (LocalConfiguration.current.fontScale >= 1.8f) availableDestinations.chunked(if (availableDestinations.size > 4) 3 else 2) else listOf(availableDestinations)
     val openDestination: (String) -> Unit = { route ->
@@ -251,7 +254,7 @@ internal fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityView
             CompositionLocalProvider(LocalEmpuSharedScope provides this@SharedTransitionLayout) {
             NavHost(
                 navController = nav,
-                startDestination = if (preferences?.purpose == "employer") "publicar" else "explorar",
+                startDestination = if (!model.isGuest && preferences?.purpose == "employer") "publicar" else "explorar",
                 modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
                 enterTransition = {
                     if (targetState.destination.route?.startsWith("detalle/") == true) {
@@ -282,7 +285,7 @@ internal fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityView
                 }
                 composable("publicar") {
                     CompositionLocalProvider(LocalEmpuVisibilityScope provides this@composable) {
-                    DestinationSurface { PublishScreen(services, model, onBack = { nav.popBackStack() }, onAccount = { openDestination("perfil") }) {
+                    DestinationSurface { if (model.isGuest) GuestActionPrompt { openDestination("perfil") } else PublishScreen(services, model, onBack = { nav.popBackStack() }, onAccount = { openDestination("perfil") }) {
                         activityRevision++
                         openDestination("actividad")
                         scope.launch { snackbar.showSnackbar("Oportunidad publicada") }
@@ -291,12 +294,12 @@ internal fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityView
                 }
                 composable("actividad") {
                     CompositionLocalProvider(LocalEmpuVisibilityScope provides this@composable) {
-                    DestinationSurface { ActivityScreen(model, activityRevision, openDestination) { nav.navigate("detalle/$it") { launchSingleTop = true } } }
+                    DestinationSurface { if (model.isGuest) GuestActionPrompt { openDestination("perfil") } else ActivityScreen(model, activityRevision, openDestination) { nav.navigate("detalle/$it") { launchSingleTop = true } } }
                     }
                 }
                 composable("mensajes") {
                     CompositionLocalProvider(LocalEmpuVisibilityScope provides this@composable) {
-                    DestinationSurface { InboxScreen(services, model) { job, applicant -> nav.navigate("conversacion/$job/$applicant") } }
+                    DestinationSurface { if (model.isGuest) GuestActionPrompt { openDestination("perfil") } else InboxScreen(services, model) { job, applicant -> nav.navigate("conversacion/$job/$applicant") } }
                     }
                 }
                 composable("perfil") {

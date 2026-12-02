@@ -178,7 +178,7 @@ internal fun AuthForm(account: AccountViewModel, loading: Boolean, hasError: Boo
                 onClick = {
                     attempted = true
                     if (register) {
-                        if (confirmPassword.isNotEmpty() && confirmPassword == password) account.register(name, email, password, dni, phone, nationality, preferences?.purpose, preferences?.interests.orEmpty(), district, organization, documentType)
+                        if (confirmPassword.isNotEmpty() && confirmPassword == password) account.register(name, email, password, dni, phone, nationality, preferences?.purpose ?: "worker", preferences?.interests.orEmpty(), district, organization, documentType)
                     } else account.signIn(email, password)
                 },
                 enabled = !loading,
