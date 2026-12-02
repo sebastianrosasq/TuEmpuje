@@ -121,9 +121,9 @@ internal fun AuthForm(account: AccountViewModel, loading: Boolean, hasError: Boo
                     supportingText = if (attempted && !phone.matches(Regex("9[0-9]{8}"))) { { Text("Ingresa un celular peruano de 9 dígitos") } } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(value = nationality, onValueChange = { nationality = it.take(80) }, label = { Text("Nacionalidad") }, enabled = !loading, singleLine = true,
-                    isError = attempted && nationality.trim().length !in 2..80,
-                    supportingText = if (attempted && nationality.trim().length !in 2..80) { { Text("Ingresa tu nacionalidad") } } else null,
+                OutlinedTextField(value = nationality, onValueChange = { nationality = it.take(80) }, label = { Text("Nacionalidad (opcional)") }, enabled = !loading, singleLine = true,
+                    isError = attempted && nationality.trim().length > 80,
+                    supportingText = if (attempted && nationality.trim().length > 80) { { Text("Máximo 80 caracteres") } } else null,
                     modifier = Modifier.fillMaxWidth())
                 if (preferences?.purpose == "employer") {
                     OutlinedTextField(value = district, onValueChange = { district = it.take(100) }, label = { Text("Distrito donde necesitas apoyo") }, enabled = !loading, singleLine = true,
@@ -152,8 +152,8 @@ internal fun AuthForm(account: AccountViewModel, loading: Boolean, hasError: Boo
                 enabled = !loading,
                 singleLine = true,
                 visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                isError = attempted && password.length < 6,
-                supportingText = if (attempted && password.length < 6) { { Text("Debe tener al menos 6 caracteres") } } else null,
+                isError = attempted && password.length < (if (register) 8 else 6),
+                supportingText = if (attempted && password.length < (if (register) 8 else 6)) { { Text(if (register) "Debe tener al menos 8 caracteres" else "Ingresa tu contraseña completa") } } else null,
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(

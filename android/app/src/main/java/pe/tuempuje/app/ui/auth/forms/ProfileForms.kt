@@ -88,7 +88,7 @@ internal fun ProfileForm(state: AccountUiState, account: AccountViewModel, isEmp
                     label = { Text("Celular") }, enabled = !state.loading, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(value = nationality, onValueChange = { nationality = it.take(80) }, label = { Text("Nacionalidad") }, enabled = !state.loading, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = nationality, onValueChange = { nationality = it.take(80) }, label = { Text("Nacionalidad (opcional)") }, enabled = !state.loading, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (isEmployer) {
                     OutlinedTextField(value = district, onValueChange = { district = it.take(100) }, label = { Text("Distrito donde necesitas apoyo") }, enabled = !state.loading, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = organization, onValueChange = { organization = it.take(100) }, label = { Text("Nombre de la empresa") }, enabled = !state.loading, modifier = Modifier.fillMaxWidth())

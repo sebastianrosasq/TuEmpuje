@@ -151,8 +151,8 @@ class AccountViewModel(
 
     fun confirmResetPassword(password: String) {
         val code = verifiedResetCode ?: return
-        if (password.length < 6) {
-            mutableState.value = mutableState.value.copy(error = "La contraseña debe tener al menos 6 caracteres")
+        if (password.length < 8) {
+            mutableState.value = mutableState.value.copy(error = "La contraseña debe tener al menos 8 caracteres")
             return
         }
         val request = recoveryRevision
@@ -212,7 +212,7 @@ class AccountViewModel(
             role == "employer" && district.trim().length !in 2..100 -> "Ingresa tu distrito para crear la cuenta"
             else -> null
         }
-        val validation = validateName(cleanName) ?: validateCredentials(emailValue, password) ?: identityError(cleanDni, cleanPhone, documentType) ?: (if (nationality.trim().length !in 2..80) "Ingresa tu nacionalidad" else null) ?: purposeError
+        val validation = validateName(cleanName) ?: validateCredentials(emailValue, password, registering = true) ?: identityError(cleanDni, cleanPhone, documentType) ?: (if (nationality.trim().length > 80) "La nacionalidad admite hasta 80 caracteres" else null) ?: purposeError
         if (validation != null) {
             mutableState.value = mutableState.value.copy(error = validation)
             return
@@ -334,7 +334,7 @@ class AccountViewModel(
         val cleanName = name.trim()
         val cleanDni = dni.trim()
         val cleanPhone = phone.trim()
-        val validation = validateName(cleanName) ?: identityError(cleanDni, cleanPhone, documentType) ?: (if (nationality.trim().length !in 2..80) "Ingresa tu nacionalidad" else null) ?: (if (role == "employer" && district.trim().length !in 2..100) "Ingresa tu distrito" else null) ?: if ((role == "employer" || mutableState.value.businessType == "NEGOCIO") && organization.trim().length !in 2..100) "Ingresa el nombre de la empresa" else null
+        val validation = validateName(cleanName) ?: identityError(cleanDni, cleanPhone, documentType) ?: (if (nationality.trim().length > 80) "La nacionalidad admite hasta 80 caracteres" else null) ?: (if (role == "employer" && district.trim().length !in 2..100) "Ingresa tu distrito" else null) ?: if ((role == "employer" || mutableState.value.businessType == "NEGOCIO") && organization.trim().length !in 2..100) "Ingresa el nombre de la empresa" else null
         if (validation != null) {
             mutableState.value = mutableState.value.copy(error = validation)
             return
@@ -524,9 +524,10 @@ class AccountViewModel(
         deletionPending = mutableState.value.deletionPending,
     )
 
-    private fun validateCredentials(email: String, password: String): String? = when {
+    private fun validateCredentials(email: String, password: String, registering: Boolean = false): String? = when {
         email.length > 254 || !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> "Ingresa un correo válido"
-        password.length < 6 -> "La contraseña debe tener al menos 6 caracteres"
+        registering && password.length < 8 -> "La contraseña debe tener al menos 8 caracteres"
+        password.length < 6 -> "Ingresa tu contraseña completa"
         else -> null
     }
 

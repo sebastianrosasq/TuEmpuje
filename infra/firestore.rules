@@ -41,7 +41,7 @@ service cloud.firestore {
         && textWithin(data.email, 3, 254)
         && (!('dni' in data) || validIdentity(data))
         && (!('phone' in data) || (data.phone is string && data.phone.matches('9[0-9]{8}')))
-        && (!('nationality' in data) || textWithin(data.nationality, 2, 80))
+        && (!('nationality' in data) || textWithin(data.nationality, 0, 80))
         && (!('skills' in data) || textWithin(data.skills, 0, 500))
         && (!('experience' in data) || textWithin(data.experience, 0, 1500))
         && (!('availability' in data) || textWithin(data.availability, 0, 200))

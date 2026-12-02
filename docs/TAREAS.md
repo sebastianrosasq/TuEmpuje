@@ -1,5 +1,11 @@
 # Estado de tareas
 
+## Paso 3.2 — Contraseñas y nacionalidad
+
+Implementado en `codex/3.2`: registro y restablecimiento exigen ocho caracteres; el inicio de sesión conserva compatibilidad con contraseñas antiguas de seis o siete. La nacionalidad es opcional al crear y editar el perfil, y las reglas permiten vacío con límite de 80 caracteres y tipo string.
+
+`compileDemoKotlin` correcto. Caso de reglas añadido para vacío, longitud y tipo; no ejecutado por instrucción del usuario. Reglas pendientes de despliegue junto a 3.1. No se modificaron credenciales existentes.
+
 ## Paso 3.1 — Correo verificado
 
 Implementado localmente en `codex/3.1`: envío al registrar, pantalla de verificación, reenvío con espera de 60 segundos y comprobación con reload + renovación forzada del token. Una falla al enviar el correo conserva la cuenta creada y permite reenviar. Google usa el indicador real de Firebase; no se supone verificado por el proveedor.

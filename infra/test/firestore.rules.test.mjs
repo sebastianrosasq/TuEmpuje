@@ -728,3 +728,12 @@ test('publicar y postular requieren correo verificado incluso con perfil complet
   await assertFails(setDoc(doc(unverified, 'opportunities', 'oferta', 'applications', 'candidato'), application('candidato')));
   await assertSucceeds(setDoc(doc(user('candidato'), 'opportunities', 'oferta', 'applications', 'candidato'), application('candidato')));
 });
+
+
+test('la nacionalidad es opcional y conserva límite y tipo', async () => {
+  const ref = doc(user('candidato'), 'users', 'candidato');
+  await assertSucceeds(updateDoc(ref, { nationality: '' }));
+  await assertSucceeds(updateDoc(ref, { nationality: 'Peruana' }));
+  await assertFails(updateDoc(ref, { nationality: 'x'.repeat(81) }));
+  await assertFails(updateDoc(ref, { nationality: 123 }));
+});
