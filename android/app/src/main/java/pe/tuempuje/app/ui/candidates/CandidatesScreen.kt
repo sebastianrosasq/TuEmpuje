@@ -109,6 +109,7 @@ internal fun CandidatesScreen(opportunity: Opportunity?, model: OpportunityViewM
             Text(opportunity.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("${opportunity.selectedCount} de ${opportunity.vacancies} vacantes seleccionadas", style = MaterialTheme.typography.bodyMedium)
             if (!model.candidatesLoading && model.candidateError == null) EmployerStats(model.candidates)
+            if (!model.candidatesLoading && model.candidateError == null && services != null) CandidateSummaryPanel(services, opportunity.id, model.candidates.toList())
             if (model.candidatesLoading) AppLoadingState("Cargando postulaciones")
             model.candidateError?.let { AppNotice(it, isError = true); TextButton(onClick = { model.observeCandidates(opportunity.id) }) { Text("Reintentar") } }
             model.error?.let { AppNotice(it, isError = true) }

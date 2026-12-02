@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 8.3 — Resumen de candidatos en servidor
+
+Preparado en `codex/8.3`: endpoint con propiedad comprobada antes/después de procesar, hasta diez candidaturas activas y ocho criterios confirmados; solo textos profesionales compartidos en la postulación, sin abrir perfil privado, notas ni PDF. Alias para el modelo, filtrado de datos personales detectables, citas completas contra fuentes, formato uniforme y sin puntajes/orden/selección automática. Cuota transaccional de diez solicitudes por día UTC y auditoría sin textos del CV. La UI selecciona candidatos y pide consentimiento; conserva revisión manual si el servicio no está disponible.
+
+Las citas válidas no garantizan interpretación semántica correcta y los filtros no aseguran detectar todo dato sensible en texto libre. Retención expiresAt preparada, TTL no activado. No se afirma evaluación con candidatos reales ni cero sesgo.
+
+Deno check y compilación demo correctos; sin baterías por instrucción del usuario. CLI Supabase autenticada y proyecto configurado accesible (conector vinculado a otra sesión sin proyectos). Preparar la identidad de Google devolvió 403; aún no hay secretos/servicio desplegado. Se investiga permiso específico, sin imprimir credenciales ni activar facturación. Resumen necesita además GEMINI_API_KEY y GEMINI_MODEL en servidor; no se trasladan claves desde Android. Siguiente: 9.2, eventos y FCM.
+
 ## Dependencia 9.1 — Base de servidor para 8.3
 
 Preparada localmente en `codex/9.1`: verificación RS256 de Firebase con proyecto/emisor/tiempos, revocación y cuenta deshabilitada, correo y bloqueo de eliminación. Cliente REST Google con hosts permitidos, cuerpo limitado, esperas y errores sin secretos. Endpoint auth-check expone solo la identidad de la propia sesión. Script administrativo en vista previa propone identidad/rol dedicado; no se ejecutó --apply ni se cambió IAM o facturación.

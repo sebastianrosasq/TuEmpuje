@@ -28,3 +28,13 @@ La comprobación de tipos no demuestra despliegue, permisos IAM, acceso con tres
 - [Supabase: cabeceras de autorización y comprobación de plataforma](https://supabase.com/docs/guides/functions/auth-headers).
 - [Google: consulta administrativa de cuentas y permisos requeridos](https://cloud.google.com/identity-platform/docs/reference/rest/v1/projects.accounts/lookup).
 - [Supabase: integración de Firebase Auth](https://supabase.com/docs/guides/auth/third-party/firebase-auth).
+
+## Resumen de candidatos (8.3)
+
+`summarize-candidates` requiere sesión real con correo verificado y propiedad actual de la oportunidad. Acepta hasta diez IDs de postulaciones existentes y activas; lee únicamente sus textos profesionales compartidos. No consulta el perfil privado ni el PDF ni las notas internas. Omite fragmentos con contactos o atributos personales detectados; esto reduce exposición, no garantiza reconocer todo dato personal posible en texto libre.
+
+Configurar `GEMINI_API_KEY` y `GEMINI_MODEL` como secretos de Edge Functions. No reutilizar claves desde Android ni cambiar el proveedor personal de Firebase AI Logic. Si faltan secretos o acceso, se conserva la revisión manual. Confirmar las condiciones vigentes de uso/privacidad del proyecto de IA antes de enviar datos reales.
+
+El servidor usa alias para el modelo, valida citas contra fuentes completas y devuelve una tabla con las mismas columnas para cada candidato. No calcula puntajes ni rankings. Una cita literal no demuestra por sí sola que la interpretación semántica del modelo sea correcta: la empresa revisa el resultado.
+
+`serverQuotas` limita transaccionalmente a diez peticiones por usuario/día UTC. `assistantRequests` registra propietario, oferta, conteos, estado y fechas, sin prompts o textos profesionales. Los campos `expiresAt` preparan retención; no se afirma borrado automático mientras no se configure y compruebe una política TTL. Antes de responder se vuelve a verificar propiedad y versiones/estado de candidaturas. Cambios concurrentes obligan a recargar.
