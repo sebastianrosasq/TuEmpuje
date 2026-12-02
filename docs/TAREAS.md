@@ -1,5 +1,9 @@
 # Estado de tareas
 
+## Paso 4.1 — Propuesta de datos
+
+Registrado en `docs/24-modelo-estructurado-ia.md`, rama `codex/4.1`, antes de programar los modelos. Define Experience, Education, Skill, Evidence y Requirement, límites, origen, confirmación comprobable y separación entre perfil privado e instantánea compartida. Se continúa bajo la instrucción posterior de ejecutar el maestro sin autorizaciones entre pasos; no se atribuye una aprobación humana específica del esquema. Paso documental: sin nueva compilación ni pruebas; la última compilación de código terminó correctamente en 3.6.
+
 ## Paso 3.6 — Revisión de primeras ofertas
 
 Implementado en `codex/3.6`: cuentas sin publisherTrust aprobado crean ofertas con status review. Solo su autor las ve, edita o retira; la UI distingue revisión de retirada y no anuncia publicación inmediata. La aprobación administrativa publica en transacción, concede confianza para publicaciones siguientes y registra auditoría. El rechazo retira. La ruta REST preparada usa el mismo criterio.
