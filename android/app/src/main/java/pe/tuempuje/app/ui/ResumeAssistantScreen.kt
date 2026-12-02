@@ -360,6 +360,9 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
             OutlinedTextField(value = experience, onValueChange = { experience = it.take(2500) }, label = { Text("Proyectos o experiencia") }, minLines = 2, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = education, onValueChange = { education = it.take(1500) }, label = { Text("Estudios o cursos") }, minLines = 2, modifier = Modifier.fillMaxWidth())
             AppNotice("Diseño: ${ReferenceResumeTemplates.label(ResumeStyle.valueOf(style))} · ${goal.ifBlank { "CV general" }}")
+            ResumeQualityPanel(services, uid, skills, experience, education,
+                lastPdf?.takeIf { exportedDraft == currentDraft.hashCode() }, adult,
+                onBusy = { documentBusy = it }, onExperience = { experience = it })
             Text("Vista previa de la primera página", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             ResumeDocumentPreview(profile.copy(skills = skills, experience = experience, education = education), ResumeStyle.valueOf(style), goal, summary, photoUri, languages, references)
             if (opportunity != null) OutlinedButton(

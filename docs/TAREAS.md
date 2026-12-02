@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 5.5 — Revisión útil de calidad del CV
+
+Implementado en `codex/5.5`: inspectResumeQuality detecta secciones vacías, experiencias estructuradas sin resultados, estados de estudios desconocidos, posibles duplicados y PDF de más de dos páginas. El número de páginas se lee del PDF guardado solo si corresponde al borrador actual; no se infiere a partir de una captura.
+
+ResumeQualityViewModel observa datos privados con Flow y mantiene usable la revisión local si no están disponibles. La acción opcional de IA organiza experiencia en puntos mediante fragmentos literales validados contra la fuente minimizada. Tiene consentimiento específico, revisión de propuesta y aceptación; rechaza aplicar una respuesta si el texto cambió mientras se analizaba. No añade logros ni modifica el borrador automáticamente. Esta operación conservadora organiza/abrevia, no promete una reescritura semántica verificada.
+
+Compilación demo correcta. Sin baterías de pruebas ni mediciones de calidad con CV reales por instrucción del usuario. Pendientes: revisión en dispositivo con PDF multipágina y respuesta real de Gemini. El diagnóstico no puntúa a la persona ni certifica capacidades.
+
 ## Paso 5.4 — Bitácora como experiencia útil
 
 Implementado en `codex/5.4`: estructuraJournalEntry reutiliza extracción con citas para proponer una experiencia con origen JOURNAL y referencia al registro. La conversión tiene un StateFlow propio (JournalExperienceViewModel), separado del CRUD y borrador de JournalViewModel. Muestra la propuesta, corrección y confirmación antes de guardar y abrir el CV. Hay opción inmediata «Usar mis textos sin IA» y respaldo manual al fallar el servicio.
