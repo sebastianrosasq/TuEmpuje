@@ -1,6 +1,16 @@
 # AGENTS.md — Contexto para agentes de código (Codex, Claude)
 
-Actualizado: 1 de diciembre de 2026. Léelo completo antes de cambiar código.
+Actualizado: 2 de diciembre de 2026. Léelo completo antes de cambiar código.
+
+## Continuidad de trabajo
+
+Antes de retomar trabajo, leer `docs/CONTINUIDAD.md` y verificar rama, diferencias locales y archivos relacionados. Ese registro distingue decisiones aprobadas, propuestas y resultados comprobados; no reemplaza las instrucciones más recientes del usuario ni el código actual. Actualizarlo al cambiar el alcance o cerrar un avance. Mantener separadas las tareas de aplicación y las de presentación, y conservar como referencia lo que el usuario haya aprobado.
+
+## Plan vigente y reparto
+
+Leer completo `docs/23-plan-maestro-final.md`. Reemplaza el orden de planes anteriores y T2–T5 cuando se contradigan. Ejecutar solo los pasos X (incluidos los compartidos C/X o U+X, respetando el turno humano); no ejecutar pasos C ni U. Una rama `codex/<numero-paso>` por paso desde la base integrada. Actualizar `docs/TAREAS.md`, ejecutar `testDebugUnitTest` y `compileDemoKotlin`, y esperar aprobación del usuario al cerrar cada paso. Si se tocan reglas, ejecutar sus pruebas.
+
+La Fase 1 está completa según el usuario y no se reabre. La Fase 4 mantiene la aprobación del modelo antes de programarlo. Primero se concluye el plan maestro; después se revisan los ocho bloques complementarios solicitados, sin repetir lo ya resuelto. Las ofertas reales externas quedan en esa revisión posterior, fuera del alcance inicial del plan 23. No entregar otra APK hasta concluir el plan maestro.
 
 ## Proyecto
 
@@ -15,11 +25,13 @@ Actualizado: 1 de diciembre de 2026. Léelo completo antes de cambiar código.
 
 ## Estado y rama
 
-- **Trabaja desde la rama `v3/etapa-a`** (no desde `main`). Contiene la Etapa A del plan v3 y los documentos 17–21. `main` está atrás.
-- Crea una rama propia por tarea a partir de `v3/etapa-a`: `codex/<tarea>`.
+- La base histórica es `v3/etapa-a`; T1 y los documentos 22–23 están en `codex/t1-assistant-viewmodel`. La integración de la Fase 0 corresponde a Claude. No trabajar en `main` ni realizar esa integración desde Codex.
+- Crear una rama por paso `codex/<numero-paso>` desde la base integrada disponible. Para 0.1 se usa `codex/0.1`, derivada del estado actual de `codex/t1-assistant-viewmodel`; sus commits también deben incluirse en la integración de 0.2.
 - Último APK probado en teléfono: `entregables/TuEmpuje-v3-etapa-a.apk` (variante `demo`).
 
 ## Documentos a leer primero (en orden)
+
+Leer primero el plan maestro 23. Para tareas de IA, leer además `docs/22-evaluacion-ia-empu.md` como fundamento técnico; el orden y responsables se rigen por el plan 23. La propuesta del modelo `Experience`, `Evidence` y `Requirement` corresponde a 4.1 (Claude) y requiere aprobación del usuario antes de implementarse en 4.2 (Codex).
 
 1. `docs/21-mercado-peru-y-brechas.md` — prioridades combinadas (sección 6).
 2. `docs/19-benchmark-y-flujos.md` — errores E1–E10 y flujos objetivo (postulación en 7 pasos).
@@ -32,7 +44,7 @@ Actualizado: 1 de diciembre de 2026. Léelo completo antes de cambiar código.
 - **Retrofit y el widget Glance se quedan** (son temas del curso).
 - DNI opcional; términos versionados (`TERMS_VERSION`); reglas Firestore ya desplegadas en dev.
 - Sin pagos dentro de la app. Sin scraping de portales.
-- Las ofertas reales vendrán de **Careerjet y Jooble** vía servidor (Supabase Edge Functions), nunca con claves dentro del APK.
+- Careerjet y Jooble se revisarán después de concluir el plan maestro, según el último encargo; si se integran, será desde servidor y nunca con claves dentro del APK.
 - Congelado hasta cerrar los pilares: nuevos temas, más ajustes, nuevos estados de Empu.
 
 ## Contexto académico
@@ -41,7 +53,7 @@ Sustentación final: **jueves 3 de diciembre de 2026**, demo en dispositivo real
 - **MVVM + UDF**: UI observando **StateFlow**, ViewModel con estado y lógica, Repository aislando datos, corrutinas con `viewModelScope`. Penaliza lógica en Composables.
 - **IA integrada en el flujo principal** con datos reales, estados de carga y errores.
 
-Hoy fallan en MVVM: `ui/OpportunityAssistantDialog.kt` y `ui/ResumeAssistantScreen.kt` llaman a la IA desde la pantalla; `ui/ConversationScreen.kt`, `ui/InboxScreen.kt` y `ui/auth/ExperienceJournalScreen.kt` crean repositorios y escuchan Firestore desde la pantalla. `OpportunityViewModel` usa `mutableStateOf` (referencia de StateFlow: `auth/AccountViewModel.kt`).
+T1 ya trasladó las llamadas de IA de `ui/OpportunityAssistantDialog.kt` y `ui/ResumeAssistantScreen.kt` al ViewModel en `codex/t1-assistant-viewmodel`. Siguen pendientes: `ui/ConversationScreen.kt`, `ui/InboxScreen.kt` y `ui/auth/ExperienceJournalScreen.kt` crean repositorios y escuchan Firestore desde la pantalla. `OpportunityViewModel` usa `mutableStateOf` (referencia de StateFlow: `auth/AccountViewModel.kt`).
 
 ## Reglas de trabajo
 
@@ -50,15 +62,29 @@ Hoy fallan en MVVM: `ui/OpportunityAssistantDialog.kt` y `ui/ResumeAssistantScre
 - No tocar `infra/firestore.rules` sin agregar pruebas en `infra/test/firestore.rules.test.mjs`.
 - No cambiar el comportamiento visible salvo que la tarea lo pida.
 - Antes de terminar una tarea, desde `android/`:
-  - `./gradlew testDebugUnitTest` (hoy 79 pruebas, 0 fallos)
+  - `./gradlew testDebugUnitTest` (último informe revisado en 0.1: 83 pruebas, 0 fallos; comprobar el resultado de cada ejecución)
   - `./gradlew compileDemoKotlin` o `assembleDemo`
 - Si tocas `infra/`: `npm run test:rules` (requiere JDK 21+).
 - No hagas push ni merge a `main`: el integrador revisa y une.
 
-## Plan sugerido (en orden)
+## Referencia histórica T1–T5 (no es el orden de ejecución)
 
-### T1 — MVVM de la IA (prioridad máxima)
-Crear `presentation/AssistantViewModel.kt` con `StateFlow<AssistantUiState>` (Idle, Loading, Success, Error). Mover las llamadas a `EmpuAssistant` de `OpportunityAssistantDialog.kt` y `ResumeAssistantScreen.kt` al ViewModel; la UI solo observa y emite eventos. Conservar `notice` del contrato anti-invención y los mensajes de `assistantErrorMessage`. Pruebas unitarias del ViewModel con un asistente falso.
+Los apartados siguientes se conservan como antecedentes. Los pasos, responsables y criterios vigentes son los del documento 23; no iniciar T2–T5 por este orden histórico.
+
+### Prioridad vigente de IA — docs/22
+
+1. **Datos estructurados:** aprobar e incorporar `Experience`, `Evidence` y `Requirement`, con educación y habilidades asociadas. Mantener compatibilidad con los textos existentes y conservar la procedencia de cada dato.
+2. **Perfil desde PDF con citas:** extraer texto, validar citas y permitir aceptar o rechazar cada elemento. Incluir bitácora a experiencia y diagnóstico de calidad del CV. Un PDF no convierte datos declarados en hechos confirmados.
+3. **Requisitos estructurados:** proponer requisitos desde la descripción de la oportunidad y confirmarlos con quien publica antes de utilizarlos en evaluaciones.
+4. **Candidatura:** evaluación por requisito con evidencias, adaptación de CV por sección y presentación, integradas en la postulación. Usar reglas para condiciones estructuradas, sin puntaje opaco. Información ausente significa «no indicado».
+5. **Resumen de candidatos en servidor:** verificar permisos sobre las postulaciones, limitar uso y registrar solicitudes. Sin atributos protegidos, puntajes ni selección automática.
+
+Entrevistas y búsqueda conversacional quedan después de estas fases. No incorporar IA para sugerir mensajes ni para explicar Actividad: usar plantillas o reglas. Conservar Firebase AI Logic para las operaciones personales autorizadas.
+
+**Puerta de aprobación:** no implementar modelos, migraciones ni nuevas operaciones de IA hasta que el usuario apruebe la propuesta de datos.
+
+### T1 — MVVM de la IA (completada en `codex/t1-assistant-viewmodel`)
+`ui/AssistantViewModel.kt` expone `StateFlow<AssistantUiState>` (Idle, Loading, Success, Error), recibe eventos y realiza las llamadas mediante `AssistantGateway`. Conserva `notice` y los mensajes de `assistantErrorMessage`. Tiene pruebas con asistente falso. Esta base se reutiliza para la prioridad vigente de IA.
 
 ### T2 — MVVM de Mensajes, Bandeja y Bitácora
 `ConversationViewModel` (mensajes, estado de postulación, bloqueos, envío con bandeja de salida `data/MessageOutbox.kt`, reportes), `InboxViewModel` y `JournalViewModel`, cada uno con `StateFlow`. Las pantallas dejan de crear repositorios. Mantener el envío idempotente.
