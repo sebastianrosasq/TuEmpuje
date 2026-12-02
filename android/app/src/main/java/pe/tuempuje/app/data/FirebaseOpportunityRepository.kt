@@ -58,9 +58,10 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
     private fun subscription(registration: com.google.firebase.firestore.ListenerRegistration) = Subscription { registration.remove() }
 
     override fun observeProfile(uid: String, callback: (Result<OpportunityProfileSnapshot>) -> Unit): Subscription = subscription(
-        firestore.collection("users").document(uid).addSnapshotListener { profile, error ->
+        firestore.collection("users").document(uid).addSnapshotListener(MetadataChanges.INCLUDE) { profile, error ->
             if (error != null || profile == null) callback(Result.failure(error ?: IllegalStateException("Perfil no disponible")))
             else {
+                if (profile.metadata.hasPendingWrites()) return@addSnapshotListener
                 val snapshot = OpportunityProfileSnapshot(
                     exists = profile.exists(),
                     applicationProfile = ApplicationProfile(profile.getString("displayName").orEmpty(), profile.getString("skills").orEmpty(), profile.getString("experience").orEmpty(), profile.getString("availability").orEmpty(), profile.getString("district").orEmpty(), profile.getString("education").orEmpty(), profile.getString("portfolio").orEmpty()),

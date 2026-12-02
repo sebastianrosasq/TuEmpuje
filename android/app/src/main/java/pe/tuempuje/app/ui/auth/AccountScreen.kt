@@ -291,6 +291,7 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
             state.uid == null && auth.currentUser?.isAnonymous == false -> Unit
             state.uid != null && state.loading && state.displayName.isBlank() -> Unit
             state.uid == null -> AuthForm(account, state.loading, state.error != null, onRecover = { account.clearFeedback(); showRecovery = true })
+            state.needsProfile -> MinimalProfileFlow(state, account)
             state.profileLoadFailed -> ProfileUnavailable(account, state.loading) { confirmSignOut = true }
             else -> ProfileForm(state, account, isEmployer, onShowExperience = { showExperience = true }, onSignOut = { confirmSignOut = true })
         }

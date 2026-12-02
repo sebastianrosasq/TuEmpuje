@@ -73,17 +73,9 @@ import pe.tuempuje.app.ui.auth.forms.*
 @Composable
 internal fun AuthForm(account: AccountViewModel, loading: Boolean, hasError: Boolean, onRecover: () -> Unit) {
     var register by rememberSaveable { mutableStateOf(false) }
-    var name by rememberSaveable { mutableStateOf("") }
-    var dni by rememberSaveable { mutableStateOf("") }
-    var documentType by rememberSaveable { mutableStateOf("DNI") }
-    var phone by rememberSaveable { mutableStateOf("") }
-    var nationality by rememberSaveable { mutableStateOf("") }
-    var district by rememberSaveable { mutableStateOf("") }
-    var organization by rememberSaveable { mutableStateOf("") }
     val preferences = LocalAppPreferences.current
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
     var attempted by rememberSaveable { mutableStateOf(false) }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var emailFocused by remember { mutableStateOf(false) }
@@ -94,6 +86,11 @@ internal fun AuthForm(account: AccountViewModel, loading: Boolean, hasError: Boo
     val scope = rememberCoroutineScope()
     val mood = accountEmpuMood(loading, hasError, emailFocused, passwordFocused, passwordVisible)
 
+    if (register) {
+        RegistrationCredentials(account, loading, onBack = { register = false; account.clearFeedback() })
+        return
+    }
+
     Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Empu(mood, Modifier.align(Alignment.CenterHorizontally).size(120.dp))
@@ -102,38 +99,6 @@ internal fun AuthForm(account: AccountViewModel, loading: Boolean, hasError: Boo
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
             )
-            if (register) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(80) },
-                    label = { Text("Nombre y apellido") },
-                    enabled = !loading,
-                    singleLine = true,
-                    isError = attempted && name.trim().length !in 2..80,
-                    supportingText = if (attempted && name.trim().length !in 2..80) { { Text("Ingresa tu nombre completo") } } else null,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                DocumentField(documentType, dni, !loading, onTypeChange = { documentType = it; dni = "" }, onValueChange = { dni = it }, showError = attempted)
-                OutlinedTextField(
-                    value = phone, onValueChange = { phone = it.filter(Char::isDigit).take(9) },
-                    label = { Text("Celular") }, enabled = !loading, singleLine = true,
-                    isError = attempted && !phone.matches(Regex("9[0-9]{8}")),
-                    supportingText = if (attempted && !phone.matches(Regex("9[0-9]{8}"))) { { Text("Ingresa un celular peruano de 9 dígitos") } } else null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(value = nationality, onValueChange = { nationality = it.take(80) }, label = { Text("Nacionalidad (opcional)") }, enabled = !loading, singleLine = true,
-                    isError = attempted && nationality.trim().length > 80,
-                    supportingText = if (attempted && nationality.trim().length > 80) { { Text("Máximo 80 caracteres") } } else null,
-                    modifier = Modifier.fillMaxWidth())
-                if (preferences?.purpose == "employer") {
-                    OutlinedTextField(value = district, onValueChange = { district = it.take(100) }, label = { Text("Distrito donde necesitas apoyo") }, enabled = !loading, singleLine = true,
-                        isError = attempted && district.trim().length !in 2..100,
-                        supportingText = if (attempted && district.trim().length !in 2..100) { { Text("Ingresa tu distrito") } } else null,
-                        modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = organization, onValueChange = { organization = it.take(100) }, label = { Text("Nombre de la empresa") }, enabled = !loading, singleLine = true, isError = attempted && organization.trim().length !in 2..100, supportingText = if (attempted && organization.trim().length !in 2..100) { { Text("Ingresa el nombre de la empresa") } } else null, modifier = Modifier.fillMaxWidth())
-                }
-                Text("Tu documento y celular se guardan en tu perfil privado, su formato no verifica tu identidad", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
@@ -165,21 +130,11 @@ internal fun AuthForm(account: AccountViewModel, loading: Boolean, hasError: Boo
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth().onFocusChanged { passwordFocused = it.isFocused },
             )
-            if (register) {
-                OutlinedTextField(value = confirmPassword, onValueChange = { confirmPassword = it }, enabled = !loading,
-                    label = { Text("Confirmar contraseña") }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    isError = attempted && (confirmPassword.isEmpty() || confirmPassword != password),
-                    supportingText = if (attempted && (confirmPassword.isEmpty() || confirmPassword != password)) { { Text("Las contraseñas deben coincidir") } } else null,
-                    modifier = Modifier.fillMaxWidth())
-            }
             AppPrimaryButton(
                 label = if (register) "Crear cuenta" else "Entrar",
                 onClick = {
                     attempted = true
-                    if (register) {
-                        if (confirmPassword.isNotEmpty() && confirmPassword == password) account.register(name, email, password, dni, phone, nationality, preferences?.purpose ?: "worker", preferences?.interests.orEmpty(), district, organization, documentType)
-                    } else account.signIn(email, password)
+                    account.signIn(email, password)
                 },
                 enabled = !loading,
             )
@@ -220,7 +175,7 @@ internal fun AuthForm(account: AccountViewModel, loading: Boolean, hasError: Boo
             if (!register) {
                 TextButton(enabled = !loading, onClick = onRecover) { Text("Recuperar contraseña") }
             }
-            TextButton(enabled = !loading, onClick = { register = !register; password = ""; confirmPassword = ""; attempted = false; account.clearFeedback() }) {
+            TextButton(enabled = !loading, onClick = { register = !register; password = ""; attempted = false; account.clearFeedback() }) {
                 Text(if (register) "Ya tengo una cuenta" else "Crear una cuenta")
             }
         }

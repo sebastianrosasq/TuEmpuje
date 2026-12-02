@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 3.4 — Registro y perfil mínimo guiados
+
+Implementado en `codex/3.4`: creación inicial con correo/contraseña, verificación y términos antes del perfil; tres pantallas para nombre/celular, distrito/intereses y disponibilidad o empresa. Las contraseñas permanecen solo en memoria. Disponibilidad usa opciones editables; errores visibles junto al paso, botón Atrás y borrador de presentación conservado con rememberSaveable. El ViewModel valida y guarda el perfil completo en una operación.
+
+SaveableStateHolder conserva la navegación del contenido mientras aparece verificación/perfil, para volver al recorrido de la oportunidad. La observación del perfil espera confirmación de servidor, sin avanzar con escrituras pendientes. Compilación demo correcta, incluido el ajuste final de metadatos. No se midió el objetivo de tres minutos ni el retorno físico al detalle; pendiente de teléfono. No se ejecutaron baterías de pruebas.
+
+Se consultó ui-ux-pro-max: las dos búsquedas focalizadas de formularios en el dataset Compose no devolvieron una coincidencia verificable. Se aplicó su guía general de errores claros, avance visible, tamaño de controles y conservación de datos, sin atribuir recomendaciones específicas inexistentes.
+
 ## Paso 3.3 — Exploración como visitante
 
 Implementado en `codex/3.3`: inicio de sesión anónima al abrir sin cuenta, feed público sin consultas a perfiles/postulaciones privadas, navegación de visitante y CTA explícita de registro en el detalle. Actividad, mensajes y publicación ofrecen ir a la cuenta. No se programa el worker privado para visitantes.

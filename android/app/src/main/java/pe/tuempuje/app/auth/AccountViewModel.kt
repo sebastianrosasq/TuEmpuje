@@ -84,6 +84,55 @@ class AccountViewModel(
         }
     }
 
+    fun createAccount(email: String, password: String) {
+        val cleanEmail = email.trim()
+        validateCredentials(cleanEmail, password, registering = true)?.let {
+            mutableState.value = mutableState.value.copy(error = it)
+            return
+        }
+        runOperation(timeoutMessage = "No se confirmó el registro. Intenta iniciar sesión antes de repetirlo") {
+            val user = withTimeout(12_000) {
+                val guest = auth.currentUser?.takeIf { it.isAnonymous }
+                if (guest != null) guest.linkWithCredential(EmailAuthProvider.getCredential(cleanEmail, password)).await().user
+                else auth.createUserWithEmailAndPassword(cleanEmail, password).await().user
+            } ?: error("No se creó la cuenta")
+            mutableState.value = signedIn(user).copy(needsProfile = true)
+            try {
+                withTimeout(12_000) { sendVerification(user) }
+                verificationRetryAt = android.os.SystemClock.elapsedRealtime() + 60_000
+                mutableState.value = mutableState.value.copy(message = "Revisa tu correo para verificar tu cuenta")
+            } catch (failure: CancellationException) {
+                if (failure !is TimeoutCancellationException) throw failure
+                mutableState.value = mutableState.value.copy(message = "Tu cuenta está creada. Puedes reenviar el enlace")
+            } catch (_: Exception) {
+                mutableState.value = mutableState.value.copy(message = "Tu cuenta está creada. Puedes reenviar el enlace")
+            }
+        }
+    }
+
+    fun completeRegistration(name: String, phone: String, district: String, interests: Set<String>,
+        availability: String, employer: Boolean, organization: String) {
+        val failure = validateName(name.trim()) ?: identityError("", phone.trim(), "DNI") ?: when {
+            district.trim().length !in 2..100 -> "Selecciona tu distrito"
+            !employer && availability.trim().length !in 2..200 -> "Indica cuándo estás disponible"
+            employer && organization.trim().length !in 2..100 -> "Ingresa el nombre de la empresa"
+            else -> null
+        }
+        if (failure != null) { mutableState.value = mutableState.value.copy(error = failure); return }
+        val user = auth.currentUser?.takeIf { !it.isAnonymous } ?: return
+        if (!user.isEmailVerified) { mutableState.value = mutableState.value.copy(error = "Primero verifica tu correo"); return }
+        runOperation {
+            withTimeout(12_000) {
+                profiles.merge(user.uid, mapOf("uid" to user.uid, "displayName" to name.trim(), "email" to user.email.orEmpty(),
+                    "phone" to phone.trim(), "dni" to "", "documentType" to "DNI", "district" to district.trim(),
+                    "interests" to interests.sorted(), "availability" to availability.trim(),
+                    "role" to if (employer) "employer" else "worker", "accountType" to if (employer) "company" else "person",
+                    "organization" to organization.trim()))
+            }
+            loadProfile(user)
+        }
+    }
+
     fun signIn(email: String, password: String) {
         val emailValue = email.trim()
         val validation = validateCredentials(emailValue, password)

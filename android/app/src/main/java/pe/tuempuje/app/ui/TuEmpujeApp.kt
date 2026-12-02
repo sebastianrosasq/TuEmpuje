@@ -86,6 +86,7 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
     val verificationAccount: pe.tuempuje.app.auth.AccountViewModel? = services?.let {
         viewModel(factory = pe.tuempuje.app.auth.AccountViewModelFactory(it.auth, it.firestore))
     }
+    val appStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val verificationState = verificationAccount?.state?.collectAsState()?.value
     LaunchedEffect(services, verificationState?.uid, verificationState?.anonymousSession) {
         if (services != null && services.auth.currentUser == null) verificationAccount?.browseAnonymously()
@@ -113,7 +114,7 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
             Box(Modifier.fillMaxSize()) {
                 if (verificationState?.uid != null && !verificationState.emailVerified && resetCode == null) {
                     pe.tuempuje.app.ui.auth.EmailVerificationScreen(verificationState, verificationAccount!!)
-                } else if (choosePurpose && !model.isGuest && resetCode == null) PurposeScreen(if (model.profileLoaded && model.profileAccountType == null) null else preferences?.purpose, preferences?.interests.orEmpty(), purposeSaving, purposeError, requireCompanyName = model.userId != null && model.profileLoaded, initialCompanyName = model.profileOrganization, onCancel = { choosePurpose = false }) { role, interests, companyName ->
+                } else if (choosePurpose && !model.isGuest && model.profileLoaded && resetCode == null) PurposeScreen(if (model.profileLoaded && model.profileAccountType == null) null else preferences?.purpose, preferences?.interests.orEmpty(), purposeSaving, purposeError, requireCompanyName = model.userId != null && model.profileLoaded, initialCompanyName = model.profileOrganization, onCancel = { choosePurpose = false }) { role, interests, companyName ->
                     purposeError = null
                     if (model.userId == null) {
                         preferences?.updatePurpose(role, interests)
@@ -132,9 +133,11 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
                             AccountScreen(services.auth, services.firestore, onSettings = {}, onSaved = {}, onChoosePurpose = { choosePurpose = true }, resetCode = resetCode, onResetConsumed = onResetConsumed, authGate = true)
                         }
                     }
-                } else if (services != null) TuEmpujeContent(services, model, resetCode, onResetConsumed, notificationDestination, notificationRevision, onChoosePurpose = { choosePurpose = true })
+                } else if (services != null) appStateHolder.SaveableStateProvider("app-navigation") {
+                    TuEmpujeContent(services, model, resetCode, onResetConsumed, notificationDestination, notificationRevision, onChoosePurpose = { choosePurpose = true })
+                }
                 else Box(Modifier.safeDrawingPadding().padding(22.dp)) { AppNotice("No se pudo conectar con el servicio de cuentas") }
-                if (services != null && !model.isGuest && model.userId != null && model.profileLoaded) ConsentGate(model.userId) { services.auth.signOut() }
+                if (services != null && verificationState?.uid != null && verificationState.emailVerified) ConsentGate(verificationState.uid) { services.auth.signOut() }
                 if (showIntro) WelcomeIntro { showIntro = false; preferences?.markIntroSeen() }
             }
         }
