@@ -263,6 +263,22 @@ service cloud.firestore {
         && request.resource.data.platform == 'android' && request.resource.data.updatedAt == request.time;
       allow delete: if ownsDevice();
     }
+    match /companies/{companyId}/reviews/{reviewId} {
+      function validReviewScore(score) { return score is int && score >= 1 && score <= 5; }
+      allow read: if request.auth != null;
+      allow create: if verifiedEmail() && active(request.auth.uid) && active(companyId)
+        && request.auth.uid != companyId
+        && request.resource.data.keys().hasOnly(['authorId', 'opportunityId', 'overall', 'communication', 'conditions', 'respect', 'createdAt'])
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.opportunityId is string
+        && reviewId == request.resource.data.opportunityId + '_' + request.auth.uid
+        && get(/databases/$(database)/documents/opportunities/$(request.resource.data.opportunityId)).data.ownerId == companyId
+        && confirmedCareerWork(request.auth.uid, request.resource.data.opportunityId)
+        && validReviewScore(request.resource.data.overall) && validReviewScore(request.resource.data.communication)
+        && validReviewScore(request.resource.data.conditions) && validReviewScore(request.resource.data.respect)
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
     match /companyVerifications/{uid} {
       // This projection contains only reviewed public identity, never the RUC/domain.
       allow get: if request.auth != null;

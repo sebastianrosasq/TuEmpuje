@@ -441,3 +441,9 @@ El usuario descartó HTML, mercado, diferencial y resultados. Se entregó un nue
 - Rama `codex/9.6`. Repositorio, ViewModel/StateFlow y pantalla desde Mensajes, últimos 100 eventos con fecha, lectura individual y enlace a conversación o Actividad. Los eventos los crea exclusivamente el servidor; la app solo puede cambiar `read` a true. Suscripción limitada y retirada al liberar el ViewModel.
 - Agregado caso de reglas para privacidad, confirmación y denegación de eventos inventados. Batería no ejecutada por instrucción del usuario. Carga/sintaxis de reglas local correcta; `compileDemoKotlin` correcto (20 s) tras corregir UID nullable.
 - Pendiente: despliegue conjunto de reglas tras fase 10 y recorrido FCM con dos teléfonos. El historial no incorpora recordatorios locales ni promete entrega instantánea.
+
+## Paso 10.1 — Valoraciones de trabajos confirmados
+
+- Rama `codex/10.1`. Valoración 1–5 general y en comunicación, condiciones y respeto, solo después del cierre confirmado por las dos partes. Registro único e inmutable por trabajo/persona; reglas niegan autoevaluación y terceros. Promedio y número calculados mediante agregación Firestore, sin descargar el historial. Sin publicar nombre ni CV del autor.
+- La eliminación de cuenta incluye las nuevas valoraciones por autor, empresa y trabajo. Índices de colección de grupo preparados. Casos de reglas agregados, sin ejecutar la batería por instrucción del usuario.
+- Compilación demo correcta (2 min 2 s tras recuperar el entorno). La primera compilación y el arranque de emulador se interrumpieron por fallo del entorno Windows; no se atribuye validación de reglas a esa ejecución. Despliegue conjunto y comprobación entre cuentas pendientes.

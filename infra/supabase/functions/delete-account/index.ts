@@ -25,6 +25,7 @@ async function deleteTree(path: string, deadline: number): Promise<void> {
 async function deleteRelated(row: Row, deadline: number) {
   const id = row.path.split("/").pop()!;
   if (row.path.startsWith("opportunities/")) {
+    while (true) { const reviews = await queryDocuments("reviews", "opportunityId", id, 25, true); if (!reviews.length) break; for (const review of reviews) await deleteTree(review.path, deadline); }
     for (const [collection, field] of [["reports", "opportunityId"], ["conversationReports", "opportunityId"], ["workReferences", "opportunityId"], ["moderationActions", "opportunityId"]]) {
       while (true) { const page = await queryDocuments(collection, field, id); if (!page.length) break; for (const item of page) await deleteRelated(item, deadline); }
     }
@@ -94,6 +95,8 @@ Deno.serve(endpoint(async (session, body) => {
       stage = 3; await commit([patchWrite(markerPath, { stage })]);
     }
     if (stage === 3) {
+      while (true) { const reviews = await queryDocuments("reviews", "authorId", session.uid, 25, true); if (!reviews.length) break; for (const review of reviews) await deleteTree(review.path, deadline); }
+      await deleteTree(`companies/${session.uid}`, deadline);
       for (const [collection, field] of [["workReferences", "workerId"], ["workReferences", "authorId"], ["reports", "reporterId"], ["conversationReports", "reporterId"], ["conversationReports", "applicantId"], ["assistantRequests", "ownerId"], ["notificationEvents", "senderId"], ["notificationEvents", "recipientId"], ["serverQuotas", "ownerId"]]) {
         while (true) { const rows = await queryDocuments(collection, field, session.uid); if (!rows.length) break; for (const row of rows) await deleteRelated(row, deadline); }
       }

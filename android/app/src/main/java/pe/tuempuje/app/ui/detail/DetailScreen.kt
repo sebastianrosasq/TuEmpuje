@@ -220,6 +220,7 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
                         }
                     }
                     if (services != null && opportunity.publicBusinessName.isNotBlank()) pe.tuempuje.app.ui.auth.VerifiedCompanyBadge(services, opportunity.ownerId, opportunity.publicBusinessName)
+                    if (services != null && opportunity.publicBusinessName.isNotBlank()) CompanyReviewsPanel(services, opportunity, model.userId, model.applications[opportunity.id] == "completed" && model.confirmedWork[opportunity.id] == true)
                     if (opportunity.publicBusinessSector.isNotBlank()) DetailRow("Rubro", opportunity.publicBusinessSector)
                     if (opportunity.publicBusinessDescription.isNotBlank()) Text(opportunity.publicBusinessDescription, style = MaterialTheme.typography.bodyMedium)
                     Text("Datos declarados por quien publica. TuEmpuje no certifica identidad ni condiciones; confirma los detalles antes de compartir información.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

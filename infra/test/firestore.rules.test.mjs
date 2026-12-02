@@ -959,3 +959,16 @@ test('notification history is private and clients can only acknowledge server ev
   await assertFails(updateDoc(mine,{title:'Texto cambiado'}));
   await assertFails(setDoc(doc(user('trabajador'),'users/trabajador/notifications/falso'),{read:false}));
 });
+
+test('company reviews require a confirmed completed work and cannot be duplicated or edited', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db=context.firestore(); await setDoc(doc(db,'opportunities/trabajo'), {...opportunity('cliente'),createdAt:Timestamp.now(),updatedAt:Timestamp.now()});
+    await setDoc(doc(db,'opportunities/trabajo/applications/trabajador'), {...application('trabajador'),status:'completed',workerConfirmedAt:Timestamp.now(),createdAt:Timestamp.now()});
+  });
+  const review={authorId:'trabajador',opportunityId:'trabajo',overall:4,communication:5,conditions:4,respect:5,createdAt:serverTimestamp()};
+  const ref=doc(user('trabajador'),'companies/cliente/reviews/trabajo_trabajador');
+  await assertSucceeds(setDoc(ref,review));
+  await assertFails(updateDoc(ref,{overall:1}));
+  await assertFails(setDoc(doc(user('tercero'),'companies/cliente/reviews/trabajo_tercero'),{...review,authorId:'tercero'}));
+  await assertFails(setDoc(doc(user('cliente'),'companies/cliente/reviews/trabajo_cliente'),{...review,authorId:'cliente'}));
+});
