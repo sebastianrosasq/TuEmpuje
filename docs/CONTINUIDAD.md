@@ -8,6 +8,8 @@ El usuario pide conservar el contexto, no mezclar iniciativas y mejorar sobre la
 
 ## Punto de reanudación
 
+- Decisión más reciente: el usuario APROBÓ el modelo escalonado final y pidió conservar vestuario útil y explorar más. Referencia menta preservada en `docs/assets/empu/identidad-aprobada/empu-base-menta.png`; lámina previa conservada en `vestuario/referencias-conservadas-v1.png`. Nueva `vestuario/coleccion-vestuario-v1.png`: En marcha, Primer empleo, Creativo, Cafetería, Tecnología, Aprendiz, Logística y Organización. Identidad aprobada, nuevos conjuntos pendientes de revisión. Android/PNG canónicos anteriores sin cambios; sin rig ni animaciones nuevas.
+
 - Última dirección del usuario: aclarar el Empu BASE original al verde menta de la lámina de seis variantes, conservando su forma. Propuesta en `docs/assets/empu/propuestas/empu-base-menta-v1.png`; sin ropa ni cambios estructurales nuevos. Versiones anteriores preservadas. Sin implementación Android/Rive; requiere pulido de bordes antes de producción.
 
 - Último pedido: cambios de forma de Empu, no solo prendas. Nueva comparación `docs/assets/empu/propuestas/empu-cambios-de-forma-v3.png` con seis anatomías: Compacto, En avance, Modular, Cinta viva, Orgánico y Plegado. Propuestas estáticas, sin selección ni integración. Conservar el primer Empu y todos los avances anteriores; no confundir exploración con identidad final.

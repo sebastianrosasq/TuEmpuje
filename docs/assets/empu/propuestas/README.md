@@ -1,5 +1,7 @@
 # Propuesta visual de Empu para Rive
 
+**Decisión posterior:** el usuario aprobó como modelo final el Empu escalonado y pasó a explorar vestimentas. Referencia de identidad en `../identidad-aprobada/`; conjuntos conservados y colección nueva en `../vestuario/`. Las alternativas morfológicas de este directorio quedan como antecedentes. No hay cambio de mascota en Android ni rig Rive todavía.
+
 ## Dirección vigente: recuperar al Empu original
 
 Último ajuste solicitado: `empu-base-menta-v1.png` aclara la versión original refinada a menta, usando la opción Menta de la lámina del usuario como referencia de color. Herramienta: image_gen integrado. Prompt completo en `empu-base-menta-v1-prompt.txt`. Se preservan escalones, rostro, saludo y pies; sin ropa ni cintas. PNG de exploración con canal alfa; requiere pulido de bordes para producción, no es el recurso final de Android. Referencia anterior intacta.
