@@ -326,9 +326,18 @@ internal fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityView
                 composable("guardados") { DestinationSurface { SavedScreen(model, onBack = { nav.popBackStack() }, onExplore = { openDestination("explorar") }) { nav.navigate("detalle/$it") } } }
                 composable("detalle/{id}") { entry ->
                     val opportunity = model.find(entry.arguments?.getString("id").orEmpty())
-                    DestinationSurface { DetailScreen(opportunity, model, services = services, onBack = { nav.popBackStack() }, onCandidates = { nav.navigate("candidatos/$it") }, onEdit = { nav.navigate("editar/$it") }, onProfile = { openWorkProfile = true; nav.navigate("perfil") { launchSingleTop = true } }, onPrepareCv = { id -> model.find(id)?.let { job -> cvOpportunityId = job.id; cvOpportunityTitle = job.title; cvOpportunityRequirements = job.requirements; nav.navigate("perfil") { launchSingleTop = true } } }, onChat = { job, applicant -> nav.navigate("conversacion/$job/$applicant") }, onApplied = {
+                    DestinationSurface { DetailScreen(opportunity, model, services = services, onDuplicate = { nav.navigate("duplicar/$it") }, onBack = { nav.popBackStack() }, onCandidates = { nav.navigate("candidatos/$it") }, onEdit = { nav.navigate("editar/$it") }, onProfile = { openWorkProfile = true; nav.navigate("perfil") { launchSingleTop = true } }, onPrepareCv = { id -> model.find(id)?.let { job -> cvOpportunityId = job.id; cvOpportunityTitle = job.title; cvOpportunityRequirements = job.requirements; nav.navigate("perfil") { launchSingleTop = true } } }, onChat = { job, applicant -> nav.navigate("conversacion/$job/$applicant") }, onApplied = {
                         scope.launch { snackbar.showSnackbar("Postulación enviada") }
                     }) }
+                }
+                composable("duplicar/{id}") { entry ->
+                    val source = model.find(entry.arguments?.getString("id").orEmpty())
+                    DestinationSurface {
+                        if (source?.own == true) PublishScreen(services, model, onBack = { nav.popBackStack() }, onAccount = { openDestination("perfil") }, duplicate = source) {
+                            activityRevision++; openDestination("actividad")
+                            scope.launch { snackbar.showSnackbar("Nueva oportunidad enviada. Consulta su estado en Actividad") }
+                        } else AppEmptyState("Publicación no disponible", "Solo puedes duplicar tus propias oportunidades")
+                    }
                 }
                 composable("editar/{id}") { entry ->
                     DestinationSurface { EditOpportunityScreen(model.find(entry.arguments?.getString("id").orEmpty()), model, onBack = { nav.popBackStack() }) }

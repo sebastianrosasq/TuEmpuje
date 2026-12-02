@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 6.3 — Duplicación segura y plantillas por categoría
+
+Implementado localmente en `codex/6.3`: detalle propio abre un borrador nuevo para duplicar; conserva tareas, requisitos, modalidad, ubicación, condiciones y vacantes. Solo copia pago si cantidad/unidad son inequívocas; exige volver a indicar fecha/horario y genera nueva vigencia. Las preguntas llevan IDs nuevos. No copia postulaciones, conversaciones, estado ni aprobaciones. La revisión y publicación siguen siendo explícitas.
+
+Se ampliaron las plantillas existentes hasta cubrir las once categorías, sin introducir pagos ni horarios inventados. Las preguntas del borrador se conservan mediante SavedStateHandle ante recreación del proceso. Publicación continúa usando el perfil y permisos de la cuenta actual.
+
+Compilación demo correcta y diff sin errores de espacios. No se tocaron reglas. Recorrido físico y comprobación con dos cuentas pendientes, sin atribuirlos a la compilación. Fase 6 implementada localmente; la activación de reglas y comprobación real de IA permanecen pendientes. Siguiente paso: 7.1, evaluación por requisito sin porcentaje opaco.
+
 ## Paso 6.2 — Preguntas de filtro y respuestas trazables
 
 Implementado localmente en `codex/6.2`: hasta tres preguntas de sí/no, número o texto, obligatorias u opcionales, con condiciones de filtro. La empresa define la respuesta necesaria o el mínimo numérico; texto libre requiere revisión humana. Formulario con plantilla de disponibilidad y edición/quitar; respuestas en la postulación, copia inmutable de las preguntas, vista de candidato y filtro «Revisar condiciones». Ninguna respuesta provoca rechazo automático ni borrado.

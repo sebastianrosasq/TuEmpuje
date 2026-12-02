@@ -50,7 +50,7 @@ import pe.tuempuje.app.ui.profile.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewModel, onBack: () -> Unit, onAccount: () -> Unit, onPublished: () -> Unit) {
+internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewModel, onBack: () -> Unit, onAccount: () -> Unit, duplicate: pe.tuempuje.app.domain.model.Opportunity? = null, onPublished: () -> Unit) {
     val criteriaModel: RequirementsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = remember(services) {
         object : androidx.lifecycle.ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -91,6 +91,22 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
     var choosingDeadline by rememberSaveable { mutableStateOf(false) }
     var showAiInfo by rememberSaveable { mutableStateOf(false) }
     var pendingAiDraft by remember { mutableStateOf<AssistantOpportunity?>(null) }
+    var duplicateLoaded by rememberSaveable(duplicate?.id) { mutableStateOf(false) }
+    LaunchedEffect(duplicate?.id) {
+        val original = duplicate?.takeIf { it.own } ?: return@LaunchedEffect
+        if (!duplicateLoaded) {
+            title = original.title; description = original.description; requirements = original.requirements
+            location = original.location; category = original.category; vacancies = original.vacancies.toString()
+            noExperience = original.noExperienceRequired; workMode = original.workMode
+            contractType = original.contractType; jornada = original.jornada; minimumEducation = original.minimumEducation; experienceMonths = original.experienceMonths
+            val payment = duplicatePayment(original.pay)
+            payAmount = payment?.first.orEmpty(); payUnit = payment?.second ?: "Por tarea"
+            duration = ""; selectedDate = null; flexibleDate = false; applicationDeadline = null
+            criteriaModel.reset(); questionsModel.reset()
+            original.screeningQuestions.forEach { questionsModel.save(it.copy(id = java.util.UUID.randomUUID().toString())) }
+            duplicateLoaded = true
+        }
+    }
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
     val today = LocalDate.now()
@@ -245,6 +261,7 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
             AppNotice("Inicia sesión para publicar una oportunidad")
             OutlinedButton(onClick = onAccount, modifier = Modifier.fillMaxWidth()) { Text("Ir a mi cuenta") }
         }
+        if (duplicate != null) AppNotice("Borrador nuevo: revisa pago y requisitos, y elige fecha y horario. No se copian postulaciones ni conversaciones.")
         model.error?.let { AppNotice(it, isError = true) }
         Text("Paso ${step + 1} de 3 · ${listOf("Trabajo", "Condiciones", "Revisión")[step]}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         LinearProgressIndicator(progress = { (step + 1) / 3f }, modifier = Modifier.fillMaxWidth())

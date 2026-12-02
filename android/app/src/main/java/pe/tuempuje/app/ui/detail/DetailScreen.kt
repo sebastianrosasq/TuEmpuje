@@ -58,7 +58,7 @@ import pe.tuempuje.app.ui.candidates.*
 import pe.tuempuje.app.ui.profile.*
 
 @Composable
-internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel, onBack: () -> Unit, onCandidates: (String) -> Unit, onEdit: (String) -> Unit, onProfile: () -> Unit, onPrepareCv: (String) -> Unit, onChat: (String, String) -> Unit, onApplied: () -> Unit, services: pe.tuempuje.app.data.FirebaseServices? = null) {
+internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel, onBack: () -> Unit, onCandidates: (String) -> Unit, onEdit: (String) -> Unit, onProfile: () -> Unit, onPrepareCv: (String) -> Unit, onChat: (String, String) -> Unit, onApplied: () -> Unit, onDuplicate: (String) -> Unit = {}, services: pe.tuempuje.app.data.FirebaseServices? = null) {
     val answersModel: ScreeningAnswersViewModel = androidx.lifecycle.viewmodel.compose.viewModel(key = "answers/${opportunity?.id}/${model.userId}")
     val screeningResponses by answersModel.answers.collectAsState()
     var confirmApplication by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
@@ -376,6 +376,7 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
                     else TextButton(onClick = { model.clearError(); showReport = true }) { Text("Reportar oportunidad") }
                 }
             } else {
+                OutlinedButton(onClick = { onDuplicate(opportunity.id) }, enabled = !model.busy, modifier = Modifier.fillMaxWidth()) { Text("Duplicar como nueva oportunidad") }
                 Text("Es tu oportunidad · ${opportunity.selectedCount} de ${opportunity.vacancies} vacantes seleccionadas", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FilledTonalButton(onClick = { onCandidates(opportunity.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Ver postulaciones") }
                 if (opportunity.publicBusinessName.isNotBlank()) TextButton(enabled = !model.busy, onClick = { confirmHideBusiness = true }) { Text("Dejar de mostrar datos del negocio") }

@@ -13,16 +13,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import pe.tuempuje.app.domain.model.*
 import java.util.UUID
 
-internal class ScreeningQuestionsViewModel : ViewModel() {
-    private val mutable = MutableStateFlow<List<ScreeningQuestion>>(emptyList())
+internal class ScreeningQuestionsViewModel(private val saved: androidx.lifecycle.SavedStateHandle) : ViewModel() {
+    private val mutable = MutableStateFlow(runCatching {
+        com.google.gson.Gson().fromJson<List<ScreeningQuestion>>(saved.get<String>("questionsJson") ?: "[]", object : com.google.gson.reflect.TypeToken<List<ScreeningQuestion>>() {}.type)
+            .filter { it.validationError() == null }.take(3)
+    }.getOrDefault(emptyList()))
+    private fun persist() { saved["questionsJson"] = com.google.gson.Gson().toJson(mutable.value) }
     val questions = mutable.asStateFlow()
     fun save(question: ScreeningQuestion) {
         if (question.validationError() != null) return
         mutable.value = if (mutable.value.any { it.id == question.id }) mutable.value.map { if (it.id == question.id) question else it }
             else (mutable.value + question).take(3)
+        persist()
     }
-    fun remove(id: String) { mutable.value = mutable.value.filterNot { it.id == id } }
-    fun reset() { mutable.value = emptyList() }
+    fun remove(id: String) { mutable.value = mutable.value.filterNot { it.id == id }; persist() }
+    fun reset() { mutable.value = emptyList(); persist() }
 }
 
 @Composable
