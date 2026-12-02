@@ -16,6 +16,7 @@ import java.util.UUID
 
 internal data class ApplicationCvChoice(val id: String, val name: String, val uri: String, val draft: ResumeDraft? = null)
 internal interface ApplicationCvGateway {
+    suspend fun accountIssue(): String?
     suspend fun available(): List<ApplicationCvChoice>
     suspend fun limit(): Int
     suspend fun read(uri: String, name: String): CvUpload
@@ -26,6 +27,14 @@ internal class ApplicationCvRepository(context: Context, private val services: F
     private val context = context.applicationContext
     private val drafts = ResumeDraftStore(this.context)
     private fun own() { require(services.auth.currentUser?.uid == uid) { "Tu sesión cambió" } }
+    override suspend fun accountIssue(): String? {
+        own()
+        val identity = services.auth.currentUser ?: return "Inicia sesión antes de enviar"
+        if (identity.getIdToken(false).await()?.claims?.get("email_verified") != true) return "Verifica tu correo desde tu cuenta antes de enviar"
+        val profile = services.firestore.collection("users").document(uid).get(com.google.firebase.firestore.Source.SERVER).await()
+        if (profile.getString("accountType") != "person") return "Las postulaciones requieren una cuenta personal"
+        return pe.tuempuje.app.auth.identityError(profile.getString("dni").orEmpty(), profile.getString("phone").orEmpty(), profile.getString("documentType") ?: "DNI")
+    }
     override suspend fun limit(): Int { own(); return if (SupabaseCvStorage(services).pilotEnabled()) 5_000_000 else 700_000 }
     override suspend fun available(): List<ApplicationCvChoice> = withContext(Dispatchers.IO) {
         own()

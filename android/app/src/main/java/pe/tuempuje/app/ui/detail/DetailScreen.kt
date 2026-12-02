@@ -201,6 +201,7 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
             }
             Text("Sobre esta oportunidad", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(opportunity.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (opportunity.cvRequired) AppNotice("Para esta oportunidad se solicita un CV en PDF")
             Text("Conocimientos y requisitos", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             opportunity.noExperienceRequired?.let { Text(if (it) "No requiere experiencia previa" else "Requiere experiencia previa", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
             Text(opportunity.requirements, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -248,7 +249,7 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
                         quickApplication = false; model.clearError(); confirmApplication = true
                     }, enabled = !model.busy)
                     OutlinedButton(onClick = { onPrepareCv(opportunity.id) }, modifier = Modifier.fillMaxWidth()) { Text("Preparar mi CV para esta oportunidad") }
-                    if (model.profileReady && model.applicationProfile.district.trim().length >= 2 && opportunity.screeningQuestions.isEmpty()) OutlinedButton(onClick = {
+                    if (model.profileReady && model.applicationProfile.district.trim().length >= 2 && opportunity.screeningQuestions.isEmpty() && !opportunity.cvRequired) OutlinedButton(onClick = {
                         quickApplication = true; model.clearError(); confirmApplication = true
                     }, modifier = Modifier.fillMaxWidth()) { Text("Postulación rápida · revisar y enviar") }
 

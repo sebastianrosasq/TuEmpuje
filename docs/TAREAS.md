@@ -1,5 +1,13 @@
 # Estado de tareas
 
+## Paso 7.4 — Pendientes visibles antes de enviar
+
+Implementado localmente en `codex/7.4`: ApplyViewModel enumera comprobación de cuenta/correo, datos mínimos, CV solicitado, preguntas obligatorias, disponibilidad y autorización final. Al pulsar un pendiente o intentar enviar lleva al paso correspondiente y acerca el campo/casilla a la vista. Cuenta se puede volver a comprobar ante error de conexión; no se envía mientras está pendiente.
+
+Quien publica decide expresamente si solicita CV en PDF; no se infiere desde frases ambiguas. Por defecto sigue opcional. Campo conservado en modelo, DTO, caché y duplicación; oferta antigua conserva el comportamiento. El atajo se oculta si se exige archivo. Reglas/servidor validan el requisito y las reglas exigen que el archivo privado exista en el lote antes de afirmar adjunto. Se actualizó el caso antiguo que permitía marcar un CV inexistente. La nueva postulación después de retiro también exige correo verificado.
+
+Compilación demo correcta tras navegación y validaciones; sintaxis Node y carga local de reglas correctas antes del último endurecimiento de correo (siguiente carga lo incluirá). Casos de reglas añadidos/actualizados, batería omitida. Sin despliegue, envío real ni revisión TalkBack. No se afirma que una prueba local de sintaxis valide permisos reales de Supabase. Siguiente paso: 7.5, vista/entrevista y recordatorio.
+
 ## Paso 7.3 — Postulación rápida con revisión explícita
 
 Implementado localmente en `codex/7.3`: perfil mínimo completo (incluye contacto válido por profileReady y distrito) y oferta sin preguntas permiten abrir directamente la revisión final. El botón «Confirmar disponibilidad y enviar» expresa las dos confirmaciones; no envía al abrir ni adjunta un archivo elegido implícitamente. Se muestra horario, ubicación, pago, jornada y formación antes de confirmar. «Añadir CV o presentación» vuelve al recorrido normal. No exige experiencia previa ni estudios para acceder al atajo.

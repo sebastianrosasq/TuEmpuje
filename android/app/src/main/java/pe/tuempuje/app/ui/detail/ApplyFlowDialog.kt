@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -37,6 +39,16 @@ internal fun ApplyFlowDialog(services: FirebaseServices, opportunity: Opportunit
     })
     val state by model.state.collectAsStateWithLifecycle()
     DisposableEffect(model) { onDispose { if ((context as? android.app.Activity)?.isChangingConfigurations != true) model.release() } }
+    val reviewPosition = remember { BringIntoViewRequester() }
+    val availabilityPosition = remember { BringIntoViewRequester() }
+    val cvPosition = remember { BringIntoViewRequester() }
+    LaunchedEffect(model) { model.refreshAccount() }
+    LaunchedEffect(state.focusRevision) {
+        if (state.focusRevision > 0) {
+            withFrameNanos { }
+            when (state.focusTarget) { "review" -> reviewPosition.bringIntoView(); "availability" -> availabilityPosition.bringIntoView(); "cv" -> cvPosition.bringIntoView() }
+        }
+    }
     LaunchedEffect(model, quick) { if (quick) model.startQuick() }
     var discard by remember { mutableStateOf(false) }
     fun close() { if (state.cv != null || state.presentation.isNotBlank() || state.answers.isNotEmpty()) discard = true else onClose() }
@@ -55,14 +67,14 @@ internal fun ApplyFlowDialog(services: FirebaseServices, opportunity: Opportunit
             when (state.step) {
                 ApplyStep.MATCH -> RequirementAssessmentPanel(services, model.opportunity, model.profile)
                 ApplyStep.CV -> {
-                    Text("Tu CV es opcional. Revisa el archivo antes de compartirlo con quien publica.")
+                    Text(if (model.opportunity.cvRequired) "Esta oferta solicita un CV en PDF. Revisa el archivo antes de enviarlo." else "Tu CV es opcional. Revisa el archivo antes de compartirlo con quien publica.")
                     Text("Límite de tu cuenta: ${if (state.limit > 700_000) "5 MB" else "700 kB"}", style = MaterialTheme.typography.labelLarge)
                     state.choices.forEach { choice -> OutlinedButton(enabled = !state.busy, onClick = { model.choose(choice.uri, choice) }, modifier = Modifier.fillMaxWidth()) { Text(choice.name) } }
-                    OutlinedButton(enabled = !state.busy, onClick = { picker.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth()) { Text("Elegir un PDF del dispositivo") }
+                    OutlinedButton(enabled = !state.busy, onClick = { picker.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth().bringIntoViewRequester(cvPosition)) { Text("Elegir un PDF del dispositivo") }
                     state.cv?.let { file ->
                         Text(file.name)
                         PdfPreviewCard(Uri.parse(file.uri))
-                        TextButton(onClick = model::removeCv, enabled = !state.busy) { Text("Continuar sin adjuntar CV") }
+                        TextButton(onClick = model::removeCv, enabled = !state.busy) { Text(if (model.opportunity.cvRequired) "Quitar este archivo" else "Continuar sin adjuntar CV") }
                     }
                     Text("Puedes crear una copia adaptada a partir de los textos profesionales de tu perfil o de un CV creado en TuEmpuje. No se modifica un PDF importado ni tu CV original.", style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(onClick = { requestAi = "sections" }, enabled = !state.busy) { Text("Proponer cambios por sección con Empu") }
@@ -88,7 +100,7 @@ internal fun ApplyFlowDialog(services: FirebaseServices, opportunity: Opportunit
                 }
                 ApplyStep.QUESTIONS -> {
                     if (model.opportunity.screeningQuestions.isEmpty()) Text("Esta oportunidad no tiene preguntas adicionales.")
-                    ScreeningAnswersPanel(model.opportunity.screeningQuestions, state.answers, model::answer)
+                    ScreeningAnswersPanel(model.opportunity.screeningQuestions, state.answers, model::answer, state.focusTarget, state.focusRevision)
                 }
                 ApplyStep.AVAILABILITY -> {
                     Text("Antes de enviar, comprueba las condiciones.")
@@ -96,10 +108,17 @@ internal fun ApplyFlowDialog(services: FirebaseServices, opportunity: Opportunit
                     Text("Lugar y modalidad: ${model.opportunity.location} · ${model.opportunity.workMode.orEmpty()}")
                     Text("Compensación declarada: ${model.opportunity.pay}")
                     Text("Tu disponibilidad: ${model.profile.availability}")
-                    Row { Checkbox(state.availability, model::availability); Text("Confirmo que puedo cumplir estas condiciones o que las coordinaré antes de aceptar", Modifier.padding(top = 12.dp)) }
+                    Row(Modifier.bringIntoViewRequester(availabilityPosition)) { Checkbox(state.availability, model::availability); Text("Confirmo que puedo cumplir estas condiciones o que las coordinaré antes de aceptar", Modifier.padding(top = 12.dp)) }
                 }
                 ApplyStep.REVIEW -> {
                     Text("Así te verá quien publica", style = MaterialTheme.typography.titleMedium)
+                    val pending = model.pending()
+                    if (pending.isNotEmpty()) {
+                        Text("Antes de enviar", style = MaterialTheme.typography.titleSmall)
+                        pending.forEach { item -> TextButton(onClick = { model.goTo(item) }, enabled = !state.sending) { Text(item.message) } }
+                    }
+                    if (state.accountIssue != null) TextButton(onClick = model::refreshAccount, enabled = !state.checkingAccount) { Text("Volver a comprobar cuenta") }
+
                     Text("Horario: ${model.opportunity.duration}")
                     Text("Lugar: ${model.opportunity.location} · ${model.opportunity.workMode.orEmpty()}")
                     Text("Compensación: ${model.opportunity.pay}")
@@ -120,7 +139,7 @@ internal fun ApplyFlowDialog(services: FirebaseServices, opportunity: Opportunit
                     if (state.quick) {
                         Text("Al pulsar «Confirmar disponibilidad y enviar» confirmas que revisaste estos datos y puedes cumplir las condiciones o coordinarlas antes de aceptar.", style = MaterialTheme.typography.bodySmall)
                         TextButton(onClick = model::editQuick) { Text("Añadir CV o presentación") }
-                    } else Row { Checkbox(state.reviewed, model::reviewed); Text("Revisé y autorizo enviar estos datos", Modifier.padding(top = 12.dp)) }
+                    } else Row(Modifier.bringIntoViewRequester(reviewPosition)) { Checkbox(state.reviewed, model::reviewed); Text("Revisé y autorizo enviar estos datos", Modifier.padding(top = 12.dp)) }
                 }
             }
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

@@ -42,6 +42,7 @@ data class SavedOpportunity(
         id, ownerId, title, organization, category, location, pay, duration,
         description, requirements, vacancies, selectedCount, ownerId == account, noExperienceRequired = noExperienceRequired, workMode = workMode,
         publicBusinessName = publicBusinessName, publicBusinessSector = publicBusinessSector, publicBusinessDescription = publicBusinessDescription,
+        cvRequired = conditions.optBoolean("cvRequired"),
         status = conditions.optString("status", "published"),
         createdAtSeconds = conditions.optLong("createdAtSeconds"), updatedAtSeconds = conditions.optLong("updatedAtSeconds"),
         applicationDeadlineSeconds = if (conditions.has("applicationDeadlineSeconds") && !conditions.isNull("applicationDeadlineSeconds")) conditions.optLong("applicationDeadlineSeconds") else null,
@@ -58,7 +59,7 @@ data class SavedOpportunity(
             opportunity.pay, opportunity.duration, opportunity.description,
             opportunity.requirements, opportunity.vacancies, opportunity.selectedCount, opportunity.noExperienceRequired, opportunity.workMode,
             opportunity.publicBusinessName, opportunity.publicBusinessSector, opportunity.publicBusinessDescription,
-            org.json.JSONObject().put("status", opportunity.status).put("createdAtSeconds", opportunity.createdAtSeconds)
+            org.json.JSONObject().put("cvRequired", opportunity.cvRequired).put("status", opportunity.status).put("createdAtSeconds", opportunity.createdAtSeconds)
                 .put("updatedAtSeconds", opportunity.updatedAtSeconds).put("applicationDeadlineSeconds", opportunity.applicationDeadlineSeconds)
                 .put("contractType", opportunity.contractType).put("jornada", opportunity.jornada)
                 .put("screeningQuestions", org.json.JSONArray(com.google.gson.Gson().toJson(opportunity.screeningQuestions)))

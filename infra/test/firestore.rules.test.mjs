@@ -95,7 +95,11 @@ test('la publicación directa conserva procedencia interna y el comprobante de C
   const app = doc(candidate, 'opportunities', 'oferta', 'applications', 'candidato');
   const { cvAttached, ...legacyApplication } = application('candidato');
   await assertFails(setDoc(app, legacyApplication));
-  await assertSucceeds(setDoc(app, { ...application('candidato'), cvAttached: true }));
+  await assertFails(setDoc(app, { ...application('candidato'), cvAttached: true }));
+  const withFile = writeBatch(candidate);
+  withFile.set(app, { ...application('candidato'), cvAttached: true });
+  withFile.set(doc(candidate, 'opportunities', 'oferta', 'applications', 'candidato', 'privateFiles', 'cv'), { data: Bytes.fromUint8Array(new TextEncoder().encode('%PDF-adjunto')), contentType: 'application/pdf', updatedAt: serverTimestamp() });
+  await assertSucceeds(withFile.commit());
 });
 
 test('la bitácora es privada y solo la persona titular modifica experiencias válidas', async () => {
@@ -868,4 +872,16 @@ test('la candidatura exige revisión y condiciones actuales y no puede editarse 
   await assertFails(setDoc(target, { ...base, candidacy: changed }));
   await assertSucceeds(setDoc(target, { ...base, candidacy: candidacySnapshot() }));
   await assertFails(updateDoc(target, { 'candidacy.presentation': 'Otro texto' }));
+});
+
+test('CV solicitado requiere adjunto existente y una oferta antigua lo mantiene opcional', async () => {
+  const owner = user('cliente'); const candidate = user('otro');
+  await assertSucceeds(setDoc(doc(owner, 'opportunities', 'requiere-cv'), { ...opportunity('cliente'), cvRequired: true }));
+  const target = doc(candidate, 'opportunities', 'requiere-cv', 'applications', 'otro');
+  await assertFails(setDoc(target, application('otro')));
+  await assertFails(setDoc(target, { ...application('otro'), cvAttached: true }));
+  const batch = writeBatch(candidate);
+  batch.set(target, { ...application('otro'), cvAttached: true });
+  batch.set(doc(candidate, 'opportunities', 'requiere-cv', 'applications', 'otro', 'privateFiles', 'cv'), { data: Bytes.fromUint8Array(new TextEncoder().encode('%PDF-cv')), contentType: 'application/pdf', updatedAt: serverTimestamp() });
+  await assertSucceeds(batch.commit());
 });

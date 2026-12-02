@@ -35,7 +35,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
 
     private fun OpportunityDraft.request() = OpportunityRequest(
         title.trim(), description.trim(), location.trim(), pay.trim(), duration.trim(), requirements.trim(),
-        vacancies, category.trim(), noExperienceRequired, workMode, includeBusiness, applicationDeadlineMillis, contractType, jornada, minimumEducation, experienceMonths, structuredRequirements, screeningQuestions,
+        vacancies, category.trim(), noExperienceRequired, workMode, includeBusiness, applicationDeadlineMillis, contractType, jornada, minimumEducation, experienceMonths, structuredRequirements, screeningQuestions, cvRequired,
     )
 
     private fun DocumentSnapshot.toOpportunity(uid: String): Opportunity? {
@@ -46,7 +46,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             duration = getString("duration").orEmpty(), description = getString("description").orEmpty(), requirements = getString("requirements").orEmpty(),
             vacancies = (getLong("vacancies") ?: 1).toInt(), selectedCount = (getLong("selectedCount") ?: 0).toInt(), own = owner == uid,
             contractType = getString("contractType").orEmpty(), jornada = getString("jornada").orEmpty(), minimumEducation = getString("minimumEducation").orEmpty(), experienceMonths = getLong("experienceMonths")?.toInt(),
-            screeningQuestions = screeningQuestions(get("screeningQuestions")),
+            screeningQuestions = screeningQuestions(get("screeningQuestions")), cvRequired = getBoolean("cvRequired") == true,
             status = getString("status").orEmpty(), createdAtSeconds = getTimestamp("createdAt")?.seconds ?: 0L,
             noExperienceRequired = getBoolean("noExperienceRequired"), workMode = getString("workMode"),
             publicBusinessName = getString("publicBusinessName").orEmpty(), publicBusinessSector = getString("publicBusinessSector").orEmpty(),
@@ -103,7 +103,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             Opportunity(
                 id = item.id, ownerId = item.ownerId, title = item.title, organization = item.ownerName,
                 category = item.category, location = item.location, pay = item.pay, duration = item.duration,
-                description = item.description, requirements = item.requirements, vacancies = item.vacancies, screeningQuestions = item.screeningQuestions,
+                description = item.description, requirements = item.requirements, vacancies = item.vacancies, screeningQuestions = item.screeningQuestions, cvRequired = item.cvRequired,
                 selectedCount = item.selectedCount, own = item.ownerId == uid, status = item.status,
                 createdAtSeconds = created, noExperienceRequired = item.noExperienceRequired, workMode = item.workMode,
                 publicBusinessName = item.publicBusinessName, publicBusinessSector = item.publicBusinessSector,
@@ -186,7 +186,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         batch.set(ref, mapOf(
             "ownerId" to command.ownerId, "ownerName" to name, "title" to draft.title.trim(),
             "description" to draft.description.trim(), "location" to draft.location.trim(), "pay" to draft.pay.trim(),
-            "screeningQuestions" to draft.screeningQuestions.map { it.fields() },
+            "screeningQuestions" to draft.screeningQuestions.map { it.fields() }, "cvRequired" to draft.cvRequired,
             "duration" to draft.duration.trim(), "requirements" to draft.requirements.trim(), "category" to draft.category.trim(),
             "contractType" to draft.contractType, "jornada" to draft.jornada, "minimumEducation" to draft.minimumEducation, "experienceMonths" to draft.experienceMonths,
             "noExperienceRequired" to draft.noExperienceRequired, "workMode" to draft.workMode, "vacancies" to draft.vacancies,
@@ -215,6 +215,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
         val availability = profile.getString("availability").orEmpty()
         require(skills.length >= 2 && availability.length >= 2) { "Completa tus habilidades y disponibilidad antes de postular" }
         val opportunity = firestore.collection("opportunities").document(command.opportunityId).get(Source.SERVER).await()
+        require(opportunity.getBoolean("cvRequired") != true || command.cv != null) { "Esta oferta solicita un CV. Adjunta un PDF antes de enviar" }
         require(opportunity.exists() && opportunity.getString("status") == "published" && opportunity.getString("ownerId") != command.applicantId) { "La oportunidad ya no está disponible" }
         require((opportunity.getTimestamp("applicationDeadline")?.seconds ?: Long.MAX_VALUE) > System.currentTimeMillis() / 1000) { "El plazo para postular terminó" }
         require((opportunity.getLong("selectedCount") ?: 0) < (opportunity.getLong("vacancies") ?: 0)) { "Las vacantes de esta oportunidad ya están cubiertas" }

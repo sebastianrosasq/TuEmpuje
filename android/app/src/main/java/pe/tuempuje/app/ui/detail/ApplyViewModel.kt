@@ -20,10 +20,11 @@ import pe.tuempuje.app.profile.ResumeDraft
 import java.util.UUID
 
 internal enum class ApplyStep(val label: String) { MATCH("Encaje"), CV("Tu CV"), PRESENTATION("Presentación"), QUESTIONS("Preguntas"), AVAILABILITY("Disponibilidad"), REVIEW("Revisión") }
+internal data class ApplyPending(val id: String, val step: ApplyStep, val message: String)
 internal data class ApplyUiState(val step: ApplyStep = ApplyStep.MATCH, val choices: List<ApplicationCvChoice> = emptyList(), val cv: ApplicationCvChoice? = null,
-    val limit: Int = 700_000, val presentation: String = "", val answers: Map<String, String> = emptyMap(), val availability: Boolean = false,
+    val limit: Int = 700_000, val checkingAccount: Boolean = true, val accountIssue: String? = null, val presentation: String = "", val answers: Map<String, String> = emptyMap(), val availability: Boolean = false,
     val reviewed: Boolean = false, val busy: Boolean = false, val sending: Boolean = false, val sent: Boolean = false, val error: String? = null,
-    val quick: Boolean = false, val sectionChanges: List<CvSectionChange> = emptyList(), val selectedChanges: Set<String> = emptySet())
+    val quick: Boolean = false, val focusTarget: String = "", val focusRevision: Int = 0, val sectionChanges: List<CvSectionChange> = emptyList(), val selectedChanges: Set<String> = emptySet())
 
 internal class ApplyViewModel(private val uid: String, val opportunity: Opportunity, val profile: ApplicationProfile,
     repository: OpportunityRepository, private val files: ApplicationCvGateway, private val assistant: CandidacyAssistantGateway) : ViewModel() {
@@ -40,7 +41,7 @@ internal class ApplyViewModel(private val uid: String, val opportunity: Opportun
             runCatching { files.available() }.onSuccess { choices -> mutable.update { it.copy(choices = choices) } }
         }
     }
-    val quickEligible get() = opportunity.screeningQuestions.isEmpty() && profile.name.trim().length >= 2 && profile.skills.trim().length >= 2 && profile.availability.trim().length >= 2 && profile.district.trim().length >= 2
+    val quickEligible get() = !opportunity.cvRequired && opportunity.screeningQuestions.isEmpty() && profile.name.trim().length >= 2 && profile.skills.trim().length >= 2 && profile.availability.trim().length >= 2 && profile.district.trim().length >= 2
     fun startQuick() {
         if (quickEligible && !mutable.value.busy && !mutable.value.sending) mutable.update { it.copy(step = ApplyStep.REVIEW, quick = true) }
     }
@@ -55,6 +56,7 @@ internal class ApplyViewModel(private val uid: String, val opportunity: Opportun
         if (mutable.value.busy || mutable.value.sending) return
         val s = mutable.value
         val problem = when (s.step) {
+            ApplyStep.CV -> if (opportunity.cvRequired && cvBytes == null) "Esta oferta solicita un CV. Elige un PDF válido" else null
             ApplyStep.QUESTIONS -> opportunity.screeningQuestions.firstNotNullOfOrNull { it.answerError(s.answers[it.id].orEmpty()) }
             ApplyStep.AVAILABILITY -> if (!s.availability) "Confirma tu disponibilidad o vuelve para revisar las condiciones" else null
             else -> null
@@ -103,14 +105,38 @@ internal class ApplyViewModel(private val uid: String, val opportunity: Opportun
             finally { mutable.update { it.copy(busy = false) } }
         }
     }
+    fun refreshAccount() {
+        if (!mutable.value.checkingAccount && mutable.value.sending) return
+        viewModelScope.launch {
+            mutable.update { it.copy(checkingAccount = true) }
+            try { val issue = files.accountIssue(); mutable.update { it.copy(checkingAccount = false, accountIssue = issue) } }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { mutable.update { it.copy(checkingAccount = false, accountIssue = "No se pudo comprobar tu cuenta. Reintenta con conexión antes de enviar") } }
+        }
+    }
+    fun pending(): List<ApplyPending> {
+        val s = mutable.value
+        return buildList {
+            if (s.checkingAccount) add(ApplyPending("account-check", ApplyStep.REVIEW, "Comprobando tu cuenta"))
+            s.accountIssue?.let { add(ApplyPending("account", ApplyStep.REVIEW, it)) }
+            if (profile.name.trim().length < 2 || profile.skills.trim().length < 2 || profile.availability.trim().length < 2) add(ApplyPending("profile", ApplyStep.MATCH, "Completa tu nombre, habilidades y disponibilidad desde tu perfil"))
+            if (opportunity.cvRequired && cvBytes == null) add(ApplyPending("cv", ApplyStep.CV, "Adjunta el CV que solicita esta oferta"))
+            opportunity.screeningQuestions.forEach { question -> question.answerError(s.answers[question.id].orEmpty())?.let { add(ApplyPending(question.id, ApplyStep.QUESTIONS, "${question.prompt}: $it")) } }
+            if (!s.availability && !s.quick) add(ApplyPending("availability", ApplyStep.AVAILABILITY, "Confirma tu disponibilidad"))
+            if (!s.reviewed && !s.quick) add(ApplyPending("review", ApplyStep.REVIEW, "Revisa y autoriza los datos que enviarás"))
+        }
+    }
+    fun goTo(pending: ApplyPending) { if (!mutable.value.busy && !mutable.value.sending) mutable.update { it.copy(step = pending.step, error = pending.message, focusTarget = pending.id, focusRevision = it.focusRevision + 1) } }
     fun release() {
         if (mutable.value.sending) return
         request?.cancel(); cvBytes = null; submissionId = UUID.randomUUID().toString()
-        mutable.value = ApplyUiState(choices = mutable.value.choices, limit = mutable.value.limit)
+        mutable.value = ApplyUiState(choices = mutable.value.choices, limit = mutable.value.limit, checkingAccount = mutable.value.checkingAccount, accountIssue = mutable.value.accountIssue)
         draft = ResumeDraft(goal = opportunity.title, skills = profile.skills, experience = profile.experience, education = profile.education, portfolio = profile.portfolio)
     }
     fun send() {
         if (mutable.value.sending || mutable.value.busy || mutable.value.sent) return
+        val first = pending().firstOrNull()
+        if (first != null) { goTo(first); return }
         val s = mutable.value
         val candidacy = Candidacy(submissionId, s.presentation.trim(), s.availability, s.reviewed, s.cv?.name.orEmpty().take(100), opportunity.candidacyConditions())
         val questionError = opportunity.screeningQuestions.firstNotNullOfOrNull { it.answerError(s.answers[it.id].orEmpty()) }

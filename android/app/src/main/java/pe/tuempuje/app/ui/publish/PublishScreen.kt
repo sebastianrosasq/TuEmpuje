@@ -61,6 +61,7 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
     val criteria by criteriaModel.state.collectAsState()
     val questionsModel: ScreeningQuestionsViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val questions by questionsModel.questions.collectAsState()
+    var cvRequired by rememberSaveable { mutableStateOf(false) }
     var title by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var location by rememberSaveable { mutableStateOf("") }
@@ -95,7 +96,7 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
     LaunchedEffect(duplicate?.id) {
         val original = duplicate?.takeIf { it.own } ?: return@LaunchedEffect
         if (!duplicateLoaded) {
-            title = original.title; description = original.description; requirements = original.requirements
+            cvRequired = original.cvRequired; title = original.title; description = original.description; requirements = original.requirements
             location = original.location; category = original.category; vacancies = original.vacancies.toString()
             noExperience = original.noExperienceRequired; workMode = original.workMode
             contractType = original.contractType; jornada = original.jornada; minimumEducation = original.minimumEducation; experienceMonths = original.experienceMonths
@@ -132,7 +133,7 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
         applicationDeadline != null && applicationDeadline!! < deadlineTodayMillis,
     ).count { it }
     val invalidCount = if (step == 0) workErrors else conditionErrors
-    val hasDraft = contractType != "Por coordinar" || jornada != "Por coordinar" || minimumEducation != "Por coordinar" || experienceMonths != null || listOf(title, description, location, payAmount, duration, requirements).any { it.isNotBlank() } || selectedDate != null || applicationDeadline != null || flexibleDate || vacancies != "1" || category != "Ayudantía" || payUnit != "Por tarea" || noExperience != null || workMode != null
+    val hasDraft = cvRequired || contractType != "Por coordinar" || jornada != "Por coordinar" || minimumEducation != "Por coordinar" || experienceMonths != null || listOf(title, description, location, payAmount, duration, requirements).any { it.isNotBlank() } || selectedDate != null || applicationDeadline != null || flexibleDate || vacancies != "1" || category != "Ayudantía" || payUnit != "Por tarea" || noExperience != null || workMode != null
 
     fun applyTemplate(template: WorkTemplate) {
         title = template.title
@@ -196,7 +197,8 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
             text = { Text("La primera oferta de una cuenta pasa por revisión antes de mostrarse. Consulta su estado en Actividad.") },
             confirmButton = {
                 TextButton(enabled = !model.busy, onClick = {
-                    model.publish(title, description, location, compensation.orEmpty(), schedule, effectiveRequirements, vacancies.toIntOrNull() ?: 0, category, noExperience == true, workMode.orEmpty(), includeBusiness, applicationDeadline?.let(::deadlineEndMillis), contractType, jornada, minimumEducation, experienceMonths, criteria.items, questions) {
+                    model.publish(title, description, location, compensation.orEmpty(), schedule, effectiveRequirements, vacancies.toIntOrNull() ?: 0, category, noExperience == true, workMode.orEmpty(), includeBusiness, applicationDeadline?.let(::deadlineEndMillis), contractType, jornada, minimumEducation, experienceMonths, criteria.items, questions, cvRequired) {
+                        cvRequired = false
                         questionsModel.reset()
                         criteriaModel.reset()
                         title = ""; description = ""; location = ""; payAmount = ""; payUnit = "Por tarea"; duration = ""; selectedDate = null; flexibleDate = false; requirements = ""; vacancies = "1"; category = "Ayudantía"
@@ -402,6 +404,7 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
                     DetailRow("Tareas", description.trim())
                     DetailRow("Conocimientos", effectiveRequirements.trim())
                     questions.forEach { DetailRow("Pregunta", it.prompt) }
+                    DetailRow("CV para postular", if (cvRequired) "Solicitado" else "Opcional")
                     DetailRow("Experiencia previa", if (noExperience == true) "No es necesaria" else "Es necesaria")
                     if (includeBusiness) {
                         DetailRow("Negocio", model.profileOrganization)

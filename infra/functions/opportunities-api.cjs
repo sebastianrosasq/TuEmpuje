@@ -6,7 +6,7 @@ function text(value, min, max) {
 
 function cleanOpportunity(input) {
   const value = {
-    screeningQuestions: input?.screeningQuestions ?? [],
+    screeningQuestions: input?.screeningQuestions ?? [], cvRequired: input?.cvRequired === true,
     contractType: input?.contractType || '', jornada: input?.jornada || '', minimumEducation: input?.minimumEducation || '',
     experienceMonths: input?.experienceMonths == null ? null : Number(input.experienceMonths),
     title: input?.title?.trim(), description: input?.description?.trim(), location: input?.location?.trim(),
@@ -108,6 +108,7 @@ function createOpportunitiesService(db) {
       };
       // Las preguntas se fijan al publicar; no se borran al editar desde clientes antiguos.
       fields.screeningQuestions = existing.get('screeningQuestions') || [];
+      fields.cvRequired = existing.get('cvRequired') === true;
       const criteriaChanged = existing.get('description') !== fields.description || existing.get('requirements') !== fields.requirements || existing.get('noExperienceRequired') !== fields.noExperienceRequired;
       const previousCriteria = criteriaChanged ? await ref.collection('requirements').get() : null;
       await db.runTransaction(async tx => {
@@ -128,6 +129,7 @@ function createOpportunitiesService(db) {
       const [user, opportunity] = await Promise.all([profile(uid), db.collection('opportunities').doc(id).get()]);
       if (user.accountType !== 'person' || !opportunity.exists || opportunity.get('ownerId') === uid || opportunity.get('status') !== 'published') throw new Error('No puedes postular a esta oportunidad');
       if (!text(user.skills || '', 2, 500) || !text(user.availability || '', 2, 200)) throw new Error('Completa tus habilidades y disponibilidad antes de postular');
+      if (opportunity.get('cvRequired') === true) throw new Error('Esta oferta solicita un CV. Usa el envío con archivo adjunto');
       const candidacy = input.candidacy;
       if (candidacy != null && (!/^[a-f0-9-]{36}$/.test(candidacy.submissionId || '') || typeof candidacy.presentation !== 'string' || candidacy.presentation.length > 1200 ||
         candidacy.availabilityConfirmed !== true || candidacy.reviewed !== true || typeof candidacy.cvLabel !== 'string' || candidacy.cvLabel.length > 100)) throw new Error('Revisa los datos y confirma tu disponibilidad');

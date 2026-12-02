@@ -398,13 +398,14 @@ service cloud.firestore {
           'ownerId', 'title', 'description', 'location', 'pay', 'duration',
           'vacancies', 'status', 'createdAt', 'ownerName', 'category', 'requirements', 'selectedCount', 'noExperienceRequired', 'workMode', 'contractType', 'jornada', 'minimumEducation', 'experienceMonths',
           'publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription', 'applicationDeadline',
-          'sourceType', 'sourceLabel', 'applyMode', 'updatedAt', 'screeningQuestions'
+          'sourceType', 'sourceLabel', 'applyMode', 'updatedAt', 'screeningQuestions', 'cvRequired'
         ])
         && data.ownerId == request.auth.uid
         && data.ownerName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
         && textWithin(data.ownerName, 2, 80)
         && meaningfulText(data.category, 2, 40)
         && meaningfulText(data.requirements, 2, 1500)
+        && data.get('cvRequired', false) is bool
         && validScreeningQuestions(data.get('screeningQuestions', []))
         && validEmploymentConditions(data)
         && (!('noExperienceRequired' in data) || data.noExperienceRequired is bool)
@@ -568,7 +569,9 @@ service cloud.firestore {
           && request.resource.data.applicantPortfolio == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('portfolio', '')
           && request.resource.data.status == 'pending'
           && request.resource.data.createdAt == request.time
-          && request.resource.data.cvAttached is bool;
+          && request.resource.data.cvAttached is bool
+          && (opportunity().data.get('cvRequired', false) != true || request.resource.data.cvAttached == true)
+          && (!request.resource.data.cvAttached || existsAfter(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/privateFiles/cv));
         allow update: if signedIn() && active(request.auth.uid)
           && opportunity().data.ownerId == request.auth.uid
           && active(applicantId)
@@ -606,7 +609,7 @@ service cloud.firestore {
           && (resource.data.status in ['pending', 'reviewing'] || (resource.data.status == 'selected'
             && getAfter(opportunityPath(opportunityId)).data.selectedCount == opportunity().data.selectedCount - 1
             && getAfter(opportunityPath(opportunityId)).data.lastWithdrawnApplicantId == applicantId));
-        allow update: if signedIn() && active(request.auth.uid) && request.auth.uid == applicantId
+        allow update: if verifiedEmail() && active(request.auth.uid) && request.auth.uid == applicantId
           && resource.data.status in ['withdrawn', 'cancelled']
           && validCandidacy(request.resource.data, opportunity().data) && validScreeningApplication(request.resource.data, opportunity().data) && opportunity().data.status == 'published'
           && (!('applicationDeadline' in opportunity().data) || opportunity().data.applicationDeadline > request.time)
@@ -627,7 +630,9 @@ service cloud.firestore {
           && request.resource.data.applicantDistrict == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('district', '')
           && request.resource.data.applicantEducation == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('education', '')
           && request.resource.data.applicantPortfolio == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('portfolio', '')
-          && request.resource.data.cvAttached is bool;
+          && request.resource.data.cvAttached is bool
+          && (opportunity().data.get('cvRequired', false) != true || request.resource.data.cvAttached == true)
+          && (!request.resource.data.cvAttached || existsAfter(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/privateFiles/cv));
         allow delete: if false;
 
         match /blocks/{blockerId} {
