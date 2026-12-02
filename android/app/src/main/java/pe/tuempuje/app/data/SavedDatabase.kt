@@ -96,7 +96,7 @@ interface SavedOpportunityDao {
     suspend fun remove(account: String, id: String)
 }
 
-@Database(entities = [SavedOpportunity::class, SavedSearchRecord::class, ApplicationNoteRecord::class], version = 5, exportSchema = false)
+@Database(entities = [SavedOpportunity::class, SavedSearchRecord::class, ApplicationNoteRecord::class, HiddenOpportunityRecord::class], version = 6, exportSchema = false)
 abstract class SavedDatabase : RoomDatabase() {
     abstract fun saved(): SavedOpportunityDao
     abstract fun career(): SavedCareerDao
@@ -126,11 +126,14 @@ abstract class SavedDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE saved_opportunities ADD COLUMN metadataJson TEXT NOT NULL DEFAULT ''")
             }
         }
+        private val migration5To6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) { db.execSQL("CREATE TABLE IF NOT EXISTS hidden_opportunities (account TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY(account, id))") }
+        }
         @Volatile private var instance: SavedDatabase? = null
 
         fun get(context: Context): SavedDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, SavedDatabase::class.java, "tuempuje-guardados.db")
-                .addMigrations(migration1To2, migration2To3, migration3To4, migration4To5)
+                .addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6)
                 .build().also { instance = it }
         }
     }

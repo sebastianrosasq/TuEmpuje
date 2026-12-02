@@ -114,6 +114,7 @@ class AppPreferences(context: Context) {
     val notificationMinutes get() = snapshot.notificationMinutes
     val motionLevel get() = motionLevelOf(reduceMotion, animatedBackground, empuAmbientActions)
     val savedItems get() = localData.items
+    val hiddenIds get() = localData.hiddenIds
     val savedIds get() = savedItems.mapTo(mutableSetOf()) { it.id }
     val savedSearches get() = localData.searches
     val applicationNotes get() = localData.notes
@@ -149,6 +150,8 @@ class AppPreferences(context: Context) {
     fun applicationNote(opportunityId: String) = applicationNotes[opportunityId].orEmpty()
     fun saveApplicationNote(opportunityId: String, note: String) = saved.saveApplicationNote(opportunityId, note)
     fun toggleSaved(opportunity: Opportunity) = saved.toggleSaved(opportunity)
+    fun hideOpportunity(id: String) = saved.hideOpportunity(id)
+    fun restoreHidden() = saved.restoreHidden()
     fun removeSaved(id: String) = saved.removeSaved(id)
     fun refreshSaved(opportunities: List<Opportunity>) = saved.refreshSaved(opportunities)
     fun close() { scope.cancel(); saved.close() }

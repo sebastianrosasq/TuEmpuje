@@ -18,6 +18,7 @@ data class SavedState(
     val items: List<SavedOpportunity> = emptyList(),
     val searches: List<SavedSearch> = emptyList(),
     val notes: Map<String, String> = emptyMap(),
+    val hiddenIds: Set<String> = emptySet(),
     val loading: Boolean = true,
     val error: String? = null,
 )
@@ -77,6 +78,7 @@ class SavedRepository(context: Context) : Closeable {
             saved.clearAccount(account)
             career.clearSearches(account)
             career.clearNotes(account)
+            career.clearHidden(account)
         }
         withContext(Dispatchers.IO) {
             check(legacy.edit().remove("guardados_$account").remove("busquedas_guardadas_$account")
@@ -93,8 +95,8 @@ class SavedRepository(context: Context) : Closeable {
         accountJob = scope.launch {
             try {
                 lock.withLock { migrate(account) }
-                combine(saved.observe(account), career.observeSearches(account), career.observeNotes(account)) { items, searches, notes ->
-                    SavedState(account, items, searches.mapNotNull { it.decode() }, notes.associate { it.opportunityId to it.note }, loading = false)
+                combine(saved.observe(account), career.observeSearches(account), career.observeNotes(account), career.observeHidden(account)) { items, searches, notes, hidden ->
+                    SavedState(account, items, searches.mapNotNull { it.decode() }, notes.associate { it.opportunityId to it.note }, hidden.mapTo(mutableSetOf()) { it.id }, loading = false)
                 }.collect { next ->
                     if (state.value.account == account) mutableState.value = next
                 }
@@ -130,6 +132,9 @@ class SavedRepository(context: Context) : Closeable {
             career.trimSearches(account)
         }
     }
+
+    fun hideOpportunity(id: String) = write { account -> career.hide(HiddenOpportunityRecord(account, id)) }
+    fun restoreHidden() = write { career.clearHidden(it) }
 
     fun removeSavedSearch(id: String) = write { career.removeSearch(it, id) }
     private fun changeSearch(id: String, change: (SavedSearch) -> SavedSearch) = write { account ->

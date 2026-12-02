@@ -447,3 +447,10 @@ El usuario descartó HTML, mercado, diferencial y resultados. Se entregó un nue
 - Rama `codex/10.1`. Valoración 1–5 general y en comunicación, condiciones y respeto, solo después del cierre confirmado por las dos partes. Registro único e inmutable por trabajo/persona; reglas niegan autoevaluación y terceros. Promedio y número calculados mediante agregación Firestore, sin descargar el historial. Sin publicar nombre ni CV del autor.
 - La eliminación de cuenta incluye las nuevas valoraciones por autor, empresa y trabajo. Índices de colección de grupo preparados. Casos de reglas agregados, sin ejecutar la batería por instrucción del usuario.
 - Compilación demo correcta (2 min 2 s tras recuperar el entorno). La primera compilación y el arranque de emulador se interrumpieron por fallo del entorno Windows; no se atribuye validación de reglas a esa ejecución. Despliegue conjunto y comprobación entre cuentas pendientes.
+
+## Paso 10.2 — Seguir empresas, ocultar y encontrar similares
+
+- Rama `codex/10.2`. Seguimiento privado en Firestore con ViewModel/StateFlow, acción seguir/dejar de seguir en detalle y filtro de empresas seguidas en Explorar (hasta 100). Reglas impiden escribir o leer el seguimiento de otra persona.
+- Ofertas ocultas en Room v6, con migración aditiva y opción de restaurarlas en Explorar. No altera postulaciones, mensajes ni la oferta original. Se limpian con los datos locales de la cuenta.
+- Similares por categoría, priorizando distrito declarado cuando se reconoce. Botón guarda una búsqueda reutilizando los avisos de primer plano, sin prometer alertas inmediatas. Sin GPS ni distancias inventadas.
+- Limpieza de cuenta extendida a seguimientos recibidos e índice preparado. Casos de reglas añadidos, batería omitida por instrucción del usuario. `compileDemoKotlin` correcto (59 s). Migración física y flujo entre dos cuentas no comprobados todavía.

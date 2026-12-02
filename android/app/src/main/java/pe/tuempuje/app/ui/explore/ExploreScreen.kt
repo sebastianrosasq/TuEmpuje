@@ -53,7 +53,7 @@ import pe.tuempuje.app.ui.profile.*
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onAccount: () -> Unit, onPublish: () -> Unit, onActivity: () -> Unit, suggestedQuery: String? = null, onQueryConsumed: () -> Unit = {}, open: (String) -> Unit) {
+internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onAccount: () -> Unit, onPublish: () -> Unit, onActivity: () -> Unit, services: pe.tuempuje.app.data.FirebaseServices? = null, suggestedQuery: String? = null, onQueryConsumed: () -> Unit = {}, open: (String) -> Unit) {
     val state by model.uiState.collectAsStateWithLifecycle()
     val preferences = LocalAppPreferences.current
     val reduceMotion = LocalAppPreferences.current?.reduceMotion == true
@@ -81,7 +81,11 @@ internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onA
     LaunchedEffect(suggestedQuery) {
         if (!suggestedQuery.isNullOrBlank()) { clearFilters(); query = suggestedQuery.take(120); onQueryConsumed() }
     }
-    val availableItems = state.feed.toList()
+    val following = pe.tuempuje.app.ui.detail.followingModel(services, state.userId)
+    val followingState = following?.state?.collectAsStateWithLifecycle()?.value
+    var onlyFollowing by rememberSaveable { mutableStateOf(false) }
+    val hidden = preferences?.hiddenIds.orEmpty()
+    val availableItems = state.feed.filter { it.id !in hidden && (!onlyFollowing || it.ownerId in followingState?.companies.orEmpty()) }
     val categories = remember(availableItems) { listOf("Todas") + availableItems.map { it.category }.distinct().sorted() }
     val interests = LocalAppPreferences.current?.interests.orEmpty()
     val activeFilters = listOf(selectedCategory != "Todas", locationFilter.isNotBlank(), modeFilter.isNotBlank(), availableOnly, noExperienceOnly, recentDays != 0, contractFilter.isNotBlank(), jornadaFilter.isNotBlank(), educationFilter.isNotBlank(), experienceFilter != null).count { it }
@@ -226,6 +230,11 @@ internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onA
         if (state.userId == null) {
             item { AppEmptyState("Encuentra tu próxima oportunidad", "Inicia sesión para consultar publicaciones y participar", "Ir a mi cuenta", EmptyIllustration.Intro, showMascot = false, onAction = onAccount) }
         }
+        if (following != null) item {
+            FilterChip(selected = onlyFollowing, onClick = { onlyFollowing = !onlyFollowing }, label = { Text("Empresas que sigo (${followingState?.companies?.size ?: 0})") })
+            followingState?.error?.let { Text(it); TextButton(onClick = following::retry) { Text("Reintentar seguimiento") } }
+        }
+        if (hidden.isNotEmpty()) item { TextButton(onClick = { preferences?.restoreHidden() }) { Text("Volver a mostrar ${hidden.size} ofertas ocultas") } }
         (state.feedError ?: state.error)?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = model::retry) { Text("Reintentar") } } }
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

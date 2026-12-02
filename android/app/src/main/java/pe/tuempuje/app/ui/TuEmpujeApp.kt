@@ -309,7 +309,7 @@ internal fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityView
             ) {
                 composable("explorar") {
                     CompositionLocalProvider(LocalEmpuVisibilityScope provides this@composable) {
-                    DestinationSurface { ExploreScreen(model, onSaved = { nav.navigate("guardados") }, onAccount = { openDestination("perfil") }, onPublish = { openDestination("publicar") }, onActivity = { openDestination("actividad") }, suggestedQuery = journalSearch, onQueryConsumed = { journalSearch = null }) { nav.navigate("detalle/$it") { launchSingleTop = true } } }
+                    DestinationSurface { ExploreScreen(model, services = services, onSaved = { nav.navigate("guardados") }, onAccount = { openDestination("perfil") }, onPublish = { openDestination("publicar") }, onActivity = { openDestination("actividad") }, suggestedQuery = journalSearch, onQueryConsumed = { journalSearch = null }) { nav.navigate("detalle/$it") { launchSingleTop = true } } }
                     }
                 }
                 composable("publicar") {
@@ -360,7 +360,7 @@ internal fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityView
                 composable("guardados") { DestinationSurface { SavedScreen(model, onBack = { nav.popBackStack() }, onExplore = { openDestination("explorar") }) { nav.navigate("detalle/$it") } } }
                 composable("detalle/{id}") { entry ->
                     val opportunity = model.find(entry.arguments?.getString("id").orEmpty())
-                    DestinationSurface { DetailScreen(opportunity, model, services = services, onDuplicate = { nav.navigate("duplicar/$it") }, onBack = { nav.popBackStack() }, onCandidates = { nav.navigate("candidatos/$it") }, onEdit = { nav.navigate("editar/$it") }, onProfile = { openWorkProfile = true; nav.navigate("perfil") { launchSingleTop = true } }, onPrepareCv = { id -> model.find(id)?.let { job -> cvOpportunityId = job.id; cvOpportunityTitle = job.title; cvOpportunityRequirements = job.requirements; nav.navigate("perfil") { launchSingleTop = true } } }, onChat = { job, applicant -> nav.navigate("conversacion/$job/$applicant") }, onApplied = {
+                    DestinationSurface { DetailScreen(opportunity, model, services = services, onDuplicate = { nav.navigate("duplicar/$it") }, onSimilar = { nav.navigate("detalle/$it") }, onBack = { nav.popBackStack() }, onCandidates = { nav.navigate("candidatos/$it") }, onEdit = { nav.navigate("editar/$it") }, onProfile = { openWorkProfile = true; nav.navigate("perfil") { launchSingleTop = true } }, onPrepareCv = { id -> model.find(id)?.let { job -> cvOpportunityId = job.id; cvOpportunityTitle = job.title; cvOpportunityRequirements = job.requirements; nav.navigate("perfil") { launchSingleTop = true } } }, onChat = { job, applicant -> nav.navigate("conversacion/$job/$applicant") }, onApplied = {
                         scope.launch { snackbar.showSnackbar("Postulación enviada") }
                     }) }
                 }

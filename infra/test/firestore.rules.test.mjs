@@ -972,3 +972,12 @@ test('company reviews require a confirmed completed work and cannot be duplicate
   await assertFails(setDoc(doc(user('tercero'),'companies/cliente/reviews/trabajo_tercero'),{...review,authorId:'tercero'}));
   await assertFails(setDoc(doc(user('cliente'),'companies/cliente/reviews/trabajo_cliente'),{...review,authorId:'cliente'}));
 });
+
+test('company following is private and cannot be written by another account', async () => {
+  await env.withSecurityRulesDisabled(async context => { await setDoc(doc(context.firestore(),'users/cliente'),profile('cliente')); });
+  const ref=doc(user('trabajador'),'users/trabajador/following/cliente');
+  await assertSucceeds(setDoc(ref,{companyId:'cliente',name:'Empresa',createdAt:serverTimestamp()}));
+  await assertFails(getDoc(doc(user('tercero'),'users/trabajador/following/cliente')));
+  await assertFails(setDoc(doc(user('tercero'),'users/trabajador/following/otra'),{companyId:'otra',name:'Otra',createdAt:serverTimestamp()}));
+  await assertSucceeds(deleteDoc(ref));
+});

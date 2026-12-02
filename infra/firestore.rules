@@ -244,6 +244,17 @@ service cloud.firestore {
       allow delete: if requirementWriter();
     }
 
+    match /users/{uid}/following/{companyId} {
+      function follower() { return signedIn() && active(uid) && request.auth.uid == uid; }
+      allow read, delete: if follower();
+      allow create: if follower() && active(companyId) && companyId != uid
+        && get(/databases/$(database)/documents/users/$(companyId)).data.accountType == 'company'
+        && request.resource.data.keys().hasOnly(['companyId', 'name', 'createdAt'])
+        && request.resource.data.companyId == companyId
+        && meaningfulText(request.resource.data.name, 1, 100)
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
     match /users/{uid}/notifications/{notificationId} {
       function notificationOwner() { return signedIn() && request.auth.uid == uid && active(uid); }
       allow read: if notificationOwner();

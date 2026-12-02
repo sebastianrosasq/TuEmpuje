@@ -95,6 +95,7 @@ Deno.serve(endpoint(async (session, body) => {
       stage = 3; await commit([patchWrite(markerPath, { stage })]);
     }
     if (stage === 3) {
+      while (true) { const followers = await queryDocuments("following", "companyId", session.uid, 25, true); if (!followers.length) break; for (const row of followers) await deleteTree(row.path, deadline); }
       while (true) { const reviews = await queryDocuments("reviews", "authorId", session.uid, 25, true); if (!reviews.length) break; for (const review of reviews) await deleteTree(review.path, deadline); }
       await deleteTree(`companies/${session.uid}`, deadline);
       for (const [collection, field] of [["workReferences", "workerId"], ["workReferences", "authorId"], ["reports", "reporterId"], ["conversationReports", "reporterId"], ["conversationReports", "applicantId"], ["assistantRequests", "ownerId"], ["notificationEvents", "senderId"], ["notificationEvents", "recipientId"], ["serverQuotas", "ownerId"]]) {

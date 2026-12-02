@@ -57,7 +57,11 @@ import pe.tuempuje.app.ui.candidates.*
 import pe.tuempuje.app.ui.profile.*
 
 @Composable
-internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel, onBack: () -> Unit, onCandidates: (String) -> Unit, onEdit: (String) -> Unit, onProfile: () -> Unit, onPrepareCv: (String) -> Unit, onChat: (String, String) -> Unit, onApplied: () -> Unit, onDuplicate: (String) -> Unit = {}, services: pe.tuempuje.app.data.FirebaseServices? = null) {
+internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel, onBack: () -> Unit, onCandidates: (String) -> Unit, onEdit: (String) -> Unit, onProfile: () -> Unit, onPrepareCv: (String) -> Unit, onChat: (String, String) -> Unit, onApplied: () -> Unit, onDuplicate: (String) -> Unit = {}, onSimilar: (String) -> Unit = {}, services: pe.tuempuje.app.data.FirebaseServices? = null) {
+    val preferences = LocalAppPreferences.current
+    val following = followingModel(services, model.userId)
+    val followingState = following?.state?.collectAsState()?.value
+    var similarSaved by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var quickApplication by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmApplication by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmWithdraw by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
@@ -225,6 +229,25 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
                     if (opportunity.publicBusinessDescription.isNotBlank()) Text(opportunity.publicBusinessDescription, style = MaterialTheme.typography.bodyMedium)
                     Text("Datos declarados por quien publica. TuEmpuje no certifica identidad ni condiciones; confirma los detalles antes de compartir información.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            }
+            if (!opportunity.own && !model.isGuest) {
+                if (following != null && opportunity.publicBusinessName.isNotBlank()) {
+                    OutlinedButton(enabled = followingState?.busy != true, onClick = { following.toggle(opportunity.ownerId, opportunity.publicBusinessName) }) { Text(if (opportunity.ownerId in followingState?.companies.orEmpty()) "Dejar de seguir empresa" else "Seguir empresa") }
+                    followingState?.error?.let { Text(it); TextButton(onClick = following::retry) { Text("Actualizar seguimiento") } }
+                }
+                TextButton(onClick = { preferences?.hideOpportunity(opportunity.id); onBack() }) { Text("Ocultar esta oferta en Explorar") }
+                OutlinedButton(enabled = preferences != null && !similarSaved, onClick = {
+                    preferences?.saveSearch("Similares · ${opportunity.category}".take(42), "", opportunity.category, pe.tuempuje.app.domain.model.opportunityDistrict(opportunity.location).orEmpty(), opportunity.workMode.orEmpty(), true, false, 0)
+                    similarSaved = true
+                }) { Text(if (similarSaved) "Búsqueda de similares guardada" else "Avísame de oportunidades similares") }
+                if (similarSaved) Text("Se revisan al abrir Explorar. Activa los avisos de búsquedas en Ajustes; no son alertas instantáneas", style = MaterialTheme.typography.bodySmall)
+                preferences?.savedError?.let { AppNotice(it, isError = true) }
+            }
+            val similar = pe.tuempuje.app.domain.model.similarOpportunities(opportunity, model.opportunities.filter { it.id !in preferences?.hiddenIds.orEmpty() }, Instant.now().epochSecond)
+            if (similar.isNotEmpty()) {
+                Text("Oportunidades similares", style = MaterialTheme.typography.titleLarge)
+                Text("Misma categoría; primero la zona declarada cuando está disponible", style = MaterialTheme.typography.bodySmall)
+                similar.forEach { item -> OutlinedButton(onClick = { onSimilar(item.id) }, modifier = Modifier.fillMaxWidth()) { Text("${item.title} · ${item.location}") } }
             }
             if (opensExternally) {
                 OutlinedButton(onClick = {

@@ -11,8 +11,15 @@ data class SavedSearchRecord(val account: String, val id: String, val payload: S
 @Entity(tableName = "application_notes", primaryKeys = ["account", "opportunityId"])
 data class ApplicationNoteRecord(val account: String, val opportunityId: String, val note: String)
 
+@Entity(tableName = "hidden_opportunities", primaryKeys = ["account", "id"])
+data class HiddenOpportunityRecord(val account: String, val id: String)
+
 @Dao
 interface SavedCareerDao {
+    @Query("SELECT * FROM hidden_opportunities WHERE account = :account") fun observeHidden(account: String): Flow<List<HiddenOpportunityRecord>>
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun hide(row: HiddenOpportunityRecord)
+    @Query("DELETE FROM hidden_opportunities WHERE account = :account") suspend fun clearHidden(account: String)
+
     @Query("DELETE FROM saved_searches WHERE account = :account")
     suspend fun clearSearches(account: String)
     @Query("DELETE FROM application_notes WHERE account = :account")
