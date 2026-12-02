@@ -156,7 +156,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
                         district = doc.getString("applicantDistrict").orEmpty(),
                         education = doc.getString("applicantEducation").orEmpty(),
                         portfolio = doc.getString("applicantPortfolio").orEmpty(),
-                        viewedAtSeconds = doc.getTimestamp("viewedAt")?.seconds ?: 0L,
+                        viewedAtSeconds = doc.getTimestamp("viewedAt")?.seconds ?: 0L, createdAtSeconds = doc.getTimestamp("createdAt")?.seconds ?: 0L, firstEmployerReplyAtSeconds = doc.getTimestamp("firstEmployerReplyAt")?.seconds ?: 0L,
                         presentation = doc.getString("candidacy.presentation").orEmpty(), availabilityConfirmed = doc.getBoolean("candidacy.availabilityConfirmed") == true,
                         confirmed = doc.getTimestamp("workerConfirmedAt") != null,
                         screeningQuestions = screeningQuestions(doc.get("screeningQuestions")), screeningAnswers = screeningAnswers(doc.get("screeningAnswers")),
@@ -258,7 +258,7 @@ class FirebaseOpportunityRepository(private val services: FirebaseServices) : Op
             }
         }
         val batch = firestore.batch()
-        if (reapplying) batch.update(ref, base + mapOf("withdrawnAt" to FieldValue.delete(), "selectedAt" to FieldValue.delete(), "completedAt" to FieldValue.delete(), "reviewedAt" to FieldValue.delete(), "decisionAt" to FieldValue.delete(), "viewedAt" to FieldValue.delete(), "interviewAt" to FieldValue.delete(), "currentInterviewId" to FieldValue.delete(), "shortlistedAt" to FieldValue.delete()) + if (command.candidacy == null) mapOf("candidacy" to FieldValue.delete()) else emptyMap())
+        if (reapplying) batch.update(ref, base + mapOf("withdrawnAt" to FieldValue.delete(), "selectedAt" to FieldValue.delete(), "completedAt" to FieldValue.delete(), "reviewedAt" to FieldValue.delete(), "decisionAt" to FieldValue.delete(), "viewedAt" to FieldValue.delete(), "interviewAt" to FieldValue.delete(), "currentInterviewId" to FieldValue.delete(), "shortlistedAt" to FieldValue.delete(), "firstEmployerReplyAt" to FieldValue.delete(), "firstEmployerReplyMessageId" to FieldValue.delete()) + if (command.candidacy == null) mapOf("candidacy" to FieldValue.delete()) else emptyMap())
         else batch.set(ref, base)
         val cvRef = ref.collection("privateFiles").document("cv")
         command.cv?.let { upload ->

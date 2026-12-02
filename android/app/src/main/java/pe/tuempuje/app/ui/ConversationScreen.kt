@@ -32,7 +32,7 @@ import pe.tuempuje.app.ui.components.EmpuWalkIn
 import java.text.DateFormat
 
 @Composable
-fun ConversationScreen(services: FirebaseServices?, opportunity: Opportunity?, applicantId: String, onBack: () -> Unit) {
+fun ConversationScreen(services: FirebaseServices?, opportunity: Opportunity?, applicantId: String, initialTemplate: String = "", onBack: () -> Unit) {
     val uid = services?.auth?.currentUser?.uid
     if (opportunity == null || uid == null || (uid != applicantId && !opportunity.own)) {
         Column(Modifier.padding(22.dp)) { AppNotice("Esta conversación no está disponible"); TextButton(onClick = onBack) { Text("Volver") } }
@@ -54,6 +54,10 @@ fun ConversationScreen(services: FirebaseServices?, opportunity: Opportunity?, a
     val model: ConversationViewModel = viewModel(key = "conversation/$uid/${opportunity.id}/$applicantId", factory = factory)
     val state by model.uiState.collectAsState()
     fun event(value: ConversationEvent) = model.onEvent(value)
+    LaunchedEffect(model, initialTemplate) { if (initialTemplate.isNotBlank()) event(ConversationEvent.Template(initialTemplate)) }
+    if (state.pendingTemplate != null) AlertDialog(onDismissRequest = { event(ConversationEvent.DismissTemplate) }, title = { Text("¿Usar la plantilla?") }, text = { Text("Ya tienes un borrador. La plantilla lo reemplazará, pero no se enviará hasta que pulses Enviar.") },
+        confirmButton = { TextButton(onClick = { event(ConversationEvent.ConfirmTemplate) }) { Text("Reemplazar borrador") } }, dismissButton = { TextButton(onClick = { event(ConversationEvent.DismissTemplate) }) { Text("Conservar borrador") } })
+
     LaunchedEffect(model, opportunity.status) { event(ConversationEvent.OpportunityStatus(opportunity.status)) }
     DisposableEffect(model) {
         event(ConversationEvent.Start)

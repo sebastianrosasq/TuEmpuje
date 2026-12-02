@@ -924,3 +924,17 @@ test('pipeline mantiene separadas revisión y preselección y el postulante no c
   await assertSucceeds(updateDoc(doc(owner, ...path), { status: 'reviewing', reviewedAt: serverTimestamp() }));
   await assertFails(updateDoc(doc(owner, ...path), { status: 'completed', completedAt: serverTimestamp() }));
 });
+
+test('las notas de candidatos solo pertenecen al dueño de la oportunidad', async () => {
+  const owner = user('cliente'); const candidate = user('candidato'); const other = user('otro');
+  const app = ['opportunities', 'oferta', 'applications', 'candidato'];
+  await assertSucceeds(setDoc(doc(candidate, ...app), application('candidato')));
+  const path = [...app, 'notes', 'current'];
+  const note = { schemaVersion: 1, ownerId: 'cliente', text: 'Revisar proyecto compartido', createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+  await assertSucceeds(setDoc(doc(owner, ...path), note));
+  await assertSucceeds(getDoc(doc(owner, ...path)));
+  await assertFails(getDoc(doc(candidate, ...path)));
+  await assertFails(getDoc(doc(other, ...path)));
+  await assertFails(setDoc(doc(candidate, ...path), { ...note, ownerId: 'candidato' }));
+  await assertFails(getDocs(collection(owner, ...app, 'notes')));
+});

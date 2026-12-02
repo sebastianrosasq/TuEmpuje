@@ -30,7 +30,7 @@ data class ConversationUiState(
     val loading: Boolean = true, val statusLoading: Boolean = true, val applicationStatus: String? = null,
     val blockedByMe: Boolean? = null, val blockedByOther: Boolean? = null, val blockError: Boolean = false,
     val statusError: String? = null, val messagesError: String? = null, val error: String? = null,
-    val draft: String = "", val confirmBlock: Boolean = false, val blockBusy: Boolean = false,
+    val draft: String = "", val pendingTemplate: String? = null, val confirmBlock: Boolean = false, val blockBusy: Boolean = false,
     val reporting: Boolean = false, val reportReason: String = "Acoso o trato inapropiado", val reportDetails: String = "",
     val reportBusy: Boolean = false, val reportError: String? = null, val reportSent: Boolean = false,
     val opportunityAllowsMessages: Boolean = false,
@@ -45,6 +45,9 @@ sealed interface ConversationEvent {
     data object Start : ConversationEvent
     data object Stop : ConversationEvent
     data object Refresh : ConversationEvent
+    data class Template(val text: String) : ConversationEvent
+    data object ConfirmTemplate : ConversationEvent
+    data object DismissTemplate : ConversationEvent
     data class Draft(val text: String) : ConversationEvent
     data class OpportunityStatus(val status: String) : ConversationEvent
     data object Send : ConversationEvent
@@ -67,7 +70,7 @@ class ConversationViewModel(
     private val readStore: ConversationReadStore,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ConversationUiState(
-        draft = savedState["draft"] ?: "", reportReason = savedState["reportReason"] ?: "Acoso o trato inapropiado",
+        pendingTemplate = savedState["pendingTemplate"], draft = savedState["draft"] ?: "", reportReason = savedState["reportReason"] ?: "Acoso o trato inapropiado",
         reportDetails = savedState["reportDetails"] ?: "", reportSent = savedState["reportSent"] ?: false,
         outbox = restoreOutbox(), opportunityAllowsMessages = session.valid && session.opportunityStatus in setOf("published", "closed"),
     ))
@@ -84,6 +87,19 @@ class ConversationViewModel(
             ConversationEvent.Stop -> stop()
             ConversationEvent.Refresh -> { stop(); observe() }
             is ConversationEvent.Draft -> { savedState["draft"] = event.text.take(2000); _uiState.update { it.copy(draft = event.text.take(2000)) } }
+            is ConversationEvent.Template -> {
+                val text = event.text.take(2000)
+                if (savedState.get<String>("lastTemplate") != text) {
+                    savedState["lastTemplate"] = text
+                    if (_uiState.value.draft.isBlank()) onEvent(ConversationEvent.Draft(text))
+                    else { savedState["pendingTemplate"] = text; _uiState.update { it.copy(pendingTemplate = text) } }
+                }
+            }
+            ConversationEvent.ConfirmTemplate -> {
+                _uiState.value.pendingTemplate?.let { onEvent(ConversationEvent.Draft(it)) }
+                savedState.remove<String>("pendingTemplate"); _uiState.update { it.copy(pendingTemplate = null) }
+            }
+            ConversationEvent.DismissTemplate -> { savedState.remove<String>("pendingTemplate"); _uiState.update { it.copy(pendingTemplate = null) } }
             is ConversationEvent.OpportunityStatus -> _uiState.update { it.copy(opportunityAllowsMessages = session.valid && event.status in setOf("published", "closed")) }
             ConversationEvent.Send -> {
                 val state = _uiState.value

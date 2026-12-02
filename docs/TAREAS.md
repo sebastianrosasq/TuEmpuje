@@ -1,5 +1,15 @@
 # Estado de tareas
 
+## Paso 8.2 — Notas privadas, plantillas y estadísticas
+
+Implementado localmente en `codex/8.2`: notas internas por candidatura en notes/current, con repositorio/ViewModel/StateFlow, guardado explícito, control de versión y recuperación de conflictos sin pisar cambios de otro dispositivo. Solo se observan mientras la tarjeta está abierta; no se envían a Empu. Las reglas deniegan lectura/escritura a postulante y terceros.
+
+Cuatro plantillas fijas abren un borrador en la conversación y nunca envían solas. Si ya hay texto se pide reemplazarlo o conservarlo; se evita volver a aplicar la plantilla al recrear pantalla. Las plantillas no cambian etapas.
+
+Estadísticas calculadas desde registros: postulaciones, candidaturas abiertas y mediana hasta primer mensaje de empresa cuando hay marcas fiables. Sin esas fechas se muestra un guion, sin fabricar un tiempo. La escritura confiable de firstEmployerReplyAt corresponde a los eventos de servidor de fase 9; hasta activarlos esa métrica puede quedar vacía. El reenvío tras retiro limpia metadatos de respuesta anteriores.
+
+Compilación demo correcta incluyendo control de suscripciones; carga local de reglas y sintaxis Node correctas; casos de privacidad añadidos sin ejecutar batería. Notas/plantillas/rutas y conflictos entre dispositivos pendientes de prueba real; reglas no desplegadas. Siguiente: 8.3, resumen de candidatos en servidor; requiere preparar la base 9.1 como dependencia permitida por el propio plan.
+
 ## Paso 8.1 — Pipeline de candidatos con etapas coherentes
 
 Implementado localmente en `codex/8.1`: pestañas con conteos para nuevas, revisión, preselección, entrevista, selección, finalizadas e historial cerrado. El menú «Cambiar etapa» evita acumular botones; rechazo conserva confirmación. Preselección es un estado distinto de revisión y no ocupa una vacante. Se actualizaron mensajes, CV, retiro, agenda, Actividad y seguimiento local para no romper esos recorridos. Solo se ofrecen transiciones válidas desde etapas activas; los cierres conservan historial.

@@ -629,9 +629,9 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('phone', '').matches('9[0-9]{8}')
           && textWithin(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('skills', ''), 2, 500)
           && textWithin(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('availability', ''), 2, 200)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt', 'withdrawnAt', 'selectedAt', 'completedAt', 'reviewedAt', 'decisionAt', 'viewedAt', 'interviewAt', 'currentInterviewId', 'shortlistedAt', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'cvAttached', 'screeningQuestions', 'screeningAnswers', 'candidacy'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt', 'withdrawnAt', 'selectedAt', 'completedAt', 'reviewedAt', 'decisionAt', 'viewedAt', 'interviewAt', 'currentInterviewId', 'shortlistedAt', 'firstEmployerReplyAt', 'firstEmployerReplyMessageId', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'cvAttached', 'screeningQuestions', 'screeningAnswers', 'candidacy'])
           && request.resource.data.status == 'pending' && request.resource.data.createdAt == request.time
-          && !('withdrawnAt' in request.resource.data) && !('selectedAt' in request.resource.data) && !('completedAt' in request.resource.data) && !('reviewedAt' in request.resource.data) && !('decisionAt' in request.resource.data) && !('viewedAt' in request.resource.data) && !('interviewAt' in request.resource.data) && !('currentInterviewId' in request.resource.data) && !('shortlistedAt' in request.resource.data)
+          && !('withdrawnAt' in request.resource.data) && !('selectedAt' in request.resource.data) && !('completedAt' in request.resource.data) && !('reviewedAt' in request.resource.data) && !('decisionAt' in request.resource.data) && !('viewedAt' in request.resource.data) && !('interviewAt' in request.resource.data) && !('currentInterviewId' in request.resource.data) && !('shortlistedAt' in request.resource.data) && !('firstEmployerReplyAt' in request.resource.data) && !('firstEmployerReplyMessageId' in request.resource.data)
           && request.resource.data.applicantName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
           && request.resource.data.applicantSkills == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('skills', '')
           && request.resource.data.applicantAvailability == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('availability', '')
@@ -644,6 +644,18 @@ service cloud.firestore {
           && (!request.resource.data.cvAttached || existsAfter(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/privateFiles/cv));
         allow delete: if false;
 
+        match /notes/{noteId} {
+          function ownsNote() { return signedIn() && active(request.auth.uid) && active(applicantId) && opportunity().data.ownerId == request.auth.uid
+            && exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)); }
+          function validNote() { return noteId == 'current' && request.resource.data.keys().hasAll(['schemaVersion', 'ownerId', 'text', 'createdAt', 'updatedAt'])
+            && request.resource.data.keys().hasOnly(['schemaVersion', 'ownerId', 'text', 'createdAt', 'updatedAt']) && request.resource.data.schemaVersion == 1
+            && request.resource.data.ownerId == request.auth.uid && textWithin(request.resource.data.text, 0, 2000) && request.resource.data.updatedAt == request.time; }
+          allow get: if ownsNote();
+          allow list: if false;
+          allow create: if ownsNote() && validNote() && request.resource.data.createdAt == request.time;
+          allow update: if ownsNote() && validNote() && request.resource.data.createdAt == resource.data.createdAt;
+          allow delete: if ownsNote();
+        }
         match /interviews/{interviewId} {
           function participants() { return signedIn() && active(request.auth.uid) && active(applicantId) && active(opportunity().data.ownerId)
             && request.auth.uid in [applicantId, opportunity().data.ownerId]; }

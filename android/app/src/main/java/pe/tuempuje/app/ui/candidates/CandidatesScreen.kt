@@ -49,7 +49,7 @@ import pe.tuempuje.app.ui.candidates.*
 import pe.tuempuje.app.ui.profile.*
 
 @Composable
-internal fun CandidatesScreen(opportunity: Opportunity?, model: OpportunityViewModel, onBack: () -> Unit, onChat: (String, String) -> Unit) {
+internal fun CandidatesScreen(opportunity: Opportunity?, model: OpportunityViewModel, onBack: () -> Unit, onChat: (String, String) -> Unit, services: pe.tuempuje.app.data.FirebaseServices? = null, onTemplate: (String, String, String) -> Unit = { _, _, _ -> }) {
     val context = LocalContext.current
     val cvScope = rememberCoroutineScope()
     var cvMessage by remember { mutableStateOf<String?>(null) }
@@ -96,7 +96,7 @@ internal fun CandidatesScreen(opportunity: Opportunity?, model: OpportunityViewM
             dismissButton = { TextButton(onClick = { selected = null }) { Text("Cancelar") } },
         )
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         TextButton(onClick = onBack, contentPadding = PaddingValues(0.dp)) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
             Spacer(Modifier.width(8.dp))
@@ -108,6 +108,7 @@ internal fun CandidatesScreen(opportunity: Opportunity?, model: OpportunityViewM
             Text("Candidatos", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(opportunity.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("${opportunity.selectedCount} de ${opportunity.vacancies} vacantes seleccionadas", style = MaterialTheme.typography.bodyMedium)
+            if (!model.candidatesLoading && model.candidateError == null) EmployerStats(model.candidates)
             if (model.candidatesLoading) AppLoadingState("Cargando postulaciones")
             model.candidateError?.let { AppNotice(it, isError = true); TextButton(onClick = { model.observeCandidates(opportunity.id) }) { Text("Reintentar") } }
             model.error?.let { AppNotice(it, isError = true) }
@@ -130,6 +131,10 @@ internal fun CandidatesScreen(opportunity: Opportunity?, model: OpportunityViewM
                     onSelect = { selected = candidate }, onReview = { model.updateCandidateStatus(opportunity.id, candidate.id, "reviewing") }, onReject = { rejecting = candidate }, onCancelSelection = { cancelling = candidate },
                     onComplete = { completing = candidate }, onChat = { onChat(opportunity.id, candidate.id) }, onReference = { referenceCandidate = candidate }, onPublicReferences = { publicCandidate = candidate },
                     onShortlist = { model.updateCandidateStatus(opportunity.id, candidate.id, "shortlisted") }, onViewed = { model.markCandidateViewed(opportunity.id, candidate.id) }, onInterview = { model.updateCandidateStatus(opportunity.id, candidate.id, "interview") },
+                    privateExtras = {
+                        if (services != null) CandidateNotesPanel(services, opportunity.id, candidate.id)
+                        EmployerTemplateMenu(candidate.status in setOf("pending", "reviewing", "shortlisted", "interview", "selected", "completed")) { text -> onTemplate(opportunity.id, candidate.id, text) }
+                    },
                     onCv = {
                         if (!openingCv) cvScope.launch {
                             openingCv = true; cvMessage = null
@@ -157,7 +162,7 @@ internal fun CandidatesScreen(opportunity: Opportunity?, model: OpportunityViewM
 }
 
 @Composable
-internal fun CandidateCard(candidate: pe.tuempuje.app.data.Candidate, canManage: Boolean, canSelect: Boolean, onSelect: () -> Unit, onReview: () -> Unit, onReject: () -> Unit, onCancelSelection: () -> Unit, onComplete: () -> Unit, onChat: () -> Unit, onReference: () -> Unit, onPublicReferences: () -> Unit, onCv: () -> Unit, onViewed: () -> Unit = {}, onInterview: () -> Unit = {}, onShortlist: () -> Unit = {}) {
+internal fun CandidateCard(candidate: pe.tuempuje.app.data.Candidate, canManage: Boolean, canSelect: Boolean, onSelect: () -> Unit, onReview: () -> Unit, onReject: () -> Unit, onCancelSelection: () -> Unit, onComplete: () -> Unit, onChat: () -> Unit, onReference: () -> Unit, onPublicReferences: () -> Unit, onCv: () -> Unit, onViewed: () -> Unit = {}, onInterview: () -> Unit = {}, onShortlist: () -> Unit = {}, privateExtras: @Composable () -> Unit = {}) {
     var expanded by rememberSaveable(candidate.id) { mutableStateOf(false) }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -200,6 +205,7 @@ internal fun CandidateCard(candidate: pe.tuempuje.app.data.Candidate, canManage:
                 TextButton(onClick = onCancelSelection) { Text("Cancelar selección") }
             }
             if (candidate.status == "completed" && candidate.confirmed) OutlinedButton(onClick = onReference, modifier = Modifier.fillMaxWidth()) { Text("Referencia de este trabajo") }
+            privateExtras()
             }
         }
     }

@@ -354,11 +354,11 @@ internal fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityView
                 }
                 composable("candidatos/{id}") { entry ->
                     val opportunity = model.find(entry.arguments?.getString("id").orEmpty())
-                    DestinationSurface { CandidatesScreen(opportunity, model, onBack = { nav.popBackStack() }, onChat = { job, applicant -> nav.navigate("conversacion/$job/$applicant") }) }
+                    DestinationSurface { CandidatesScreen(opportunity, model, services = services, onTemplate = { job, applicant, text -> nav.navigate("conversacion/$job/$applicant?template=${android.net.Uri.encode(text)}") }, onBack = { nav.popBackStack() }, onChat = { job, applicant -> nav.navigate("conversacion/$job/$applicant") }) }
                 }
-                composable("conversacion/{id}/{applicant}") { entry ->
+                composable("conversacion/{id}/{applicant}?template={template}", arguments = listOf(androidx.navigation.navArgument("template") { type = androidx.navigation.NavType.StringType; defaultValue = "" })) { entry ->
                     val job = model.find(entry.arguments?.getString("id").orEmpty())
-                    DestinationSurface { ConversationScreen(services, job, entry.arguments?.getString("applicant").orEmpty()) { nav.popBackStack() } }
+                    DestinationSurface { ConversationScreen(services, job, entry.arguments?.getString("applicant").orEmpty(), initialTemplate = entry.arguments?.getString("template").orEmpty()) { nav.popBackStack() } }
                 }
             }
             }
