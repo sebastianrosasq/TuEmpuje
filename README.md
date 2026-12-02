@@ -11,7 +11,7 @@ Arequipa, Perú · Proyecto de programación móvil
 ---
 
 <p align="center">
-  <img src="docs/assets/empu.png" alt="Empu, mascota de TuEmpuje" width="150">
+  <img src="docs/assets/empu.png" alt="Empu actual de TuEmpuje, saludando con su gorra y mochila menta" width="150">
 </p>
 
 Empu acompaña algunos momentos de la aplicación y expresa sus estados con gestos y movimientos

@@ -1,5 +1,11 @@
 # Estado de tareas
 
+## Paso 0.6 — Empu actual en los documentos
+
+Comprobado en `codex/0.6`: README referencia `docs/assets/empu.png`, idéntico por SHA-256 a `docs/assets/empu/empu-saluda.png`. Las cuatro poses actuales provienen del código Android; ninguna referencia activa de README/docs al recurso `empu.png` conserva la imagen anterior. Se precisó el texto alternativo accesible. Se conservan las capturas históricas como historia, sin manipularlas ni presentarlas como actuales. Exportador archivado fuera de la APK. Sin cambios de reglas.
+
+Verificación: `testDebugUnitTest compileDemoKotlin` en verde con JDK 21, tareas reutilizadas al no haber cambios de aplicación.
+
 ## Paso 0.2 — Consolidación local del historial
 
 Rama `codex/0.2`, descendiente de `codex/0.1`. Se comprobó mediante `merge --ff-only` que la rama ya contiene T1 y `v3/etapa-a`, sin conflictos. El usuario pidió continuar sin autorizaciones entre pasos y asumir la ejecución técnica del maestro. Se conserva su prohibición de push y merge a main: esa parte de 0.2 y el despliegue 0.3 quedan pendientes de integración externa, no se declaran realizados. 0.4 no elimina ramas que aún no se integraron en main. 0.5 queda pendiente de medición física: ADB no detectó ningún dispositivo autorizado. Estas dependencias no impiden desarrollar los cambios en ramas locales que contienen todo el historial.
