@@ -32,7 +32,7 @@ import pe.tuempuje.app.ui.candidates.*
 import pe.tuempuje.app.ui.profile.*
 
 @Composable
-internal fun BrandHeader(onSaved: () -> Unit) {
+internal fun BrandHeader(onSaved: () -> Unit, showEmpu: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
@@ -42,6 +42,9 @@ internal fun BrandHeader(onSaved: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text("TuEmpuje", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("Oportunidades que conectan", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (showEmpu && LocalAppPreferences.current?.showMascot != false && LocalConfiguration.current.fontScale < 1.3f) {
+            Empu(EmpuMood.HAPPY, Modifier.size(72.dp))
         }
         IconButton(onClick = onSaved) { Icon(Icons.Rounded.BookmarkBorder, contentDescription = "Oportunidades guardadas") }
     }

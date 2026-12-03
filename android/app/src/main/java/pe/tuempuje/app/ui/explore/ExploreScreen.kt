@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -13,6 +14,8 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,6 +44,7 @@ import pe.tuempuje.app.ui.components.OpportunityLoadingState
 import pe.tuempuje.app.ui.components.EmptyIllustration
 import pe.tuempuje.app.ui.theme.AppSpacing
 import java.time.Instant
+import kotlinx.coroutines.launch
 
 import pe.tuempuje.app.ui.*
 import pe.tuempuje.app.ui.explore.*
@@ -88,6 +92,8 @@ internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onA
     val hidden = preferences?.hiddenIds.orEmpty()
     val availableItems = state.feed.filter { it.id !in hidden && (!onlyFollowing || it.ownerId in followingState?.companies.orEmpty()) }
     val categories = remember(availableItems) { listOf("Todas") + availableItems.map { it.category }.distinct().sorted() }
+    val categoryListState = rememberLazyListState()
+    val categoryScope = rememberCoroutineScope()
     val interests = LocalAppPreferences.current?.interests.orEmpty()
     val activeFilters = listOf(selectedCategory != "Todas", locationFilter.isNotBlank(), modeFilter.isNotBlank(), availableOnly, noExperienceOnly, recentDays != 0, contractFilter.isNotBlank(), jornadaFilter.isNotBlank(), educationFilter.isNotBlank(), experienceFilter != null, inclusiveOnly).count { it }
     var searchTime by remember { mutableLongStateOf(Instant.now().epochSecond) }
@@ -108,21 +114,16 @@ internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onA
         }) { Text("Guardar") } },
         dismissButton = { TextButton(onClick = { saveSearchDialog = false }) { Text("Cancelar") } },
     )
-    val heroVisible = preferences?.exploreHeroHidden != true && state.applications.isEmpty() && state.feed.none { it.own }
+    val heroVisible = preferences?.exploreHeroHidden != true
     val nextStepIndex = minOf(2, opportunities.size)
     LazyColumn(
         contentPadding = PaddingValues(start = AppSpacing.screen, end = AppSpacing.screen, top = 16.dp, bottom = 26.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { BrandHeader(onSaved) }
-        // La portada orienta en las primeras visitas; se oculta al postular o publicar, o a pedido.
+        item { BrandHeader(onSaved, showEmpu = !heroVisible) }
+        // La portada se controla desde Ajustes, sin un cierre accidental en la pantalla principal.
         if (heroVisible) item {
-            Box {
-                CompositionLocalProvider(LocalEmpuWardrobe provides EmpuWardrobe.forCategory(selectedCategory)) { Hero() }
-                IconButton(onClick = { preferences?.hideExploreHero() }, modifier = Modifier.align(Alignment.TopEnd)) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Ocultar portada")
-                }
-            }
+            CompositionLocalProvider(LocalEmpuWardrobe provides EmpuWardrobe.forCategory(selectedCategory)) { Hero() }
         }
         // Buscador y categorías quedan fijos al desplazarse: la búsqueda siempre está a mano.
         stickyHeader {
@@ -141,18 +142,28 @@ internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onA
                         colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surface, focusedContainerColor = MaterialTheme.colorScheme.surface),
                         modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Buscar oportunidades" },
                     )
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        item {
-                            FilterChip(
-                                selected = showFilters || activeFilters > 0,
-                                onClick = { showFilters = !showFilters },
-                                label = { Text(if (activeFilters > 0) "Filtros ($activeFilters)" else "Filtros") },
-                                leadingIcon = { Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                            )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (categoryListState.canScrollBackward) IconButton(
+                            onClick = { categoryScope.launch { categoryListState.animateScrollToItem((categoryListState.firstVisibleItemIndex - 2).coerceAtLeast(0)) } },
+                            modifier = Modifier.size(36.dp),
+                        ) { Icon(Icons.Rounded.ChevronLeft, contentDescription = "Ver categorías anteriores") }
+                        LazyRow(state = categoryListState, modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            item {
+                                FilterChip(
+                                    selected = showFilters || activeFilters > 0,
+                                    onClick = { showFilters = !showFilters },
+                                    label = { Text(if (activeFilters > 0) "Filtros ($activeFilters)" else "Filtros") },
+                                    leadingIcon = { Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                )
+                            }
+                            items(categories) { category ->
+                                FilterChip(selected = selectedCategory == category, onClick = { selectedCategory = category }, label = { Text(category) })
+                            }
                         }
-                        items(categories) { category ->
-                            FilterChip(selected = selectedCategory == category, onClick = { selectedCategory = category }, label = { Text(category) })
-                        }
+                        if (categoryListState.canScrollForward) IconButton(
+                            onClick = { categoryScope.launch { categoryListState.animateScrollToItem((categoryListState.firstVisibleItemIndex + 2).coerceAtMost(categories.size)) } },
+                            modifier = Modifier.size(36.dp),
+                        ) { Icon(Icons.Rounded.ChevronRight, contentDescription = "Ver más categorías") }
                     }
                 }
             }
@@ -229,10 +240,10 @@ internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onA
                 }
             }
         }
-        if (state.userId == null) {
-            item { AppEmptyState("Encuentra tu próxima oportunidad", "Inicia sesión para consultar publicaciones y participar", "Ir a mi cuenta", EmptyIllustration.Intro, showMascot = false, onAction = onAccount) }
+        if (state.userId == null && !state.loading && state.feed.isEmpty()) {
+            item { AppEmptyState("Encuentra tu próxima oportunidad", "Puedes explorar sin cuenta. Inicia sesión para postular y guardar oportunidades", "Ir a mi cuenta", EmptyIllustration.Intro, onAction = onAccount) }
         }
-        if (following != null) item {
+        if (following != null && (followingState?.companies?.isNotEmpty() == true || onlyFollowing || followingState?.error != null)) item {
             FilterChip(selected = onlyFollowing, onClick = { onlyFollowing = !onlyFollowing }, label = { Text("Empresas que sigo (${followingState?.companies?.size ?: 0})") })
             followingState?.error?.let { Text(it); TextButton(onClick = following::retry) { Text("Reintentar seguimiento") } }
         }

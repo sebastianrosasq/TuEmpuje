@@ -127,6 +127,7 @@ class AppPreferences(context: Context) {
     fun updateInterfaceStyle(value: InterfaceStyle) = update { it.copy(interfaceStyle = value.name) }
     fun markIntroSeen() = update { it.copy(introSeen = true) }
     fun hideExploreHero() = update { it.copy(exploreHeroHidden = true) }
+    fun updateExploreHeroVisible(value: Boolean) = update { it.copy(exploreHeroHidden = !value) }
     fun updateReduceMotion(value: Boolean) = update { it.copy(reduceMotion = value) }
     fun updateAnimatedBackground(value: Boolean) = update { it.copy(animatedBackground = value) }
     fun updateShowMascot(value: Boolean) = update { it.copy(showMascot = value) }

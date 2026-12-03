@@ -190,6 +190,7 @@ fun SettingsScreen(preferences: AppPreferences, onTerms: () -> Unit = {}, onBack
                 HorizontalDivider()
                 PreferenceSwitch("Mostrar a Empu", "Mostrar la mascota en la interfaz", preferences.showMascot, preferences::updateShowMascot)
                 if (preferences.showMascot) PreferenceSwitch("Sugerencias de Empu", "Una ayuda breve por pantalla, sin interrumpir tu tarea", preferences.empuSuggestions, preferences::updateEmpuSuggestions)
+                PreferenceSwitch("Portada de Explorar", "Muestra la bienvenida con Empu sobre las oportunidades", !preferences.exploreHeroHidden, preferences::updateExploreHeroVisible)
             }
         }
         Text("Estos ajustes se guardan en el dispositivo, tus guardados se separan por cuenta", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

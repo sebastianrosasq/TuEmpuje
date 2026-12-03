@@ -1,5 +1,6 @@
 package pe.tuempuje.app.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.EnterTransition
@@ -87,7 +88,7 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
         viewModel(factory = pe.tuempuje.app.auth.AccountViewModelFactory(it.auth, it.firestore))
     }
     val appStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    val verificationState = verificationAccount?.state?.collectAsState()?.value
+    val verificationState = verificationAccount?.state?.collectAsStateWithLifecycle()?.value
     LaunchedEffect(services, verificationState?.uid, verificationState?.anonymousSession) {
         if (services != null && services.auth.currentUser == null) verificationAccount?.browseAnonymously()
     }
@@ -156,7 +157,7 @@ fun TuEmpujeApp(services: FirebaseServices?, resetCode: String? = null, onResetC
                 } else if (services != null && (model.userId == null || (!model.isGuest && !model.profileLoaded))) {
                     Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
                         Box(Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
-                            AccountScreen(services.auth, services.firestore, onSettings = {}, onSaved = {}, onChoosePurpose = { choosePurpose = true }, resetCode = resetCode, onResetConsumed = onResetConsumed, authGate = true)
+                            AccountScreen(services, onSettings = {}, onSaved = {}, onChoosePurpose = { choosePurpose = true }, resetCode = resetCode, onResetConsumed = onResetConsumed, authGate = true)
                         }
                     }
                 } else if (services != null) appStateHolder.SaveableStateProvider("app-navigation") {
@@ -189,9 +190,8 @@ internal fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityView
     var journalSearch by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    // Barra según el rol: quien busca trabajo no ve «Publicar» hasta que publica algo; puede hacerlo desde Explorar.
-    val canSeePublish = !model.isGuest && (model.profileAccountType == "company" || model.opportunities.any { it.own })
-    val availableDestinations = destinations.filter { it.route != "publicar" || canSeePublish }
+    // Publicar es un destino estable; la propia ruta solicita una cuenta al visitante.
+    val availableDestinations = destinations
     val navigationGroups = if (LocalConfiguration.current.fontScale >= 1.8f) availableDestinations.chunked(if (availableDestinations.size > 4) 3 else 2) else listOf(availableDestinations)
     val openDestination: (String) -> Unit = { route ->
         val current = nav.currentDestination?.route
@@ -328,7 +328,7 @@ internal fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityView
                 }
                 composable("mensajes") {
                     CompositionLocalProvider(LocalEmpuVisibilityScope provides this@composable) {
-                    DestinationSurface { if (model.isGuest) GuestActionPrompt { openDestination("perfil") } else InboxScreen(services, model, onNotifications = { nav.navigate("notificaciones") }) { job, applicant -> nav.navigate("conversacion/$job/$applicant") } }
+                    DestinationSurface { if (model.isGuest) GuestActionPrompt { openDestination("perfil") } else InboxScreen(services, model, onNotifications = { nav.navigate("notificaciones") }, onExplore = { openDestination("explorar") }) { job, applicant -> nav.navigate("conversacion/$job/$applicant") } }
                     }
                 }
                 composable("notificaciones") {
@@ -343,7 +343,7 @@ internal fun TuEmpujeContent(services: FirebaseServices?, model: OpportunityView
                     CompositionLocalProvider(LocalEmpuVisibilityScope provides this@composable) {
                     DestinationSurface {
                     if (services != null) {
-                        AccountScreen(services.auth, services.firestore, onSettings = { nav.navigate("ajustes") }, onSaved = { nav.navigate("guardados") }, onChoosePurpose = onChoosePurpose, resetCode = resetCode, onResetConsumed = onResetConsumed, onHelp = { nav.navigate("ayuda") }, openWorkProfile = openWorkProfile, onWorkProfileOpened = { openWorkProfile = false }, profileHomeRevision = profileHomeRevision, expectedAccountType = model.profileAccountType, cvOpportunity = cvOpportunityId?.let { CvOpportunityContext(it, cvOpportunityTitle, cvOpportunityRequirements) }, onCvClosed = {
+                        AccountScreen(services, onSettings = { nav.navigate("ajustes") }, onSaved = { nav.navigate("guardados") }, onChoosePurpose = onChoosePurpose, resetCode = resetCode, onResetConsumed = onResetConsumed, onHelp = { nav.navigate("ayuda") }, openWorkProfile = openWorkProfile, onWorkProfileOpened = { openWorkProfile = false }, profileHomeRevision = profileHomeRevision, expectedAccountType = model.profileAccountType, cvOpportunity = cvOpportunityId?.let { CvOpportunityContext(it, cvOpportunityTitle, cvOpportunityRequirements) }, onCvClosed = {
                             val returnToOpportunity = cvOpportunityId != null
                             cvOpportunityId = null; cvOpportunityTitle = ""; cvOpportunityRequirements = ""
                             if (returnToOpportunity) nav.popBackStack()
@@ -413,9 +413,9 @@ internal fun ScreenTitle(title: String, subtitle: String, mood: EmpuMood? = null
             Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        // Empu pequeño junto al título: acompaña sin ocupar un panel. Se oculta con texto grande.
+        // El personaje debe seguir siendo reconocible junto a un título breve.
         if (mood != null && LocalAppPreferences.current?.showMascot != false && LocalConfiguration.current.fontScale < 1.3f) {
-            SharedEmpu(56.dp) { EmpuWalkIn(mood, it, accessory = accessory) }
+            SharedEmpu(96.dp) { EmpuWalkIn(mood, it, accessory = accessory) }
         }
     }
 }

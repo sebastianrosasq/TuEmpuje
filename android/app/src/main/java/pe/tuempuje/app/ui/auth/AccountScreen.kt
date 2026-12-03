@@ -1,5 +1,6 @@
 package pe.tuempuje.app.ui.auth
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -60,11 +61,9 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.GoogleAuthProvider
 import pe.tuempuje.app.data.SavedDatabase
-import com.google.firebase.firestore.FirebaseFirestore
 import pe.tuempuje.app.auth.AccountUiState
 import pe.tuempuje.app.auth.AccountViewModel
 import pe.tuempuje.app.auth.AccountViewModelFactory
@@ -90,10 +89,12 @@ import pe.tuempuje.app.ui.auth.*
 import pe.tuempuje.app.ui.auth.forms.*
 
 @Composable
-fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: () -> Unit, onSaved: () -> Unit, onChoosePurpose: () -> Unit = {}, resetCode: String? = null, onResetConsumed: () -> Unit = {}, authGate: Boolean = false, onHelp: () -> Unit = {}, openWorkProfile: Boolean = false, onWorkProfileOpened: () -> Unit = {}, profileHomeRevision: Int = 0, expectedAccountType: String? = null, cvOpportunity: CvOpportunityContext? = null, onCvClosed: () -> Unit = {}, confirmedExperiences: List<Opportunity> = emptyList(), onSearchSkill: (String) -> Unit = {}, applicationStatuses: Collection<String> = emptyList()) {
+fun AccountScreen(services: FirebaseServices, onSettings: () -> Unit, onSaved: () -> Unit, onChoosePurpose: () -> Unit = {}, resetCode: String? = null, onResetConsumed: () -> Unit = {}, authGate: Boolean = false, onHelp: () -> Unit = {}, openWorkProfile: Boolean = false, onWorkProfileOpened: () -> Unit = {}, profileHomeRevision: Int = 0, expectedAccountType: String? = null, cvOpportunity: CvOpportunityContext? = null, onCvClosed: () -> Unit = {}, confirmedExperiences: List<Opportunity> = emptyList(), onSearchSkill: (String) -> Unit = {}, applicationStatuses: Collection<String> = emptyList()) {
+    val auth = services.auth
+    val firestore = services.firestore
     val factory = remember(auth, firestore) { AccountViewModelFactory(auth, firestore) }
     val account: AccountViewModel = viewModel(factory = factory)
-    val state by account.state.collectAsState()
+    val state by account.state.collectAsStateWithLifecycle()
     var showExperience by rememberSaveable(state.uid) { mutableStateOf(false) }
     var showReports by rememberSaveable(state.uid) { mutableStateOf(false) }
     var showJournal by rememberSaveable(state.uid) { mutableStateOf(false) }
@@ -257,11 +258,11 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
         return
     }
     if (showCareerDetails && state.uid != null && !isEmployer) {
-        CareerDetailsScreen(FirebaseServices(auth, firestore, BuildConfig.FIREBASE_LOCAL), state.uid!!) { showCareerDetails = false }
+        CareerDetailsScreen(services, state.uid!!) { showCareerDetails = false }
         return
     }
     if (activeCvVersionId != null && state.uid != null && !isEmployer) {
-        ResumeAssistantScreen(state, FirebaseServices(auth, firestore, BuildConfig.FIREBASE_LOCAL), versionId = activeCvVersionId) {
+        ResumeAssistantScreen(state, services, versionId = activeCvVersionId) {
             activeCvVersionId = null; showCvLibrary = true
         }
         return
@@ -274,11 +275,11 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
         return
     }
     if ((showCvAssistant || cvOpportunity != null) && state.uid != null && !isEmployer) {
-        ResumeAssistantScreen(state, FirebaseServices(auth, firestore, BuildConfig.FIREBASE_LOCAL), cvOpportunity, journalToCv, { journalToCv = null }) { showCvAssistant = false; onCvClosed() }
+        ResumeAssistantScreen(state, services, cvOpportunity, journalToCv, { journalToCv = null }) { showCvAssistant = false; onCvClosed() }
         return
     }
     if (showJournal && state.uid != null && !isEmployer) {
-        ExperienceJournalScreen(state.uid!!, firestore, confirmedExperiences, applicationStatuses = applicationStatuses, onBack = { showJournal = false }, onAddToCv = { journalToCv = it; showJournal = false; showCvAssistant = true }, onSearchSkill = onSearchSkill)
+        ExperienceJournalScreen(state.uid!!, services, confirmedExperiences, applicationStatuses = applicationStatuses, onBack = { showJournal = false }, onAddToCv = { journalToCv = it; showJournal = false; showCvAssistant = true }, onSearchSkill = onSearchSkill)
         return
     }
     if (showReports && state.uid != null) {
@@ -324,7 +325,7 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
         if (authGate && state.uid == null && auth.currentUser == null) TextButton(enabled = !state.loading, onClick = onChoosePurpose) { Text("Cambiar tipo de cuenta") }
         if (authGate && state.uid == null) TextButton(onClick = { showTerms = true }) { Text("Términos y servicios") }
         if (state.uid != null && !authGate) {
-            if (isEmployer) CompanyVerificationPanel(FirebaseServices(auth, firestore, BuildConfig.FIREBASE_LOCAL), state.uid!!)
+            if (isEmployer) CompanyVerificationPanel(services, state.uid!!)
             if (!isEmployer && !state.profileLoadFailed) {
                 Text("Perfil profesional", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("Prepara tu presentación para nuevas oportunidades", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -341,8 +342,8 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
                     }
                 }
                 pdfMessage?.let { AppNotice(it) }
-                PrivateCulPanel(FirebaseServices(auth, firestore, BuildConfig.FIREBASE_LOCAL), state.uid!!)
-                CareerProfilePanel(FirebaseServices(auth, firestore, BuildConfig.FIREBASE_LOCAL), state.uid!!)
+                PrivateCulPanel(services, state.uid!!)
+                CareerProfilePanel(services, state.uid!!)
             }
         }
         if (!authGate) {
@@ -363,13 +364,15 @@ fun AccountScreen(auth: FirebaseAuth, firestore: FirebaseFirestore, onSettings: 
 @Composable
 internal fun AccountLoadingScreen() {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth()) {
-            Column(Modifier.padding(horizontal = 24.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Empu(EmpuMood.LOADING, Modifier.size(128.dp))
-                Text("Preparando tu espacio", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Text("Un momento, estamos cargando tu cuenta", style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                CircularProgressIndicator(Modifier.padding(top = 8.dp).size(28.dp), strokeWidth = 3.dp)
-            }
+        Column(
+            Modifier.widthIn(max = 380.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Empu(EmpuMood.LOADING, Modifier.size(200.dp))
+            Text("Preparando tu espacio", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text("Un momento, estamos cargando tu cuenta", style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            CircularProgressIndicator(Modifier.padding(top = 8.dp).size(28.dp), strokeWidth = 3.dp)
         }
     }
 }

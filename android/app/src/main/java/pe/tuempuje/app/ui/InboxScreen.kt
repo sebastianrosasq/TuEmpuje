@@ -1,5 +1,6 @@
 package pe.tuempuje.app.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,7 +32,7 @@ import pe.tuempuje.app.ui.components.SharedEmpu
 import pe.tuempuje.app.ui.components.stylePanel
 
 @Composable
-fun InboxScreen(services: FirebaseServices?, model: OpportunityViewModel, onNotifications: () -> Unit = {}, onOpen: (String, String) -> Unit) {
+fun InboxScreen(services: FirebaseServices?, model: OpportunityViewModel, onNotifications: () -> Unit = {}, onExplore: () -> Unit = {}, onOpen: (String, String) -> Unit) {
     val uid = model.userId
     val context = LocalContext.current
     val firestore = services?.firestore
@@ -39,7 +40,7 @@ fun InboxScreen(services: FirebaseServices?, model: OpportunityViewModel, onNoti
         InboxViewModelFactory(firestore, uid.orEmpty(), context.getSharedPreferences("mensajes_leidos", Context.MODE_PRIVATE))
     }
     val inbox: InboxViewModel = viewModel(key = "inbox/${uid.orEmpty()}", factory = factory)
-    val state by inbox.uiState.collectAsState()
+    val state by inbox.uiState.collectAsStateWithLifecycle()
     val sources = InboxSources(model.opportunities.toList(), model.applications.toMap(), model.loading || model.applicationsLoading)
     LaunchedEffect(inbox, sources) { inbox.onEvent(InboxEvent.Sources(sources)) }
     DisposableEffect(inbox) {
@@ -49,15 +50,16 @@ fun InboxScreen(services: FirebaseServices?, model: OpportunityViewModel, onNoti
     val allEntries = state.entries
     val error = state.error
     val modelError = model.applicationsError ?: model.ownError ?: model.feedError
+    val empty = !sources.loading && !state.loading && allEntries.isEmpty() && error == null && modelError == null
     LazyColumn(contentPadding = PaddingValues(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        // Sin conversaciones, la ilustración del estado vacío ya incluye a Empu: no se duplica.
-        item { ScreenTitle("Mensajes", "Coordina solo con personas vinculadas a tus oportunidades", if (allEntries.isNotEmpty()) EmpuMood.MESSAGING else null) }
-        item { OutlinedButton(onClick = onNotifications, modifier = Modifier.fillMaxWidth()) { Text("Historial de notificaciones") } }
+        item { ScreenTitle("Mensajes", "Coordina solo con personas vinculadas a tus oportunidades", EmpuMood.MESSAGING) }
+        if (!empty) item { OutlinedButton(onClick = onNotifications, modifier = Modifier.fillMaxWidth()) { Text("Historial de notificaciones") } }
         error?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = { inbox.onEvent(InboxEvent.Retry) }) { Text("Reintentar conversaciones") } } }
         modelError?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = model::retry) { Text("Reintentar") } } }
         if (sources.loading || state.loading) item { AppLoadingState("Cargando conversaciones") }
-        if (!sources.loading && !state.loading && allEntries.isEmpty() && error == null && modelError == null) {
-            item { AppEmptyState("Aún no tienes conversaciones", "Cuando haya una postulación podrás coordinar los detalles aquí", illustration = EmptyIllustration.Messages) }
+        if (empty) {
+            item { AppEmptyState("Aún no tienes conversaciones", "Cuando haya una postulación podrás coordinar los detalles aquí", "Explorar oportunidades", EmptyIllustration.Messages, onAction = onExplore) }
+            item { TextButton(onClick = onNotifications, modifier = Modifier.fillMaxWidth()) { Text("Ver historial de notificaciones") } }
         }
         items(allEntries, key = { "${it.jobId}/${it.applicantId}" }) { entry ->
             DisposableEffect(inbox, entry.key) {

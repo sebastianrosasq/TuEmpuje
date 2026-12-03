@@ -1,5 +1,6 @@
 package pe.tuempuje.app.ui.publish
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -58,9 +59,9 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
                 RequirementsViewModel(services?.let { pe.tuempuje.app.data.EmpuAssistant(it) }) as T
         }
     })
-    val criteria by criteriaModel.state.collectAsState()
+    val criteria by criteriaModel.state.collectAsStateWithLifecycle()
     val questionsModel: ScreeningQuestionsViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
-    val questions by questionsModel.questions.collectAsState()
+    val questions by questionsModel.questions.collectAsStateWithLifecycle()
     var inclusive by rememberSaveable { mutableStateOf(false) }
     var urgent by rememberSaveable { mutableStateOf(false) }
     var cvRequired by rememberSaveable { mutableStateOf(false) }

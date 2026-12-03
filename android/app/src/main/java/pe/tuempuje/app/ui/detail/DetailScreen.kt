@@ -1,5 +1,6 @@
 package pe.tuempuje.app.ui.detail
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -61,7 +62,7 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
     val preferences = LocalAppPreferences.current
     val empuDirector = LocalEmpuDirector.current
     val following = followingModel(services, model.userId)
-    val followingState = following?.state?.collectAsState()?.value
+    val followingState = following?.state?.collectAsStateWithLifecycle()?.value
     var similarRequested by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     val similarDistrict = opportunity?.let { pe.tuempuje.app.domain.model.opportunityDistrict(it.location).orEmpty() }.orEmpty()
     val similarSaved = opportunity != null && preferences?.savedSearches.orEmpty().any { it.query.isBlank() && it.category == opportunity.category && it.location == similarDistrict && it.mode == opportunity.workMode.orEmpty() && it.onlyAvailable }
@@ -190,30 +191,31 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
             if (opportunity.sourceLabel.isNotBlank()) Text("Origen: ${opportunity.sourceLabel}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Icon(Icons.Rounded.Place, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        DetailRow("Ubicación", opportunity.location)
+                      val mapEligible = opportunity.workMode != "Remoto" && opportunity.location.isNotBlank() &&
+                          opportunity.location.trim().lowercase(Locale.ROOT) !in setOf("remoto", "virtual", "en línea", "online")
+                      if (mapEligible) {
+                          OpportunityMap(opportunity.location)
+                          TextButton(onClick = {
+                              try {
+                                  val query = Uri.encode(opportunity.location)
+                                  context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$query")))
+                                  mapUnavailable = false
+                              } catch (_: ActivityNotFoundException) {
+                                  mapUnavailable = true
+                              }
+                          }) { Icon(Icons.Rounded.Place, contentDescription = null); Spacer(Modifier.width(6.dp)); Text("Buscar ubicación en el mapa") }
+                          if (mapUnavailable) Text("No se encontró una aplicación de mapas", style = MaterialTheme.typography.bodySmall)
+                      } else {
+                          Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                              Icon(Icons.Rounded.Place, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                              DetailRow("Ubicación", opportunity.location.ifBlank { "Ubicación por confirmar" })
+                          }
                     }
                     opportunity.workMode?.let { DetailRow("Modalidad", it) }
                     if (opportunity.contractType.isNotBlank()) DetailRow("Vinculación", opportunity.contractType)
                     if (opportunity.jornada.isNotBlank()) DetailRow("Jornada", opportunity.jornada)
                     if (opportunity.minimumEducation.isNotBlank()) DetailRow("Educación mínima", opportunity.minimumEducation)
                     opportunity.experienceMonths?.let { DetailRow("Experiencia requerida", if (it == 0) "Sin experiencia previa" else "$it meses") }
-                    if (opportunity.workMode != "Remoto" && opportunity.location.trim().lowercase(Locale.ROOT) !in setOf("remoto", "virtual", "en línea", "online")) {
-                        OpportunityMap(opportunity.location)
-                        Text("Zona aproximada de la oportunidad", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        TextButton(onClick = {
-                            try {
-                                val query = Uri.encode(opportunity.location)
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$query")))
-                                mapUnavailable = false
-                            } catch (_: ActivityNotFoundException) {
-                                mapUnavailable = true
-                            }
-                        }) { Icon(Icons.Rounded.Place, contentDescription = null); Spacer(Modifier.width(6.dp)); Text("Buscar ubicación en el mapa") }
-                        if (mapUnavailable) Text("No se encontró una aplicación de mapas", style = MaterialTheme.typography.bodySmall)
-                        Text("Comprueba el lugar con quien publicó la oportunidad", style = MaterialTheme.typography.bodySmall)
-                    }
                     DetailRow("Compensación declarada", opportunity.pay)
                     DetailRow("Fecha y duración", opportunity.duration)
                     opportunity.applicationDeadlineSeconds?.let { DetailRow("Último día para postular", "${displayWorkDate(deadlinePickerMillis(it))} · hora de Perú") }

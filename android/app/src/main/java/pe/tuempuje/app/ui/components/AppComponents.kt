@@ -2,6 +2,7 @@ package pe.tuempuje.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -42,6 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -149,21 +153,26 @@ fun AppEmptyState(title: String, message: String, action: String? = null, illust
         modifier = Modifier.fillMaxWidth().then(if (interfaceStyle == InterfaceStyle.IMPULSO) Modifier.impulsoGlass(shape) else Modifier),
     ) {
         Column(Modifier.padding(AppSpacing.large), verticalArrangement = Arrangement.spacedBy(AppSpacing.small)) {
-            if (showMascot && LocalAppPreferences.current?.showMascot != false) {
-                Box(Modifier.fillMaxWidth().height(124.dp), contentAlignment = Alignment.Center) {
-                    EmptyOpportunityIllustration(illustration, Modifier.size(78.dp))
-                    EmpuEmptyScout(
-                        message = when (illustration) {
-                            EmptyIllustration.Search -> "Probemos otra palabra"
-                            EmptyIllustration.Posts -> "¿Creamos una oportunidad?"
-                            EmptyIllustration.Applications -> "Tu siguiente paso está cerca"
-                            EmptyIllustration.Messages -> "Aquí aparecerán tus conversaciones"
-                            else -> "Sigamos avanzando"
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                    )
+            val picture = when (illustration) {
+                EmptyIllustration.Intro -> R.drawable.ilustracion_explorar
+                EmptyIllustration.Search -> R.drawable.ilustracion_sin_resultados
+                EmptyIllustration.Applications -> R.drawable.ilustracion_actividad
+                EmptyIllustration.Messages -> R.drawable.ilustracion_mensajes
+                else -> null
+            }
+            if (picture != null) {
+                Box(
+                    Modifier.fillMaxWidth().height(if (LocalConfiguration.current.fontScale >= 1.5f) 110.dp else 154.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(painterResource(picture), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                 }
-            } else EmptyOpportunityIllustration(illustration, Modifier.size(70.dp))
+            }
+            if (picture == null && showMascot && LocalAppPreferences.current?.showMascot != false) {
+                Box(Modifier.fillMaxWidth().height(132.dp), contentAlignment = Alignment.Center) {
+                    Empu(EmpuMood.EMPTY, Modifier.size(132.dp))
+                }
+            } else if (picture == null) EmptyOpportunityIllustration(illustration, Modifier.size(70.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (action != null && onAction != null) TextButton(onClick = onAction) { Text(action) }
