@@ -13,6 +13,10 @@ plugins {
 // solicita de forma explícita con -PtuempujeBackend=local para no publicar una
 // APK sin OAuth de Google por accidente.
 val backend = providers.gradleProperty("tuempujeBackend").orElse("cloud").get()
+val demoAbi = providers.gradleProperty("tuempujeDemoAbi").orNull?.trim().orEmpty()
+require(demoAbi.isEmpty() || demoAbi in setOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")) {
+    "tuempujeDemoAbi debe ser una ABI Android válida"
+}
 val conversationReportsEnabled = providers.gradleProperty("tuempujeConversationReports")
     .map { it.toBooleanStrict() }.orElse(backend != "production").get()
 require(backend in setOf("local", "cloud", "production")) {
@@ -92,6 +96,7 @@ android {
         // para conservar el inicio de sesión con Google registrado en Firebase.
         create("demo") {
             initWith(getByName("release"))
+            if (demoAbi.isNotEmpty()) ndk.abiFilters.add(demoAbi)
             buildConfigField("boolean", "NON_PRODUCTION_BUILD", "true")
             isMinifyEnabled = true
             isShrinkResources = true

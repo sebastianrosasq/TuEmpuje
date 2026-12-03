@@ -12,7 +12,7 @@ TuEmpuje conecta en Arequipa a personas que buscan sus primeras oportunidades co
 
 ## Estado de esta versión
 
-La variante `demo` es una **demostración conectada al backend de desarrollo**, con datos y cuentas de prueba. No es una versión pública de producción. En el equipo de desarrollo, la APK más reciente está en `entregables/TuEmpuje-QA-mapa-OSM-demo.apk`; esa carpeta no se publica en Git. Los cambios de esta rama todavía no están integrados en `main` público.
+La variante `demo` es una **demostración conectada al backend de desarrollo**, con datos y cuentas de prueba. No es una versión pública de producción. En el equipo de desarrollo, la APK más reciente para teléfonos arm64 está en `entregables/TuEmpuje-prioridades1-5-arm64-demo.apk`; esa carpeta no se publica en Git. Los cambios de esta rama todavía no están integrados en `main` público.
 
 | Área | Implementado en la base de trabajo | Límite conocido |
 | --- | --- | --- |
@@ -53,9 +53,11 @@ Las decisiones de producto, el estado técnico y los límites comprobados se reg
 cd android
 .\gradlew.bat compileDemoKotlin
 .\gradlew.bat assembleDemo
+# Opcional: APK menor para un teléfono arm64; la compilación normal sigue siendo universal.
+.\gradlew.bat -PtuempujeDemoAbi=arm64-v8a assembleDemo
 ```
 
-La APK se genera en `android/app/build/outputs/apk/demo/`. `demo` aplica R8 y reducción de recursos. Una compilación correcta confirma que se genera el paquete; no valida los recorridos en un teléfono ni la operación de los servicios. La firma y configuración de esta variante son de prueba.
+La APK se genera en `android/app/build/outputs/apk/demo/`. `demo` aplica R8 y reducción de recursos. El parámetro `tuempujeDemoAbi` limita la biblioteca nativa a la arquitectura indicada: la APK arm64 de esta revisión mide 25,547,558 bytes frente a 48,851,086 bytes de la universal anterior y no se instala en dispositivos x86. Una compilación correcta confirma que se genera el paquete; no valida los recorridos en un teléfono ni la operación de los servicios. La firma y configuración de esta variante son de prueba.
 
 La integración y las comprobaciones automáticas están definidas en `.github/workflows/ci.yml`, pero los commits recientes deben integrarse y pasar CI juntos antes de considerarlos reproducibles desde `main`.
 
