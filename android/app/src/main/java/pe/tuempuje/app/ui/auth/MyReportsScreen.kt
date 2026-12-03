@@ -1,5 +1,6 @@
 package pe.tuempuje.app.ui.auth
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.Image
@@ -12,9 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.google.firebase.firestore.FirebaseFirestore
 import androidx.lifecycle.viewmodel.compose.viewModel
-import pe.tuempuje.app.data.ReportsRepository
+import pe.tuempuje.app.data.FirebaseServices
 import pe.tuempuje.app.data.ReportsViewModel
 import pe.tuempuje.app.data.ReportsViewModelFactory
 import pe.tuempuje.app.BuildConfig
@@ -24,10 +24,10 @@ import pe.tuempuje.app.ui.components.AppLoadingState
 import pe.tuempuje.app.ui.components.AppNotice
 
 @Composable
-internal fun MyReportsScreen(uid: String, firestore: FirebaseFirestore, onBack: () -> Unit) {
-    val factory = remember(uid, firestore) { ReportsViewModelFactory(ReportsRepository(firestore), uid, BuildConfig.CONVERSATION_REPORTS_ENABLED) }
+internal fun MyReportsScreen(uid: String, services: FirebaseServices, onBack: () -> Unit) {
+    val factory = remember(uid, services) { ReportsViewModelFactory(services.reportsRepository, uid, BuildConfig.CONVERSATION_REPORTS_ENABLED) }
     val model: ReportsViewModel = viewModel(key = "reports/$uid", factory = factory)
-    val state by model.state.collectAsState()
+    val state by model.state.collectAsStateWithLifecycle()
     DisposableEffect(model) { model.retry(); onDispose { model.stop() } }
     BackHandler(onBack = onBack)
     val allReports = (state.reports + state.conversationReports).sortedByDescending { it.createdAt }

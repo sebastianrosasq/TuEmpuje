@@ -1,5 +1,6 @@
 package pe.tuempuje.app.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -52,7 +53,7 @@ fun ConversationScreen(services: FirebaseServices?, opportunity: Opportunity?, a
         ConversationViewModelFactory(firestore, session, context.getSharedPreferences("mensajes_leidos", Context.MODE_PRIVATE))
     }
     val model: ConversationViewModel = viewModel(key = "conversation/$uid/${opportunity.id}/$applicantId", factory = factory)
-    val state by model.uiState.collectAsState()
+    val state by model.uiState.collectAsStateWithLifecycle()
     fun event(value: ConversationEvent) = model.onEvent(value)
     LaunchedEffect(model, initialTemplate) { if (initialTemplate.isNotBlank()) event(ConversationEvent.Template(initialTemplate)) }
     if (state.pendingTemplate != null) AlertDialog(onDismissRequest = { event(ConversationEvent.DismissTemplate) }, title = { Text("¿Usar la plantilla?") }, text = { Text("Ya tienes un borrador. La plantilla lo reemplazará, pero no se enviará hasta que pulses Enviar.") },

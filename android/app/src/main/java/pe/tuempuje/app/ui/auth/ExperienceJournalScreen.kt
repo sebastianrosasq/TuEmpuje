@@ -1,5 +1,6 @@
 package pe.tuempuje.app.ui.auth
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.google.firebase.firestore.FirebaseFirestore
+import pe.tuempuje.app.data.FirebaseServices
 import androidx.lifecycle.viewmodel.compose.viewModel
 import pe.tuempuje.app.ui.components.AppEmptyState
 import pe.tuempuje.app.ui.components.AppLoadingState
@@ -37,11 +38,12 @@ import androidx.compose.ui.semantics.semantics
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, confirmedExperiences: List<Opportunity>, applicationStatuses: Collection<String> = emptyList(), onBack: () -> Unit, onAddToCv: (String) -> Unit, onSearchSkill: (String) -> Unit) {
+internal fun ExperienceJournalScreen(uid: String, services: FirebaseServices, confirmedExperiences: List<Opportunity>, applicationStatuses: Collection<String> = emptyList(), onBack: () -> Unit, onAddToCv: (String) -> Unit, onSearchSkill: (String) -> Unit) {
     val appContext = androidx.compose.ui.platform.LocalContext.current
+    val firestore = services.firestore
     val factory = remember(uid, firestore, appContext) { JournalViewModelFactory(firestore, uid, appContext) }
     val model: JournalViewModel = viewModel(key = "journal/$uid", factory = factory)
-    val state by model.uiState.collectAsState()
+    val state by model.uiState.collectAsStateWithLifecycle()
     val empuDirector = LocalEmpuDirector.current
     var savedMoment by remember { mutableStateOf(false) }
     var retryMoment by remember { mutableStateOf(false) }
@@ -58,9 +60,8 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
             try { kotlinx.coroutines.delay(1_350) } finally { savedMoment = false; empuDirector?.release(cue) }
         }
     }
-    val conversion: JournalExperienceViewModel = viewModel(key = "journal-conversion/$uid", factory = JournalExperienceFactory(
-        pe.tuempuje.app.data.FirebaseServices(com.google.firebase.auth.FirebaseAuth.getInstance(firestore.app), firestore, pe.tuempuje.app.BuildConfig.FIREBASE_LOCAL), uid))
-    val conversionState by conversion.state.collectAsState()
+    val conversion: JournalExperienceViewModel = viewModel(key = "journal-conversion/$uid", factory = JournalExperienceFactory(services, uid))
+    val conversionState by conversion.state.collectAsStateWithLifecycle()
     LaunchedEffect(conversionState.cvText) { conversionState.cvText?.let { conversion.clear(); onAddToCv(it) } }
     JournalExperienceDialog(conversionState, conversion)
 

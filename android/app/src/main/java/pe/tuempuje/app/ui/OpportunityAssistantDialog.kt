@@ -1,5 +1,6 @@
 package pe.tuempuje.app.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -68,7 +69,7 @@ internal fun OpportunityAssistantDialog(
     val assistantViewModel: AssistantViewModel = viewModel(
         factory = remember(services) { AssistantViewModelFactory(services?.let(::EmpuAssistant)) },
     )
-    val assistantState by assistantViewModel.uiState.collectAsState()
+    val assistantState by assistantViewModel.uiState.collectAsStateWithLifecycle()
     val busy = assistantState is AssistantUiState.Loading
     val error = (assistantState as? AssistantUiState.Error)?.message
     val scope = rememberCoroutineScope()

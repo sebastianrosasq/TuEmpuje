@@ -283,7 +283,7 @@ fun AccountScreen(services: FirebaseServices, onSettings: () -> Unit, onSaved: (
         return
     }
     if (showReports && state.uid != null) {
-        MyReportsScreen(state.uid!!, firestore) { showReports = false }
+        MyReportsScreen(state.uid!!, services) { showReports = false }
         return
     }
     if (showExperience && state.uid != null) {

@@ -1,5 +1,6 @@
 package pe.tuempuje.app.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -104,7 +105,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
         key = "resume-assistant-${uid}-${draftScopeId.orEmpty()}",
         factory = remember(services) { AssistantViewModelFactory(EmpuAssistant(services)) },
     )
-    val assistantState by assistantViewModel.uiState.collectAsState()
+    val assistantState by assistantViewModel.uiState.collectAsStateWithLifecycle()
     val assistantBusy = assistantState is AssistantUiState.Loading
     val busy = documentBusy || assistantBusy
     val assistantError = (assistantState as? AssistantUiState.Error)?.message
