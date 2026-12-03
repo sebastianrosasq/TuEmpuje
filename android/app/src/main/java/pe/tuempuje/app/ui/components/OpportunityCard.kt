@@ -57,6 +57,7 @@ internal fun OpportunityCard(opportunity: Opportunity, modifier: Modifier = Modi
     val interfaceStyle = preferences?.interfaceStyle ?: InterfaceStyle.IMPULSO
     val saved = opportunity.id in preferences?.savedIds.orEmpty()
     val feedback = LocalHapticFeedback.current
+    val empuDirector = LocalEmpuDirector.current
     val mayAnimateSave = preferences?.reduceMotion != true && ValueAnimator.areAnimatorsEnabled()
     val saveScale = remember(opportunity.id) { Animatable(1f) }
     var lastSaved by remember(opportunity.id) { mutableStateOf(saved) }
@@ -67,6 +68,12 @@ internal fun OpportunityCard(opportunity: Opportunity, modifier: Modifier = Modi
                 if (saved) feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 saveScale.snapTo(if (saved) 1.16f else .88f)
                 saveScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessHigh))
+            }
+            if (saved) {
+                val cue = empuDirector?.request(EmpuPriority.OUTCOME, "guardado", 650)
+                if (cue != null) {
+                    try { kotlinx.coroutines.delay(650) } finally { empuDirector.release(cue) }
+                }
             }
         }
     }

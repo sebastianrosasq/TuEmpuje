@@ -64,6 +64,7 @@ fun Empu(
     val sparkle = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val directorRef = LocalEmpuDirector.current
+    val outcomeCue = directorRef?.active?.takeIf { it.priority == EmpuPriority.OUTCOME }
     var tapJob by remember { mutableStateOf<Job?>(null) }
     var reacting by remember { mutableStateOf(false) }
     val inTransition = LocalEmpuInTransition.current
@@ -73,6 +74,12 @@ fun Empu(
             reacting = false
             vertical.snapTo(0f); rotation.snapTo(0f); squash.snapTo(0f); sparkle.snapTo(0f)
         }
+    }
+    LaunchedEffect(outcomeCue?.id, enabled) {
+        if (!enabled || outcomeCue?.source !in setOf("cv", "experiencia", "postulacion")) return@LaunchedEffect
+        sparkle.snapTo(0f)
+        sparkle.animateTo(1f, tween(155))
+        sparkle.animateTo(0f, tween(345))
     }
 
     Box(

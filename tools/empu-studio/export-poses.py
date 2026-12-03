@@ -24,10 +24,12 @@ face=dict((key,values(line)) for key,line in re.findall(r"^    ([A-Z]+)\(listOf\
 stance=dict((key,values(line)) for key,line in re.findall(r"EmpuExpression\.([A-Z]+) -> listOf\(([^\n]+)\)",source))
 fields=re.findall(r'"([^"]+)"',re.search(r"faceProperties = listOf\(([^\n]+)\)",source)[1])
 poses=[
-    ("saluda","HAPPY","work",1,18,0,0),
-    ("piensa","THINKING","tech",4,33,-3,-4),
-    ("cv","FOCUSED","business",4,45,6,1),
-    ("celebra","EXCITED","learner",3,26,0,-2),
+    ("saluda","HAPPY","work","flujo",1,18,0,0),
+    ("piensa","THINKING","tech","flujo",4,33,-3,-4),
+    ("cv","FOCUSED","business","flujo",4,45,6,1),
+    ("celebra","EXCITED","learner","flujo",3,26,0,-2),
+    ("saluda-prisma","HAPPY","work","prisma",1,18,0,0),
+    ("saluda-horizonte","HAPPY","work","horizonte",1,18,0,0),
 ]
 with tempfile.TemporaryDirectory(prefix="empu-matte-") as temp:
     work=Path(temp)
@@ -37,8 +39,8 @@ with tempfile.TemporaryDirectory(prefix="empu-matte-") as temp:
     for name in ("eyes.png","props.png"):
         shutil.copyfile(project/"art"/name,work/"art"/name)
     subprocess.run(["git","apply","--recount","--unidiff-zero","-p0",str(Path(__file__).with_name("matte.patch"))],cwd=work,check=True)
-    for name,expression,outfit,action,frames,gaze_x,gaze_y in poses:
-        shutil.copyfile(root/"android/app/src/main/res/raw"/f"empu_flujo_{outfit}.webp",work/"art/default-work.webp")
+    for name,expression,outfit,palette,action,frames,gaze_x,gaze_y in poses:
+        shutil.copyfile(root/"android/app/src/main/res/raw"/f"empu_{palette}_{outfit}.webp",work/"art/default-work.webp")
         body=stance[expression].copy()
         if action in (1,3):body[2:4]=[0,0]
         if name=="cv":body[3]=.83

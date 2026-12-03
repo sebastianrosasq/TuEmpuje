@@ -164,7 +164,7 @@ private fun EmpuMood.expression(): EmpuExpression = when (this) {
     EmpuMood.IDLE -> EmpuExpression.SERENE
     EmpuMood.LOOKING, EmpuMood.MESSAGING -> EmpuExpression.ATTENTIVE
     EmpuMood.SEARCHING, EmpuMood.WALKING -> EmpuExpression.CURIOUS
-    EmpuMood.LOADING, EmpuMood.WRITING, EmpuMood.REVIEWING_CV -> EmpuExpression.FOCUSED
+    EmpuMood.LOADING, EmpuMood.WRITING, EmpuMood.REVIEWING_CV, EmpuMood.RETRYING -> EmpuExpression.FOCUSED
     EmpuMood.THINKING -> EmpuExpression.THINKING
     EmpuMood.EXPLAINING -> EmpuExpression.UNDERSTANDING
     EmpuMood.HAPPY -> EmpuExpression.HAPPY
@@ -189,10 +189,18 @@ internal fun EmpuRiveArtwork(mood: EmpuMood, accessory: EmpuAccessory, modifier:
     val model = instance.value
     val preferences = LocalAppPreferences.current
     val director = LocalEmpuDirector.current
+    val outcome = director?.active?.takeIf { it.priority == EmpuPriority.OUTCOME }
     val motion = preferences?.reduceMotion != true && ValueAnimator.areAnimatorsEnabled()
     val awake = director?.awake ?: true
     val inTransition = LocalEmpuInTransition.current
-    val expression = if (reacting) EmpuExpression.EXCITED else mood.expression()
+    val expression = when {
+        reacting -> EmpuExpression.EXCITED
+        outcome?.source == "guardado" -> EmpuExpression.HAPPY
+        outcome?.source == "postulacion" -> EmpuExpression.EXCITED
+        outcome?.source == "experiencia" -> EmpuExpression.PROUD
+        outcome?.source == "cv" -> EmpuExpression.PROUD
+        else -> mood.expression()
+    }
     val face = remember(model) { EmpuExpression.SERENE.values.toMutableList() }
     val posture = remember(model) { mutableListOf(0f, 1f, 0f, 0f, 0f) }
     val eyePosition = remember(model) { floatArrayOf(0f, 0f) }
@@ -251,13 +259,16 @@ internal fun EmpuRiveArtwork(mood: EmpuMood, accessory: EmpuAccessory, modifier:
     }
     val action = when {
         !motion || inTransition -> 0f
+        outcome?.source == "guardado" -> 8f
+        outcome?.source == "postulacion" || outcome?.source == "experiencia" -> 3f
+        outcome?.source == "cv" -> 8f
         reacting || mood == EmpuMood.CELEBRATING -> 3f
         greeting -> 1f
         mood == EmpuMood.RUNNING -> 9f
         mood == EmpuMood.WALKING -> 2f
         mood == EmpuMood.WRITING -> 6f
         mood == EmpuMood.MESSAGING -> 7f
-        mood == EmpuMood.SUCCESS -> 8f
+        mood == EmpuMood.SUCCESS || mood == EmpuMood.RETRYING -> 8f
         mood == EmpuMood.SAD || mood == EmpuMood.ALERT -> 10f
         mood in setOf(EmpuMood.THINKING, EmpuMood.REVIEWING_CV, EmpuMood.LOADING) -> 4f
         mood == EmpuMood.EXPLAINING -> 5f
@@ -339,5 +350,10 @@ internal fun EmpuRiveArtwork(mood: EmpuMood, accessory: EmpuAccessory, modifier:
 
 @Composable
 private fun EmpuStaticArtwork(modifier: Modifier) {
-    Image(painterResource(R.drawable.empu_fiel_estatico), contentDescription = null, modifier = modifier)
+    val resource = when (LocalAppPreferences.current?.visualStyle ?: VisualStyle.FLUJO) {
+        VisualStyle.FLUJO -> R.drawable.empu_fiel_estatico
+        VisualStyle.PRISMA -> R.drawable.empu_fiel_prisma
+        VisualStyle.HORIZONTE -> R.drawable.empu_fiel_horizonte
+    }
+    Image(painterResource(resource), contentDescription = null, modifier = modifier)
 }

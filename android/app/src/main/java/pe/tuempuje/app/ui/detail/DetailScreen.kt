@@ -59,6 +59,7 @@ import pe.tuempuje.app.ui.profile.*
 @Composable
 internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel, onBack: () -> Unit, onCandidates: (String) -> Unit, onEdit: (String) -> Unit, onProfile: () -> Unit, onPrepareCv: (String) -> Unit, onChat: (String, String) -> Unit, onApplied: () -> Unit, onDuplicate: (String) -> Unit = {}, onSimilar: (String) -> Unit = {}, services: pe.tuempuje.app.data.FirebaseServices? = null) {
     val preferences = LocalAppPreferences.current
+    val empuDirector = LocalEmpuDirector.current
     val following = followingModel(services, model.userId)
     val followingState = following?.state?.collectAsState()?.value
     var similarRequested by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
@@ -66,6 +67,13 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
     val similarSaved = opportunity != null && preferences?.savedSearches.orEmpty().any { it.query.isBlank() && it.category == opportunity.category && it.location == similarDistrict && it.mode == opportunity.workMode.orEmpty() && it.onlyAvailable }
     var quickApplication by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmApplication by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
+    var justApplied by remember(opportunity?.id) { mutableStateOf(false) }
+    LaunchedEffect(justApplied) {
+        if (justApplied) {
+            val cue = empuDirector?.request(EmpuPriority.OUTCOME, "postulacion", 1_350)
+            try { kotlinx.coroutines.delay(1_350) } finally { justApplied = false; empuDirector?.release(cue) }
+        }
+    }
     var confirmWithdraw by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmRemove by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
     var confirmClose by rememberSaveable(opportunity?.id) { mutableStateOf(false) }
@@ -133,7 +141,7 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
     }
     val context = LocalContext.current
     if (confirmApplication && opportunity != null && !opportunity.own && model.profileAccountType == "person" && services != null) {
-        ApplyFlowDialog(services, opportunity, model.applicationProfile, quick = quickApplication, onClose = { confirmApplication = false }, onSent = { confirmApplication = false; onApplied() })
+        ApplyFlowDialog(services, opportunity, model.applicationProfile, quick = quickApplication, onClose = { confirmApplication = false }, onSent = { confirmApplication = false; justApplied = true; onApplied() })
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         TextButton(onClick = onBack, contentPadding = PaddingValues(0.dp)) {
@@ -298,6 +306,7 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
                     Text("Puedes seguir explorando. Tus guardados se conservarán al crear la cuenta.", style = MaterialTheme.typography.bodySmall)
                 }
                 if (opportunity.status == "published" && !applied && model.profileAccountType == "company") AppNotice("Las cuentas de empresa pueden consultar oportunidades y publicar, las postulaciones son para cuentas personales")
+                if (justApplied) Empu(EmpuMood.CELEBRATING, Modifier.size(82.dp))
                 if (applied) {
                     AppNotice(when (status) { "reviewing" -> "Tu postulación está en revisión"; "selected" -> "Fuiste seleccionado"; "rejected" -> "No fuiste seleccionado para esta oportunidad"; "completed" -> "Trabajo finalizado"; else -> "Postulación enviada" })
                     if (status == "completed") {

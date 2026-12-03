@@ -25,6 +25,8 @@ import pe.tuempuje.app.ui.components.Empu
 import pe.tuempuje.app.ui.components.EmpuMood
 import pe.tuempuje.app.ui.components.EmpuWardrobe
 import pe.tuempuje.app.ui.components.LocalEmpuWardrobe
+import pe.tuempuje.app.ui.components.LocalEmpuDirector
+import pe.tuempuje.app.ui.components.EmpuPriority
 import pe.tuempuje.app.data.JournalEntry
 import pe.tuempuje.app.domain.model.Opportunity
 import pe.tuempuje.app.domain.model.nextStep
@@ -40,6 +42,22 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
     val factory = remember(uid, firestore, appContext) { JournalViewModelFactory(firestore, uid, appContext) }
     val model: JournalViewModel = viewModel(key = "journal/$uid", factory = factory)
     val state by model.uiState.collectAsState()
+    val empuDirector = LocalEmpuDirector.current
+    var savedMoment by remember { mutableStateOf(false) }
+    var retryMoment by remember { mutableStateOf(false) }
+    LaunchedEffect(retryMoment) {
+        if (retryMoment) {
+            kotlinx.coroutines.delay(420)
+            retryMoment = false
+        }
+    }
+    LaunchedEffect(state.savedRevision) {
+        if (state.savedRevision > 0) {
+            savedMoment = true
+            val cue = empuDirector?.request(EmpuPriority.OUTCOME, "experiencia", 1_350)
+            try { kotlinx.coroutines.delay(1_350) } finally { savedMoment = false; empuDirector?.release(cue) }
+        }
+    }
     val conversion: JournalExperienceViewModel = viewModel(key = "journal-conversion/$uid", factory = JournalExperienceFactory(
         pe.tuempuje.app.data.FirebaseServices(com.google.firebase.auth.FirebaseAuth.getInstance(firestore.app), firestore, pe.tuempuje.app.BuildConfig.FIREBASE_LOCAL), uid))
     val conversionState by conversion.state.collectAsState()
@@ -94,7 +112,14 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
                         Text("Proyectos, apoyos y aprendizajes pueden convertirse en habilidades visibles para un CV", style = MaterialTheme.typography.bodyMedium)
                     }
                     CompositionLocalProvider(LocalEmpuWardrobe provides EmpuWardrobe.LEARNER) {
-                        Empu(if (editing) EmpuMood.WRITING else EmpuMood.LOOKING, Modifier.size(96.dp))
+                        Empu(when {
+                            savedMoment -> EmpuMood.CELEBRATING
+                            retryMoment -> EmpuMood.RETRYING
+                            error != null -> EmpuMood.ALERT
+                            loading -> EmpuMood.LOADING
+                            editing -> EmpuMood.WRITING
+                            else -> EmpuMood.LOOKING
+                        }, Modifier.size(96.dp))
                     }
                 }
             }
@@ -117,7 +142,7 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
                 }
             }
         }
-        error?.let { message -> item { AppNotice(message, isError = true); if (!editing) TextButton(onClick = { event(JournalEvent.Refresh) }) { Text("Reintentar") } } }
+        error?.let { message -> item { AppNotice(message, isError = true); if (!editing) TextButton(onClick = { retryMoment = true; event(JournalEvent.Refresh) }) { Text("Reintentar") } } }
         if (editing) {
             item { Text("Tipo de experiencia", style = MaterialTheme.typography.titleMedium) }
             item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

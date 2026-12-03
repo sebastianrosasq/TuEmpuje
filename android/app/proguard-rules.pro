@@ -10,3 +10,7 @@
 # Conserva números de línea para que los errores reportados sigan siendo legibles.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# PDFBox detecta JP2Decoder solo al procesar imágenes JPEG 2000 incrustadas.
+# La app no incluye ese códec; evita que R8 bloquee el paquete por la referencia opcional.
+-dontwarn com.gemalto.jp2.JP2Decoder

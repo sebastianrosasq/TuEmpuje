@@ -87,6 +87,14 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
     var documentBusy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    var cvImportedMoment by remember { mutableStateOf(false) }
+    val empuDirector = LocalEmpuDirector.current
+    LaunchedEffect(cvImportedMoment) {
+        if (cvImportedMoment) {
+            val cue = empuDirector?.request(EmpuPriority.OUTCOME, "cv", 1_100)
+            try { delay(1_100) } finally { cvImportedMoment = false; empuDirector?.release(cue) }
+        }
+    }
     var lastPdf by rememberSaveable(uid, draftScopeId) { mutableStateOf<String?>(null) }
     var exportedDraft by rememberSaveable(uid, draftScopeId) { mutableStateOf<Int?>(null) }
     var confirmExit by remember { mutableStateOf(false) }
@@ -108,7 +116,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
             val entry = journalEntry.trim()
             val alreadyAdded = existing == entry || existing.startsWith("$entry\n\n") || existing.endsWith("\n\n$entry") || existing.contains("\n\n$entry\n\n")
             if (alreadyAdded) { step = 1; message = "Esta experiencia ya está en el borrador. Puedes revisarla o editarla" }
-            else if (combined.length <= 2500) { experience = combined; step = 1; message = "Añadimos la experiencia al borrador. Revísala antes de guardar tu CV" }
+            else if (combined.length <= 2500) { experience = combined; step = 1; message = "Añadimos la experiencia al borrador. Revísala antes de guardar tu CV"; cvImportedMoment = true }
             else { message = "La experiencia no cabe en este borrador. Acorta el texto de experiencia antes de añadirla"; step = 1 }
             onJournalConsumed()
         }
@@ -253,7 +261,7 @@ fun ResumeAssistantScreen(profile: AccountUiState, services: FirebaseServices, o
                 Text(versionId?.let { draftStore.versionName(uid, it) } ?: "Tu CV con Empu", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("Paso ${step + 1} de 3", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
-            if (LocalAppPreferences.current?.showMascot != false) Empu(if (busy) EmpuMood.LOADING else EmpuMood.REVIEWING_CV, Modifier.size(104.dp), accessory = EmpuAccessory.WORK)
+            if (LocalAppPreferences.current?.showMascot != false) Empu(if (cvImportedMoment) EmpuMood.SUCCESS else if (busy) EmpuMood.LOADING else EmpuMood.REVIEWING_CV, Modifier.size(104.dp), accessory = EmpuAccessory.WORK)
         }
         LinearProgressIndicator(progress = { (step + 1) / 3f }, modifier = Modifier.fillMaxWidth())
         (error ?: assistantError)?.let { AppNotice(it, isError = true) }

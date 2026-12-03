@@ -23,6 +23,7 @@ data class JournalUiState(
     val entries: List<JournalEntry> = emptyList(), val loading: Boolean = true, val error: String? = null,
     val editor: JournalEditor? = null, val saving: Boolean = false, val deleteEntry: JournalEntry? = null,
     val confirmDiscard: Boolean = false, val exitRequested: Boolean = false, val hasCv: Boolean = false,
+    val savedRevision: Int = 0,
 )
 enum class JournalField { TITLE, DESCRIPTION, SKILLS, KIND, CONTEXT, LEARNING, PERIOD }
 sealed interface JournalEvent {
@@ -149,6 +150,7 @@ class JournalViewModel(private val repository: JournalGateway, private val saved
             try {
                 withTimeout(15_000) { repository.save(entry, !editor.existing) }
                 setEditor(null)
+                _uiState.update { it.copy(savedRevision = it.savedRevision + 1) }
             } catch (_: TimeoutCancellationException) { _uiState.update { it.copy(error = "No se confirmó el guardado. Revisa tu bitácora antes de reintentar") } }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { _uiState.update { it.copy(error = "No se pudo confirmar el guardado. Revisa tu conexión") } }

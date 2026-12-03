@@ -165,17 +165,20 @@ fun EmpuEmptyScout(
                 val cue = director?.claimCameo()
                 if (director != null && cue == null) return@LaunchedEffect
                 try {
-                    bubble = false; mood = EmpuMood.WALKING
+                    bubble = false; mood = EmpuMood.LOOKING
                     x.snapTo(widthPx + characterPx); alpha.snapTo(0f)
                     alpha.animateTo(1f, tween(120, easing = EmpuEaseOut))
-                    x.animateTo(widthPx * .54f, tween(700, easing = EmpuEaseMove))
-                    mood = EmpuMood.SEARCHING; delay(600)
+                    x.animateTo(widthPx - characterPx * .48f, tween(230, easing = EmpuEaseOut))
+                    delay(220)
+                    mood = EmpuMood.WALKING
+                    x.animateTo(widthPx * .54f, tween(580, easing = EmpuEaseMove))
+                    mood = EmpuMood.SEARCHING; delay(350)
                     mood = EmpuMood.THINKING
                     bubble = preferences?.empuSuggestions != false && (director?.claimSuggestion("exploracion", 1_200) != null || director == null)
-                    delay(1_200); bubble = false
-                    mood = EmpuMood.HAPPY; delay(200)
+                    delay(1_000); bubble = false
+                    mood = EmpuMood.HAPPY; delay(130)
                     mood = EmpuMood.WALKING
-                    x.animateTo(-characterPx * 1.2f, tween(800, easing = EmpuEaseMove))
+                    x.animateTo(-characterPx * 1.2f, tween(660, easing = EmpuEaseMove))
                     alpha.animateTo(0f, tween(120, easing = EmpuEaseOut))
                 } finally { bubble = false; director?.release(cue) }
         }
