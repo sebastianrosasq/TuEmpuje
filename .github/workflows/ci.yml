@@ -31,7 +31,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Compilar, probar y revisar
-        run: ./gradlew --console=plain -PtuempujeBackend=local assembleDebug testDebugUnitTest lintDebug
+        run: ./gradlew --console=plain -PtuempujeBackend=local assembleDebug assembleDemo testDebugUnitTest lintDebug
       - name: Publicar reportes
         if: always()
         uses: actions/upload-artifact@v4
