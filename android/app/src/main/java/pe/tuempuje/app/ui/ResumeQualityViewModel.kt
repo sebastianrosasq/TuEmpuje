@@ -1,8 +1,6 @@
 package pe.tuempuje.app.ui
 
 import android.content.Context
-import android.graphics.pdf.PdfRenderer
-import android.net.Uri
 import androidx.lifecycle.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -13,7 +11,19 @@ import pe.tuempuje.app.domain.repository.CareerRepository
 data class ResumeQualityState(val profile: CareerProfile = CareerProfile(), val pages: Int? = null,
     val source: String = "", val fragments: List<String> = emptyList(), val loading: Boolean = false, val error: String? = null)
 
-class ResumeQualityViewModel(private val uid: String, career: CareerRepository, private val assistant: EmpuAssistant, private val context: Context) : ViewModel() {
+fun interface PdfPageCounter { suspend fun count(uri: String): Int? }
+
+internal class AndroidPdfPageCounter(context: Context) : PdfPageCounter {
+    private val resolver = context.applicationContext.contentResolver
+    override suspend fun count(uri: String): Int? = withContext(Dispatchers.IO) {
+        try { resolver.openFileDescriptor(android.net.Uri.parse(uri), "r")?.use { file ->
+            android.graphics.pdf.PdfRenderer(file).use { it.pageCount }
+        } } catch (cancelled: CancellationException) { throw cancelled
+        } catch (_: Exception) { null }
+    }
+}
+
+class ResumeQualityViewModel(private val uid: String, career: CareerRepository, private val assistant: EmpuAssistant, private val pageCounter: PdfPageCounter) : ViewModel() {
     private val mutableState = MutableStateFlow(ResumeQualityState())
     val state = mutableState.asStateFlow()
     private var generation = 0
@@ -30,11 +40,7 @@ class ResumeQualityViewModel(private val uid: String, career: CareerRepository, 
         pageRequest?.cancel(); mutableState.update { it.copy(pages = null) }
         if (uri == null) return
         pageRequest = viewModelScope.launch {
-            val pages = withContext(Dispatchers.IO) {
-                try { context.contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.use { file -> PdfRenderer(file).use { it.pageCount } }
-                } catch (cancelled: CancellationException) { throw cancelled
-                } catch (_: Exception) { null }
-            }
+            val pages = pageCounter.count(uri)
             mutableState.update { it.copy(pages = pages) }
         }
     }
@@ -59,6 +65,6 @@ internal class ResumeQualityFactory(private val services: FirebaseServices, priv
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         require(modelClass.isAssignableFrom(ResumeQualityViewModel::class.java))
-        return ResumeQualityViewModel(uid, FirebaseCareerRepository(services.auth, services.firestore), EmpuAssistant(services), context.applicationContext) as T
+        return ResumeQualityViewModel(uid, FirebaseCareerRepository(services.auth, services.firestore), EmpuAssistant(services), AndroidPdfPageCounter(context)) as T
     }
 }

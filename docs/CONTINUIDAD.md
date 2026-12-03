@@ -4,6 +4,8 @@ Actualizado: 3 de diciembre de 2026.
 
 ## Estado vigente para el siguiente bloque
 
+Avance posterior del 3 de diciembre: las prioridades 1–3 quedaron registradas en ramas locales descendientes. En `codex/priority4-architecture` se aislaron las lecturas PDF y preferencias de fotos de tres ViewModels mediante adaptadores; compilación `demo` correcta. El usuario pidió completar las prioridades y hacer las pruebas de recorrido con él al final, así que no se declaran cerrados los flujos entre cuentas ni la evaluación de IA. No hubo push ni merge.
+
 El usuario pidió avanzar de la prioridad 1 a la 5. La rama activa `codex/priority2-deletion-recovery` parte de la comprobación de la APK en `codex/priority1-validation`. El Redmi volvió a estar disponible: `assembleDemo` pasó con R8, se instaló sin borrar datos `entregables/TuEmpuje-prioridad1-demo.apk` (SHA-256 `A32E94D539BB0D72853F7869675A29FC800D0D743E91D24E02A20FCC55F49468`) y se vieron Explorar, Publicar y el mapa real con calles y crédito compacto. El enlace externo abrió una app de mapas. La configuración administrativa comprobó que el proveedor anónimo estaba desactivado; se habilitó solo ese proveedor en Firebase de desarrollo y una identidad anónima temporal leyó una oferta publicada (200), recibió denegación al leer un perfil privado (403) y fue eliminada. La prioridad 2 añadió una herramienta local para recuperar eliminaciones detenidas en etapa 5; no se ejecutó sobre ninguna cuenta. El resumen de candidatos sigue sin un caso autorizado: ocho oportunidades revisadas, cero con requisitos confirmados y tres con postulaciones activas. No hubo push ni merge; los apuntes cronológicos de abajo describen estados anteriores, no el último cierre.
 
 ## Encargo vigente

@@ -627,3 +627,7 @@ Se añadió `tools/recover-account-deletion.cjs` para el caso excepcional de una
 ## Prioridad 3 · borrador recuperable de candidatura
 
 3 de diciembre de 2026. `ApplicationDraftStore` guarda localmente presentación y respuestas por UID y oportunidad. No conserva el PDF, aprobación, disponibilidad ni identificador de envío: al regresar la persona debe elegir el CV y revisar condiciones actualizadas. El cierre ahora distingue «Guardar y cerrar» y «Descartar borrador»; un envío confirmado limpia el borrador. `compileDemoKotlin` pasó en 54 s. Falta ensayo de cierre forzado en teléfono; no se afirma recuperación física ni seguridad de cifrado local. La evaluación de 20 CV, 30 ofertas y 40 comparaciones continúa pendiente por la instrucción de reservar pruebas para el final.
+
+## Prioridad 4 · adaptador PDF fuera del ViewModel
+
+3 de diciembre de 2026, rama `codex/priority4-architecture`. `ResumeQualityViewModel`, `ResumeImportViewModel` y `CareerDetailsViewModel` dejaron de recibir `Context` directamente. El conteo y lectura de PDF y las preferencias locales de foto pasan por interfaces con adaptadores Android creados en sus fábricas. Se conservan los estados y mensajes. `compileDemoKotlin` pasó en 1 min 5 s tras los tres cambios. Siguen pendientes operaciones Android en algunas pantallas y el estado interno heredado de oportunidades. No se corrieron pruebas unitarias ni recorridos físicos por la decisión de hacerlos al final.

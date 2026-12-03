@@ -11,6 +11,13 @@ import pe.tuempuje.app.domain.repository.CareerRepository
 import pe.tuempuje.app.profile.ResumeTextExtractor
 import pe.tuempuje.app.profile.readCvForAnalysis
 
+fun interface ResumePdfReader { suspend fun read(uri: Uri): ByteArray }
+
+internal class AndroidResumePdfReader(context: Context) : ResumePdfReader {
+    private val resolver = context.applicationContext.contentResolver
+    override suspend fun read(uri: Uri): ByteArray = withContext(Dispatchers.IO) { readCvForAnalysis(resolver, uri) }
+}
+
 data class ResumeImportState(
     val source: ResumeSource? = null, val preparing: Boolean = false, val analyzing: Boolean = false,
     val textConsent: Boolean = false, val scanConsent: Boolean = false,
@@ -22,7 +29,7 @@ data class ResumeImportState(
 class ResumeImportViewModel(
     private val uid: String, private val extractor: ResumeTextExtractor,
     private val assistant: ProfileExtractionGateway, private val legacyAssistant: AssistantGateway,
-    private val career: CareerRepository, private val context: Context,
+    private val career: CareerRepository, private val pdfReader: ResumePdfReader,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(ResumeImportState())
     val state = mutableState.asStateFlow()
@@ -84,7 +91,7 @@ class ResumeImportViewModel(
         mutableState.update { it.copy(analyzing = true, error = null) }
         request = viewModelScope.launch {
             try {
-                val bytes = withContext(Dispatchers.IO) { readCvForAnalysis(context.contentResolver, uri) }
+                val bytes = pdfReader.read(uri)
                 val draft = legacyAssistant.reviewResumePdf(bytes, requirements)
                 if (generation == revision) mutableState.update { it.copy(scannedDraft = draft,
                     notice = "Este borrador no tiene citas verificables. Comprueba cada hecho antes de usarlo; no se añadió al perfil estructurado") }
@@ -163,6 +170,6 @@ internal class ResumeImportFactory(private val context: Context, private val ser
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         require(modelClass.isAssignableFrom(ResumeImportViewModel::class.java))
         val assistant = EmpuAssistant(services)
-        return ResumeImportViewModel(uid, ResumeTextExtractor(context), assistant, assistant, FirebaseCareerRepository(services.auth, services.firestore), context.applicationContext) as T
+        return ResumeImportViewModel(uid, ResumeTextExtractor(context), assistant, assistant, FirebaseCareerRepository(services.auth, services.firestore), AndroidResumePdfReader(context)) as T
     }
 }

@@ -11,7 +11,21 @@ import pe.tuempuje.app.domain.model.*
 import java.util.UUID
 
 data class CareerDetailsState(val details: CareerDetails = CareerDetails(), val loading: Boolean = true, val saving: Boolean = false, val error: String? = null, val message: String? = null)
-internal class CareerDetailsViewModel(private val uid: String, private val repository: CareerDetailsRepository, private val photos: SupabaseProfilePhotos, private val context: android.content.Context) : ViewModel() {
+internal interface LocalProfilePhotoStore {
+    fun rememberPhoto(uid: String, uri: String)
+    fun rememberPending(uid: String, path: String)
+}
+
+internal class AndroidProfilePhotoStore(context: android.content.Context) : LocalProfilePhotoStore {
+    private val visual = context.applicationContext.getSharedPreferences("perfil_visual", android.content.Context.MODE_PRIVATE)
+    private val pending = context.applicationContext.getSharedPreferences("pending_profile_photos", android.content.Context.MODE_PRIVATE)
+    override fun rememberPhoto(uid: String, uri: String) { visual.edit().putString("photo/$uid", uri).apply() }
+    override fun rememberPending(uid: String, path: String) {
+        pending.edit().putStringSet(uid, pending.getStringSet(uid, emptySet()).orEmpty().toSet() + path).apply()
+    }
+}
+
+internal class CareerDetailsViewModel(private val uid: String, private val repository: CareerDetailsRepository, private val photos: SupabaseProfilePhotos, private val localPhotos: LocalProfilePhotoStore) : ViewModel() {
     private val mutableState = MutableStateFlow(CareerDetailsState())
     val state = mutableState.asStateFlow()
     private var observation: kotlinx.coroutines.Job? = null
@@ -35,7 +49,7 @@ internal class CareerDetailsViewModel(private val uid: String, private val repos
                 uploaded = path
                 withTimeout(15_000) { repository.change(uid) { it.copy(photoPath = path) } }
                 photos.markCommitted(uid, path)
-                context.getSharedPreferences("perfil_visual", android.content.Context.MODE_PRIVATE).edit().putString("photo/$uid", uri.toString()).apply()
+                localPhotos.rememberPhoto(uid, uri.toString())
                 if (previous.isNotBlank() && previous != path) {
                     photos.markPending(uid, previous)
                     try { photos.delete(uid, previous); photos.markCommitted(uid, previous)
@@ -54,8 +68,7 @@ internal class CareerDetailsViewModel(private val uid: String, private val repos
         }
     }
     private fun rememberUnconfirmedPhoto(path: String) {
-        val pending = context.getSharedPreferences("pending_profile_photos", android.content.Context.MODE_PRIVATE)
-        pending.edit().putStringSet(uid, pending.getStringSet(uid, emptySet()).orEmpty().toSet() + path).apply()
+        localPhotos.rememberPending(uid, path)
     }
     fun useCloudPhoto() {
         val path = state.value.details.photoPath.takeIf { it.isNotBlank() } ?: return
@@ -64,7 +77,7 @@ internal class CareerDetailsViewModel(private val uid: String, private val repos
         viewModelScope.launch {
             try {
                 val local = photos.download(uid, path)
-                context.getSharedPreferences("perfil_visual", android.content.Context.MODE_PRIVATE).edit().putString("photo/$uid", local).apply()
+                localPhotos.rememberPhoto(uid, local)
                 mutableState.update { it.copy(message = "Foto disponible en este dispositivo") }
             } catch (cancelled: CancellationException) { throw cancelled
             } catch (_: Exception) { mutableState.update { it.copy(error = "No se pudo descargar la foto privada") }
@@ -102,6 +115,6 @@ internal class CareerDetailsFactory(private val services: FirebaseServices, priv
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         require(modelClass.isAssignableFrom(CareerDetailsViewModel::class.java))
-        return CareerDetailsViewModel(uid, CareerDetailsRepository(services), SupabaseProfilePhotos(services, context), context.applicationContext) as T
+        return CareerDetailsViewModel(uid, CareerDetailsRepository(services), SupabaseProfilePhotos(services, context), AndroidProfilePhotoStore(context)) as T
     }
 }
