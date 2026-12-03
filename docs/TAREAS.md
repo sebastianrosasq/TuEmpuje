@@ -558,3 +558,9 @@ El render enseñaba el interior de las ocho prendas y dejaba los brazos extendid
 - Rama `codex/11.5`. El marcador de guardado responde con un rebote breve y vibración ligera solo cuando el estado guardado cambia realmente; respeta «Reducir movimiento». El texto y la forma del marcador siguen indicando el estado sin depender de Empu.
 - En el asistente de publicación y su vista previa, Empu muestra una expresión de explicación mientras el borrador se revisa. Ya no celebra una publicación que aún no se envió. El envío de la postulación conserva su confirmación textual existente.
 - `compileDemoKotlin` correcto. Sin batería funcional ni comprobación háptica en teléfono por instrucción vigente y ausencia de dispositivo.
+
+## 11.6 · Estados vacíos e interfaces
+
+- Rama `codex/11.6-implementation` porque `codex/11.6` conserva la investigación visual anterior. Los estados vacíos ya no muestran las cuatro ilustraciones heredadas; usan un símbolo ligero de la tarea y Empu aparece caminando, se detiene, piensa y sale si el director permite la actuación. Se conservan título, explicación y acción como contenido independiente.
+- La tarjeta vacía ahora adopta la geometría de Editorial, Impulso o Pasaporte. Impulso reutiliza su superficie translúcida; las otras dos emplean bordes y forma coherentes con las tarjetas de oportunidad. El modo sin mascota mantiene la señal visual y los textos.
+- `compileDemoKotlin` correcto. No hubo batería visual en dispositivo ni medición de contraste con texto ampliado; esas comprobaciones siguen pendientes.
