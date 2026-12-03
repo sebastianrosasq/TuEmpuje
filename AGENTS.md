@@ -1,6 +1,8 @@
 # AGENTS.md — Contexto para agentes de código (Codex, Claude)
 
-Actualizado: 2 de diciembre de 2026. Léelo completo antes de cambiar código.
+Actualizado: 3 de diciembre de 2026. Léelo completo antes de cambiar código.
+
+**Estado más reciente:** `codex/qa-critical-regressions` cerró las correcciones de código de los nueve hallazgos en `2fb0d6f`; el mapa real de OpenStreetMap se vio funcionando en el Redmi en una variante de diagnóstico. La APK demo final compiló con R8, pero ADB se desconectó antes de comprobar el último ajuste del crédito y la retirada de la X. El usuario pidió continuar con los demás pendientes; la rama actual `codex/repository-cleanup` prepara README, CI y herramientas locales. Quiere revisar un bloque por vez y decidir antes de publicar o integrar. No hacer push ni merge a `main` sin autorización expresa. Los secretos `GEMINI_API_KEY` y `GEMINI_MODEL` aparecen configurados en Supabase demo, pero el resumen de candidatos aún necesita una prueba autorizada con requisitos confirmados. Consultar el cierre cronológico en `docs/CONTINUIDAD.md` y `docs/TAREAS.md` antes de actuar.
 
 ## Continuidad de trabajo
 
