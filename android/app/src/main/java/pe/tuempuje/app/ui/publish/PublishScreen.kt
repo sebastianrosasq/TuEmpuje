@@ -258,7 +258,7 @@ internal fun PublishScreen(services: FirebaseServices?, model: OpportunityViewMo
                     Text("Publicar", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                     Text("Cuéntanos qué apoyo necesitas y define las condiciones", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
                 }
-                if (LocalConfiguration.current.fontScale < 1.3f && LocalAppPreferences.current?.showMascot != false) SharedEmpu(100.dp) { EmpuArrival(if (step == 2) EmpuMood.SUCCESS else EmpuMood.THINKING, it, accessory = EmpuAccessory.BUSINESS) }
+                if (LocalConfiguration.current.fontScale < 1.3f && LocalAppPreferences.current?.showMascot != false) SharedEmpu(100.dp) { EmpuArrival(if (step == 2) EmpuMood.EXPLAINING else EmpuMood.THINKING, it, accessory = EmpuAccessory.BUSINESS) }
             }
         }
         if (model.userId == null) {

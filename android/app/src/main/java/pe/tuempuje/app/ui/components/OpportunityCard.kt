@@ -11,7 +11,13 @@ import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,6 +40,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import android.animation.ValueAnimator
 
 import pe.tuempuje.app.ui.*
 import pe.tuempuje.app.ui.explore.*
@@ -49,6 +56,20 @@ internal fun OpportunityCard(opportunity: Opportunity, modifier: Modifier = Modi
     val preferences = LocalAppPreferences.current
     val interfaceStyle = preferences?.interfaceStyle ?: InterfaceStyle.IMPULSO
     val saved = opportunity.id in preferences?.savedIds.orEmpty()
+    val feedback = LocalHapticFeedback.current
+    val mayAnimateSave = preferences?.reduceMotion != true && ValueAnimator.areAnimatorsEnabled()
+    val saveScale = remember(opportunity.id) { Animatable(1f) }
+    var lastSaved by remember(opportunity.id) { mutableStateOf(saved) }
+    LaunchedEffect(saved, mayAnimateSave) {
+        if (lastSaved != saved) {
+            lastSaved = saved
+            if (mayAnimateSave) {
+                if (saved) feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                saveScale.snapTo(if (saved) 1.16f else .88f)
+                saveScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessHigh))
+            }
+        }
+    }
     val colors = MaterialTheme.colorScheme
     val remaining = (opportunity.vacancies - opportunity.selectedCount).coerceAtLeast(0)
     val state = opportunity.lifecycle(nowSeconds)
@@ -109,7 +130,10 @@ internal fun OpportunityCard(opportunity: Opportunity, modifier: Modifier = Modi
                     Text(opportunity.category.uppercase(Locale.forLanguageTag("es-PE")), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (preferences != null) {
-                    IconButton(onClick = { preferences.toggleSaved(opportunity) }) {
+                    IconButton(onClick = { preferences.toggleSaved(opportunity) }, modifier = Modifier.graphicsLayer {
+                        scaleX = saveScale.value
+                        scaleY = saveScale.value
+                    }) {
                         Icon(
                             if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                             contentDescription = if (saved) "Quitar de guardados" else "Guardar oportunidad",

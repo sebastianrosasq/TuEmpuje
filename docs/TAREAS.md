@@ -552,3 +552,9 @@ El render enseñaba el interior de las ocho prendas y dejaba los brazos extendid
 - Rama `codex/11.4`. Cuatro PNG transparentes de 1040 × 1080 exportados con la misma fuente Rive de Android: saluda, piensa, revisa un CV y celebra. La calibración se genera en una copia temporal del proyecto y no queda en la APK.
 - La pose de saludo reemplaza `docs/assets/empu.png` y la imagen estática de respaldo de Android. Así, durante la carga o si el runtime de Rive falla, no reaparece la antigua mascota humana.
 - Comprobación local: los cuatro archivos contienen canal alfa y proceden de poses reproducibles; `compileDemoKotlin` correcto. No son capturas verificadas en un teléfono. Baterías omitidas por preferencia vigente.
+
+## 11.5 · Confirmaciones coherentes
+
+- Rama `codex/11.5`. El marcador de guardado responde con un rebote breve y vibración ligera solo cuando el estado guardado cambia realmente; respeta «Reducir movimiento». El texto y la forma del marcador siguen indicando el estado sin depender de Empu.
+- En el asistente de publicación y su vista previa, Empu muestra una expresión de explicación mientras el borrador se revisa. Ya no celebra una publicación que aún no se envió. El envío de la postulación conserva su confirmación textual existente.
+- `compileDemoKotlin` correcto. Sin batería funcional ni comprobación háptica en teléfono por instrucción vigente y ausencia de dispositivo.

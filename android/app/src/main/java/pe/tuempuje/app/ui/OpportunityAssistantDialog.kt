@@ -104,7 +104,7 @@ internal fun OpportunityAssistantDialog(
                 onDismiss()
             }
         },
-        icon = { Empu(if (busy) EmpuMood.LOADING else if (step == 2) EmpuMood.SUCCESS else EmpuMood.WRITING, Modifier.size(96.dp)) },
+        icon = { Empu(if (busy) EmpuMood.LOADING else if (step == 2) EmpuMood.EXPLAINING else EmpuMood.WRITING, Modifier.size(96.dp)) },
         title = { Text(when (step) { 0 -> "Creemos tu oportunidad"; 1 -> "Solo faltan las condiciones"; else -> "Así se verá tu publicación" }) },
         text = {
             Column(Modifier.verticalScroll(scrollState), verticalArrangement = Arrangement.spacedBy(10.dp)) {
