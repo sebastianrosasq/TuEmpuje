@@ -37,6 +37,14 @@ class Ref {
 class FakeFirestore {
   constructor() { this.docs = new Map(); this.sequence = 0; }
   collection(name) { return new Collection(this, name); }
+  batch() {
+    const writes = [];
+    return {
+      set(ref, value) { writes.push(() => ref.set(value)); return this; },
+      update(ref, value) { writes.push(() => ref.update(value)); return this; },
+      async commit() { for (const write of writes) await write(); },
+    };
+  }
   async runTransaction(block) {
     return block({ get: ref => ref.get(), set: (ref, value) => ref.set(value), update: (ref, value) => ref.update(value) });
   }
@@ -45,6 +53,7 @@ class FakeFirestore {
 test('la API aplica permisos y CRUD de oportunidades', async () => {
   const db = new FakeFirestore();
   await db.collection('users').doc('empresa').set({ accountType: 'company', displayName: 'Lima Norte Servicios', organization: 'Lima Norte Servicios', businessSector: 'Servicios', businessDescription: 'Apoyo operativo.' });
+  await db.collection('publisherTrust').doc('empresa').set({ approved: true });
   await db.collection('users').doc('persona').set({ accountType: 'person', displayName: 'Ana Torres', skills: 'Atención al cliente', availability: 'Tardes' });
   const api = createOpportunitiesService(db);
   const input = { title: 'Apoyo en tienda', description: 'Apoyo temporal para ordenar productos y atender consultas.', location: 'Cayma, Arequipa', pay: 'S/ 70 por día', duration: '1 jornada', requirements: 'Responsabilidad y puntualidad', vacancies: 2, category: 'Ventas', workMode: 'Presencial', noExperienceRequired: true, includeBusiness: true };

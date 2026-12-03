@@ -173,6 +173,7 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.0.1")
     "baselineProfile"(project(":baselineprofile"))
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

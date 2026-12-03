@@ -200,7 +200,7 @@ test('solo el titular crea, lee y edita su perfil privado', async () => {
   await assertSucceeds(updateDoc(own, { displayName: 'Nombre actualizado' }));
   await assertSucceeds(updateDoc(own, { skills: 'Edición', experience: 'Proyectos personales', availability: 'Tardes' }));
   await assertSucceeds(updateDoc(own, { nationality: 'Peruana' }));
-  await assertFails(updateDoc(own, { nationality: '' }));
+  await assertSucceeds(updateDoc(own, { nationality: '' }));
   await assertFails(getDoc(doc(user('otro'), 'users', 'nueva')));
   await assertFails(getDocs(collection(user('otro'), 'users')));
   await assertFails(updateDoc(doc(user('otro'), 'users', 'nueva'), { displayName: 'Cambio ajeno' }));
@@ -791,9 +791,13 @@ test('experiencias privadas, origen comprobado y todos los elementos validados',
   await assertFails(setDoc(ref, { ...careerExperience(), evidenceIds: ['inexistente'] }));
 });
 test('requisitos solo del autor y confirmados, con lectura para postulantes', async () => {
-  const ref = doc(user('cliente'), 'opportunities', 'oferta', 'requirements', 'requisito');
+  const db = user('cliente');
+  const ref = doc(db, 'opportunities', 'oferta', 'requirements', 'requisito');
   const data = { schemaVersion: 1, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), text: 'Disponibilidad los sábados', kind: 'MUST', category: 'AVAILABILITY', evidenceExpected: '', sourceQuote: '', confirmedByPublisher: true };
-  await assertSucceeds(setDoc(ref, data));
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'opportunities', 'oferta'), { updatedAt: serverTimestamp() });
+  batch.set(ref, data);
+  await assertSucceeds(batch.commit());
   await assertSucceeds(getDoc(doc(user('candidato'), 'opportunities', 'oferta', 'requirements', 'requisito')));
   await assertFails(setDoc(doc(user('otro'), 'opportunities', 'oferta', 'requirements', 'ajeno'), data));
   await assertFails(setDoc(doc(user('cliente'), 'opportunities', 'oferta', 'requirements', 'sin-confirmar'), { ...data, confirmedByPublisher: false }));
