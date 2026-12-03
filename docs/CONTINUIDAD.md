@@ -58,3 +58,5 @@ Las diapositivas quedan fuera del foco de implementación. Su última versión e
 ## Límites de Git
 
 Commits de código en inglés, documentación en español. No hacer push, merge a main, cambios destructivos de datos ni despliegues fuera del alcance autorizado. En esta revisión de continuidad solo se modificó documentación.
+
+**11.2 · Arte en revisión nativa.** El cuello abierto y los ojos planos de la primera integración se corrigieron. Las prendas se ajustan sobre malla curva y se hornean fuera de Android; el runtime Rive articula un personaje 2.5D. Fuente reproducible en tools/empu-studio. Se mantiene la referencia definitiva y el vector rechazado sigue fuera de Android.

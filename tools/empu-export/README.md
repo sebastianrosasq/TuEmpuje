@@ -1,5 +1,11 @@
 # Exportación fiel de Empu
 
+> Histórico: este procedimiento corresponde al Empu humano retirado. No ejecutarlo
+> para la fase 11. La fuente vigente es `assets/empu-rive-fiel/` y los presets
+> faciales de `EmpuRive.kt`. `tools/render-empu-rive.py` permite revisar los 16
+> gestos con el render nativo CLI, sin copiar pruebas al APK. Sus capturas tienen
+> fondo del visor; no reemplazan la exportación PNG transparente pendiente.
+
 Las imágenes de `docs/assets/empu/` se obtuvieron del método privado
 `drawEmpuCharacter` del archivo real `Empu.kt`, sin redibujar sus formas.
 Son PNG RGBA de 1536 × 1536, con fondo transparente.

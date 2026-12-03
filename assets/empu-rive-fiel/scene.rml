@@ -3,11 +3,18 @@
     <ViewModel name="Empu" defaultInstanceId="10:2" id="10:1">
         <ViewModelPropertyNumber name="emotion" id="10:10"/>
         <ViewModelPropertyNumber name="action" id="10:11"/>
+        <ViewModelPropertyNumber name="lean" id="10:62"/>
+        <ViewModelPropertyNumber name="height" id="10:63"/>
+        <ViewModelPropertyNumber name="leftGesture" id="10:64"/>
+        <ViewModelPropertyNumber name="rightGesture" id="10:65"/>
+        <ViewModelPropertyNumber name="capTilt" id="10:66"/>
+        <ViewModelPropertyNumber name="shoesOpacity" id="10:67"/>
         <ViewModelPropertyAssetImage name="atlas" id="10:60"/>
         <ViewModelPropertyNumber name="gazeX" id="10:12"/>
         <ViewModelPropertyNumber name="gazeY" id="10:13"/>
         <ViewModelPropertyNumber name="blink" id="10:14"/>
         <ViewModelPropertyNumber name="eyeOpen" id="10:50"/>
+        <ViewModelPropertyNumber name="eyeOpacity" id="10:61"/>
         <ViewModelPropertyNumber name="closedEyes" id="10:51"/>
         <ViewModelPropertyNumber name="browLeftY" id="10:52"/>
         <ViewModelPropertyNumber name="browRightY" id="10:53"/>
@@ -41,6 +48,12 @@
         <ViewModelPropertyColor name="capShade" id="10:46"/>
         <ViewModelPropertyColor name="rimColor" id="10:47"/>
         <ViewModelInstance name="Default" exports="true" id="10:2">
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:62"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="10:63"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:64"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:65"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:66"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:67"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:10"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:11"/>
             <ViewModelInstanceAssetImage propertyValue="50:1" viewModelPropertyId="10:60"/>
@@ -48,6 +61,7 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:13"/>
             <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="10:14"/>
             <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="10:50"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="10:61"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:51"/>
             <ViewModelInstanceNumber propertyValue="252" viewModelPropertyId="10:52"/>
             <ViewModelInstanceNumber propertyValue="236" viewModelPropertyId="10:53"/>

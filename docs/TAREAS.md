@@ -536,3 +536,7 @@ El usuario eligió el primer personaje verde con cuerpo escalonado. Localizado e
 ## Fase 11 iniciada y pausada por el usuario
 
 2 de diciembre de 2026. Rama codex/11.1 desde codex/11.6. Repertorio aprobado para implementar. CLI Rive 1.12.0 local y sesión autorizada; prototipo SVG/RML por capas y 16 expresiones compila, inspect sin problemas, pero su render fue RECHAZADO por falta de fidelidad. Captura rechazada y última referencia exacta del usuario guardadas. No se tocó Android/Gradle, no se compiló APK ni se ejecutaron baterías. No se exportó .riv ni se activaron pagos. Fase 11 NO completa. Usuario pide guardar en memoria y DETENERSE para cambiar de cuenta: próxima acción solo al reanudar es corregir fidelidad de arte, sin simplificar cuerpo/cara/gorra ni olvidar las vestimentas. Detalles en CONTINUIDAD.md y fase11-ejecucion.md.
+
+## 11.2 · Vestuario ajustado y expresión de cuerpo entero
+
+El render enseñaba el interior de las ocho prendas y dejaba los brazos extendidos en reposo. Se ajustó cada borde delantero sobre una superficie curva en el estudio 3D y se exportaron ojos con pupila, reflejos y blanco independientes. Las 16 expresiones tienen inclinación, altura, gesto de ambos hombros y compensación de gorra. Rive conserva articulaciones, tres paletas y cambio de vestimenta. Se retiró el dibujo humano antiguo. Rive verify sin advertencias ni errores; 16 fotogramas nativos de expresión; compilación demo correcta. Sin pruebas funcionales ni medición en teléfono.
