@@ -2,7 +2,7 @@
 
 Actualizado: 3 de diciembre de 2026. Léelo completo antes de cambiar código.
 
-**Estado más reciente:** el usuario pidió avanzar de la prioridad 1 a la 5. La rama `codex/priority1-validation` parte del cierre de arquitectura `0c34ce3`. La APK actual compiló con R8 y se instaló en el Redmi; Explorar, Publicar, mapa real y apertura externa se vieron funcionando. Se habilitó el proveedor anónimo en Firebase de desarrollo y una identidad temporal leyó una oferta publicada, recibió denegación en un perfil privado y fue eliminada. El resumen de candidatos aún necesita una prueba autorizada: las ofertas actuales no tienen requisitos confirmados. Quedan recorridos entre cuentas y pruebas de privacidad. No hacer push ni merge a `main` sin autorización expresa. Consultar `docs/CONTINUIDAD.md` y `docs/TAREAS.md` antes de actuar.
+**Estado más reciente:** el usuario pidió avanzar de la prioridad 1 a la 5. La rama `codex/priority2-deletion-recovery` parte de la validación local de la APK actual. `assembleDemo` pasó con R8 y la APK se instaló en el Redmi; Explorar, Publicar, mapa real y apertura externa se vieron funcionando. Se habilitó el proveedor anónimo en Firebase de desarrollo y una identidad temporal leyó una oferta publicada, recibió denegación en un perfil privado y fue eliminada. La prioridad 2 prepara una recuperación administrativa para eliminaciones detenidas tras borrar datos; no se ejecutó sobre ninguna cuenta. El resumen de candidatos aún necesita una prueba autorizada: las ofertas actuales no tienen requisitos confirmados. Quedan recorridos entre cuentas y pruebas de privacidad. No hacer push ni merge a `main` sin autorización expresa. Consultar `docs/CONTINUIDAD.md` y `docs/TAREAS.md` antes de actuar.
 
 ## Continuidad de trabajo
 
