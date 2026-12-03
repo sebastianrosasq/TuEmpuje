@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pe.tuempuje.app.data.ApplicationCvGateway
 import pe.tuempuje.app.data.ApplicationCvChoice
+import pe.tuempuje.app.data.ApplicationDraftStore
 import pe.tuempuje.app.data.CandidacyAssistantGateway
 import pe.tuempuje.app.data.CvSectionChange
 import pe.tuempuje.app.data.assistantErrorMessage
@@ -27,15 +28,21 @@ internal data class ApplyUiState(val step: ApplyStep = ApplyStep.MATCH, val choi
     val quick: Boolean = false, val focusTarget: String = "", val focusRevision: Int = 0, val sectionChanges: List<CvSectionChange> = emptyList(), val selectedChanges: Set<String> = emptySet())
 
 internal class ApplyViewModel(private val uid: String, val opportunity: Opportunity, val profile: ApplicationProfile,
-    repository: OpportunityRepository, private val files: ApplicationCvGateway, private val assistant: CandidacyAssistantGateway) : ViewModel() {
+    repository: OpportunityRepository, private val files: ApplicationCvGateway, private val assistant: CandidacyAssistantGateway,
+    private val drafts: ApplicationDraftStore) : ViewModel() {
     private val mutable = MutableStateFlow(ApplyUiState())
     val state = mutable.asStateFlow()
     private val submit = ApplyToOpportunityUseCase(repository)
     private var submissionId = UUID.randomUUID().toString()
     private var request: Job? = null
+    private var discardOnClose = false
     private var cvBytes: CvUpload? = null
     private var draft = ResumeDraft(goal = opportunity.title, skills = profile.skills, experience = profile.experience, education = profile.education, portfolio = profile.portfolio)
     init {
+        drafts.load(uid, opportunity.id)?.let { saved ->
+            mutable.update { it.copy(presentation = saved.presentation,
+                answers = saved.answers.filterKeys { id -> opportunity.screeningQuestions.any { question -> question.id == id } }) }
+        }
         viewModelScope.launch {
             runCatching { files.limit() }.onSuccess { limit -> mutable.update { it.copy(limit = limit) } }
             runCatching { files.available() }.onSuccess { choices -> mutable.update { it.copy(choices = choices) } }
@@ -64,8 +71,9 @@ internal class ApplyViewModel(private val uid: String, val opportunity: Opportun
         if (problem != null) mutable.update { it.copy(error = problem) }
         else mutable.update { it.copy(step = ApplyStep.entries[(it.step.ordinal + 1).coerceAtMost(ApplyStep.REVIEW.ordinal)], error = null) }
     }
-    fun presentation(value: String) { mutable.update { it.copy(presentation = value.take(1200), reviewed = false) } }
-    fun answer(id: String, value: String) { mutable.update { it.copy(answers = it.answers + (id to value.take(500)), reviewed = false, error = null) } }
+    private fun persist() { val current = mutable.value; drafts.save(uid, opportunity.id, ApplicationDraftStore.Draft(current.presentation, current.answers)) }
+    fun presentation(value: String) { mutable.update { it.copy(presentation = value.take(1200), reviewed = false) }; persist() }
+    fun answer(id: String, value: String) { mutable.update { it.copy(answers = it.answers + (id to value.take(500)), reviewed = false, error = null) }; persist() }
     fun availability(value: Boolean) { mutable.update { it.copy(availability = value, reviewed = false) } }
     fun reviewed(value: Boolean) { mutable.update { it.copy(reviewed = value) } }
     fun removeCv() { if (!mutable.value.busy && !mutable.value.sending) { cvBytes = null; mutable.update { it.copy(cv = null, reviewed = false, error = null) } } }
@@ -94,6 +102,7 @@ internal class ApplyViewModel(private val uid: String, val opportunity: Opportun
     fun proposePresentation() = operation {
         val text = assistant.draftPresentation(draft, opportunity.requirements)
         mutable.update { it.copy(presentation = text, reviewed = false) }
+        persist()
     }
     private fun operation(block: suspend () -> Unit) {
         if (mutable.value.busy || mutable.value.sending) return
@@ -130,10 +139,12 @@ internal class ApplyViewModel(private val uid: String, val opportunity: Opportun
     fun goTo(pending: ApplyPending) { if (!mutable.value.busy && !mutable.value.sending) mutable.update { it.copy(step = pending.step, error = pending.message, focusTarget = pending.id, focusRevision = it.focusRevision + 1) } }
     fun release() {
         if (mutable.value.sending) return
+        if (discardOnClose || mutable.value.sent) drafts.clear(uid, opportunity.id) else persist()
         request?.cancel(); cvBytes = null; submissionId = UUID.randomUUID().toString()
         mutable.value = ApplyUiState(choices = mutable.value.choices, limit = mutable.value.limit, checkingAccount = mutable.value.checkingAccount, accountIssue = mutable.value.accountIssue)
         draft = ResumeDraft(goal = opportunity.title, skills = profile.skills, experience = profile.experience, education = profile.education, portfolio = profile.portfolio)
     }
+    fun discard() { discardOnClose = true; drafts.clear(uid, opportunity.id) }
     fun send() {
         if (mutable.value.sending || mutable.value.busy || mutable.value.sent) return
         val first = pending().firstOrNull()
@@ -148,6 +159,7 @@ internal class ApplyViewModel(private val uid: String, val opportunity: Opportun
             try {
                 val answers = opportunity.screeningQuestions.map { ScreeningAnswer(it.id, s.answers[it.id].orEmpty().trim()) }
                 kotlinx.coroutines.withTimeout(45_000) { submit(ApplyToOpportunityCommand(uid, opportunity.id, cvBytes, answers, candidacy, profile)) }
+                drafts.clear(uid, opportunity.id)
                 mutable.update { it.copy(sending = false, sent = true) }
             } catch (e: kotlinx.coroutines.TimeoutCancellationException) { mutable.update { it.copy(sending = false, error = "No se confirmó el envío a tiempo. Revisa Actividad antes de volver a intentarlo") } }
             catch (e: CancellationException) { throw e }

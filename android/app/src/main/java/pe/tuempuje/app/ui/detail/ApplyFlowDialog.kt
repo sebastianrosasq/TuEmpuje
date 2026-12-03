@@ -18,6 +18,7 @@ import androidx.lifecycle.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import pe.tuempuje.app.data.ApplicationCvRepository
+import pe.tuempuje.app.data.ApplicationDraftStore
 import pe.tuempuje.app.data.CandidacyAssistant
 import pe.tuempuje.app.data.EmpuAssistant
 import pe.tuempuje.app.data.FirebaseOpportunityRepository
@@ -34,7 +35,7 @@ internal fun ApplyFlowDialog(services: FirebaseServices, opportunity: Opportunit
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = ApplyViewModel(uid, opportunity, profile,
-                FirebaseOpportunityRepository(services), ApplicationCvRepository(context, services, uid), CandidacyAssistant(EmpuAssistant(services))) as T
+                FirebaseOpportunityRepository(services), ApplicationCvRepository(context, services, uid), CandidacyAssistant(EmpuAssistant(services)), ApplicationDraftStore(context)) as T
         }
     })
     val state by model.state.collectAsStateWithLifecycle()
@@ -149,8 +150,10 @@ internal fun ApplyFlowDialog(services: FirebaseServices, opportunity: Opportunit
     }, confirmButton = {
         TextButton(onClick = { if (state.step == ApplyStep.REVIEW) { if (state.quick) model.confirmQuickAndSend() else model.send() } else model.next() }, enabled = !state.busy && !state.sending) { Text(if (state.step == ApplyStep.REVIEW) { if (state.quick) "Confirmar disponibilidad y enviar" else "Enviar postulación" } else "Continuar") }
     }, dismissButton = { TextButton(onClick = ::close, enabled = !state.busy && !state.sending) { Text("Cerrar") } })
-    if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text("¿Cerrar la postulación?") }, text = { Text("La postulación no se enviará. Los datos de este recorrido se descartarán; tus CV originales permanecerán guardados.") },
-        confirmButton = { TextButton(onClick = { discard = false; onClose() }) { Text("Cerrar y descartar") } }, dismissButton = { TextButton(onClick = { discard = false }) { Text("Seguir revisando") } })
+    if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text("¿Cerrar la postulación?") }, text = { Text("Guardaremos tu presentación y respuestas en este dispositivo. Al volver, deberás elegir de nuevo el CV y revisar las condiciones actuales antes de enviar.") },
+        confirmButton = { TextButton(onClick = { discard = false; onClose() }) { Text("Guardar y cerrar") } }, dismissButton = {
+            TextButton(onClick = { discard = false; model.discard(); onClose() }) { Text("Descartar borrador") }
+        })
     requestAi?.let { action ->
         AlertDialog(onDismissRequest = { requestAi = null }, title = { Text("Usar Empu") }, text = { Text("Se enviarán a Google los textos profesionales y los requisitos para proponer fragmentos respaldados por tus datos. Revisa cada resultado. No se enviará la postulación automáticamente.") },
             confirmButton = { TextButton(onClick = { requestAi = null; if (action == "sections") model.proposeSections() else model.proposePresentation() }) { Text("Continuar") } },
