@@ -1,7 +1,9 @@
 // Run locally with administrator ADC. Explicit account selection; never grants to a browser caller.
-const { initializeApp, applicationDefault } = require('../infra/functions/node_modules/firebase-admin/app');
-const { getAuth } = require('../infra/functions/node_modules/firebase-admin/auth');
-const { getFirestore, FieldValue } = require('../infra/functions/node_modules/firebase-admin/firestore');
+const { createRequire } = require('node:module');
+const fromFunctions = createRequire(require.resolve('../infra/functions/package.json'));
+const { initializeApp, applicationDefault } = fromFunctions('firebase-admin/app');
+const { getAuth } = fromFunctions('firebase-admin/auth');
+const { getFirestore, FieldValue } = fromFunctions('firebase-admin/firestore');
 async function main() {
   const email = process.argv.find(arg => arg.startsWith('--email='))?.slice(8);
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error('Indica --email=<cuenta del responsable>');
@@ -9,7 +11,13 @@ async function main() {
   const user = await getAuth().getUserByEmail(email);
   if (user.disabled || !user.emailVerified) throw Error('La cuenta debe estar activa y verificada');
   if (!process.argv.includes('--apply')) { console.log('Cuenta encontrada. Agrega --apply para autorizarla como responsable de moderación.'); return; }
-  await getFirestore().doc(`moderators/${user.uid}`).set({enabled:!process.argv.includes('--revoke'),name:user.displayName || 'Equipo TuEmpuje',updatedAt:FieldValue.serverTimestamp()});
+  const enabled = !process.argv.includes('--revoke');
+  const ref = getFirestore().doc(`moderators/${user.uid}`);
+  await ref.set({enabled,name:user.displayName || 'Equipo TuEmpuje',updatedAt:FieldValue.serverTimestamp()});
+  if ((await ref.get()).data()?.enabled !== enabled) throw Error('No se confirmó el permiso de moderación');
   console.log('Permiso de moderación actualizado. No se modificaron otras cuentas.');
 }
-main().catch(error => {console.error(error.code || error.message);process.exitCode=1;});
+main().catch(error => {
+  console.error('Moderación falló:', error.code || 'unknown', error.response?.status || '', String(error.message || '').slice(0, 300));
+  process.exitCode = 1;
+});
