@@ -45,6 +45,7 @@ class EmpuDirectorTest {
         assertNotNull(first)
         director.release(first)
         assertNull(director.claimSuggestion("vacio", 2_800))
+        now += 60_001
         director.enterScreen("actividad")
         assertNotNull(director.claimSuggestion("vacio", 2_800))
     }

@@ -31,10 +31,7 @@ fun FlowBackground() {
     val preferences = LocalAppPreferences.current
     if (preferences?.animatedBackground != true) return
     val moving = preferences.reduceMotion.not() && ValueAnimator.areAnimatorsEnabled()
-    val phase = if (moving) rememberInfiniteTransition(label = "fondo").animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(14000, easing = LinearEasing)), label = "flujo",
-    ) else rememberUpdatedState(0f)
+    val phase = rememberLoopPhase(moving && motionAwake(), 14000)
     val accent = MaterialTheme.colorScheme.primary
     val light = MaterialTheme.colorScheme.background.luminance() > .5f
     val interfaceStyle = preferences.interfaceStyle

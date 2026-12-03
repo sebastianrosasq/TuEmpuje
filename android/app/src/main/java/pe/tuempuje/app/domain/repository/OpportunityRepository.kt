@@ -29,6 +29,8 @@ data class ApplicationSnapshot(
     val submittedAtSeconds: Map<String, Long> = emptyMap(),
     /** Whether this application includes a PDF stored in its private record. */
     val cvAttached: Map<String, Boolean> = emptyMap(),
+    val viewedAtSeconds: Map<String, Long> = emptyMap(),
+    val changedAtSeconds: Map<String, Long> = emptyMap(),
 )
 
 /** Contrato del dominio: no conoce Firebase, Retrofit ni componentes Android. */
@@ -40,6 +42,7 @@ interface OpportunityRepository {
     fun observeApplications(uid: String, callback: (Result<ApplicationSnapshot>) -> Unit): Subscription
     fun observeOpportunity(uid: String, opportunityId: String, callback: (Result<Opportunity?>) -> Unit): Subscription
     fun observeCandidates(ownerId: String, opportunityId: String, callback: (Result<List<Candidate>>) -> Unit): Subscription
+    suspend fun markViewed(ownerId: String, opportunityId: String, applicantId: String) {}
     suspend fun publish(command: PublishOpportunityCommand)
     suspend fun apply(command: ApplyToOpportunityCommand)
     suspend fun edit(command: EditOpportunityCommand)

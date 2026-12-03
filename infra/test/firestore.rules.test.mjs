@@ -9,7 +9,7 @@ import {
 const projectId = 'demo-tuempuje';
 let env;
 
-const user = (uid) => env.authenticatedContext(uid, { email: `${uid}@example.invalid` }).firestore();
+const user = (uid) => env.authenticatedContext(uid, { email: `${uid}@example.invalid`, email_verified: true }).firestore();
 const profile = (uid) => ({ uid, displayName: `Perfil ${uid}`, email: `${uid}@example.invalid`, dni: '12345678', phone: '987654321', skills: 'Edición', availability: 'Tardes', role: uid === 'cliente' ? 'employer' : 'worker', accountType: uid === 'cliente' ? 'company' : 'person', ...(uid === 'cliente' ? { organization: 'Empresa de prueba' } : {}) });
 const opportunity = (uid) => ({
   ownerId: uid,
@@ -46,6 +46,7 @@ beforeEach(async () => {
     const db = context.firestore();
     for (const uid of ['cliente', 'candidato', 'otro']) {
       await setDoc(doc(db, 'users', uid), profile(uid));
+      await setDoc(doc(db, 'publisherTrust', uid), { approved: true });
     }
     await setDoc(doc(db, 'opportunities', 'oferta'), opportunity('cliente'));
   });
@@ -94,7 +95,11 @@ test('la publicación directa conserva procedencia interna y el comprobante de C
   const app = doc(candidate, 'opportunities', 'oferta', 'applications', 'candidato');
   const { cvAttached, ...legacyApplication } = application('candidato');
   await assertFails(setDoc(app, legacyApplication));
-  await assertSucceeds(setDoc(app, { ...application('candidato'), cvAttached: true }));
+  await assertFails(setDoc(app, { ...application('candidato'), cvAttached: true }));
+  const withFile = writeBatch(candidate);
+  withFile.set(app, { ...application('candidato'), cvAttached: true });
+  withFile.set(doc(candidate, 'opportunities', 'oferta', 'applications', 'candidato', 'privateFiles', 'cv'), { data: Bytes.fromUint8Array(new TextEncoder().encode('%PDF-adjunto')), contentType: 'application/pdf', updatedAt: serverTimestamp() });
+  await assertSucceeds(withFile.commit());
 });
 
 test('la bitácora es privada y solo la persona titular modifica experiencias válidas', async () => {
@@ -195,7 +200,7 @@ test('solo el titular crea, lee y edita su perfil privado', async () => {
   await assertSucceeds(updateDoc(own, { displayName: 'Nombre actualizado' }));
   await assertSucceeds(updateDoc(own, { skills: 'Edición', experience: 'Proyectos personales', availability: 'Tardes' }));
   await assertSucceeds(updateDoc(own, { nationality: 'Peruana' }));
-  await assertFails(updateDoc(own, { nationality: '' }));
+  await assertSucceeds(updateDoc(own, { nationality: '' }));
   await assertFails(getDoc(doc(user('otro'), 'users', 'nueva')));
   await assertFails(getDocs(collection(user('otro'), 'users')));
   await assertFails(updateDoc(doc(user('otro'), 'users', 'nueva'), { displayName: 'Cambio ajeno' }));
@@ -718,4 +723,288 @@ test('el documento de identidad es opcional (Fase 9)', async () => {
   await assertSucceeds(updateDoc(doc(user('vacio'), 'users', 'vacio'), { dni: '12345678', documentType: 'DNI' }));
   await assertSucceeds(updateDoc(doc(user('vacio'), 'users', 'vacio'), { dni: '' }));
   await assertFails(updateDoc(doc(user('vacio'), 'users', 'vacio'), { dni: '1234' }));
+});
+
+
+test('publicar y postular requieren correo verificado incluso con perfil completo', async () => {
+  const unverified = env.authenticatedContext('candidato', { email: 'candidato@example.invalid', email_verified: false }).firestore();
+  await assertSucceeds(getDoc(doc(unverified, 'opportunities', 'oferta')));
+  await assertFails(setDoc(doc(unverified, 'opportunities', 'sin-verificar'), opportunity('candidato')));
+  await assertFails(setDoc(doc(unverified, 'opportunities', 'oferta', 'applications', 'candidato'), application('candidato')));
+  await assertSucceeds(setDoc(doc(user('candidato'), 'opportunities', 'oferta', 'applications', 'candidato'), application('candidato')));
+});
+
+
+test('la nacionalidad es opcional y conserva límite y tipo', async () => {
+  const ref = doc(user('candidato'), 'users', 'candidato');
+  await assertSucceeds(updateDoc(ref, { nationality: '' }));
+  await assertSucceeds(updateDoc(ref, { nationality: 'Peruana' }));
+  await assertFails(updateDoc(ref, { nationality: 'x'.repeat(81) }));
+  await assertFails(updateDoc(ref, { nationality: 123 }));
+});
+
+
+test('sesión anónima solo lee ofertas publicadas sin acceder a perfiles ni escribir', async () => {
+  const guest = env.authenticatedContext('visitante', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  await assertSucceeds(getDoc(doc(guest, 'opportunities', 'oferta')));
+  await assertSucceeds(getDocs(query(collection(guest, 'opportunities'), where('status', '==', 'published'))));
+  await assertFails(getDoc(doc(guest, 'users', 'cliente')));
+  await assertFails(setDoc(doc(guest, 'opportunities', 'nueva'), opportunity('visitante')));
+  await assertFails(setDoc(doc(guest, 'opportunities', 'oferta', 'applications', 'visitante'), application('visitante')));
+  await assertFails(setDoc(doc(guest, 'users', 'visitante'), profile('visitante')));
+});
+
+
+test('solo moderación concede verificación y la solicitud es privada', async () => {
+  const owner = user('cliente');
+  const request = doc(owner, 'companyVerificationRequests', 'cliente');
+  const value = { ownerId: 'cliente', organization: 'Empresa de prueba', kind: 'ruc', value: '20100047218', status: 'pending', requestedAt: serverTimestamp() };
+  await assertSucceeds(setDoc(request, value));
+  await assertSucceeds(getDoc(request));
+  await assertFails(getDoc(doc(user('otro'), 'companyVerificationRequests', 'cliente')));
+  await assertFails(updateDoc(request, { status: 'approved' }));
+  await assertFails(setDoc(doc(owner, 'companyVerifications', 'cliente'), { status: 'approved', organization: 'Empresa de prueba' }));
+});
+
+
+test('la primera oferta queda privada y solo moderación puede publicarla', async () => {
+  await env.withSecurityRulesDisabled(async context => { await deleteDoc(doc(context.firestore(), 'publisherTrust', 'cliente')); });
+  const owner = user('cliente');
+  const pending = doc(owner, 'opportunities', 'primera');
+  await assertFails(setDoc(pending, opportunity('cliente')));
+  await assertSucceeds(setDoc(pending, { ...opportunity('cliente'), status: 'review' }));
+  await assertSucceeds(getDoc(pending));
+  await assertFails(getDoc(doc(user('otro'), 'opportunities', 'primera')));
+  await assertFails(updateDoc(pending, { status: 'published', statusChangedAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(owner, 'publisherTrust', 'cliente'), { approved: true }));
+});
+
+
+const careerExperience = () => ({ schemaVersion: 1, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), role: 'Apoyo en edición', organization: '', start: '', end: '', current: false, tasks: ['Edición de dos videos'], achievements: [], skillIds: [], evidenceIds: [], origin: 'DECLARED', sourceId: '' });
+test('experiencias privadas, origen comprobado y todos los elementos validados', async () => {
+  const ref = doc(user('candidato'), 'users', 'candidato', 'experiences', 'propia');
+  await assertSucceeds(setDoc(ref, careerExperience()));
+  await assertFails(getDoc(doc(user('cliente'), 'users', 'candidato', 'experiences', 'propia')));
+  await assertFails(setDoc(doc(user('otro'), 'users', 'candidato', 'experiences', 'ajena'), careerExperience()));
+  await assertFails(setDoc(ref, { ...careerExperience(), origin: 'CONFIRMED', sourceId: 'oferta' }));
+  await assertFails(setDoc(ref, { ...careerExperience(), tasks: ['Bien', 123] }));
+  await assertFails(setDoc(ref, { ...careerExperience(), evidenceIds: ['inexistente'] }));
+});
+test('requisitos solo del autor y confirmados, con lectura para postulantes', async () => {
+  const db = user('cliente');
+  const ref = doc(db, 'opportunities', 'oferta', 'requirements', 'requisito');
+  const data = { schemaVersion: 1, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), text: 'Disponibilidad los sábados', kind: 'MUST', category: 'AVAILABILITY', evidenceExpected: '', sourceQuote: '', confirmedByPublisher: true };
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'opportunities', 'oferta'), { updatedAt: serverTimestamp() });
+  batch.set(ref, data);
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(getDoc(doc(user('candidato'), 'opportunities', 'oferta', 'requirements', 'requisito')));
+  await assertFails(setDoc(doc(user('otro'), 'opportunities', 'oferta', 'requirements', 'ajeno'), data));
+  await assertFails(setDoc(doc(user('cliente'), 'opportunities', 'oferta', 'requirements', 'sin-confirmar'), { ...data, confirmedByPublisher: false }));
+});
+
+
+test('la migración se registra una sola vez sin permitir marcas ajenas', async () => {
+  const path = ['users', 'candidato', 'careerMetadata', 'legacyMigration'];
+  const marker = { schemaVersion: 1, status: 'imported', checkedAt: serverTimestamp() };
+  await assertFails(setDoc(doc(user('otro'), ...path), marker));
+  await assertSucceeds(setDoc(doc(user('candidato'), ...path), marker));
+  await assertFails(updateDoc(doc(user('candidato'), ...path), { status: 'preserved' }));
+});
+
+
+test('condiciones estructuradas validan listas, meses y contradicciones', async () => {
+  const db = user('cliente');
+  const data = { ...opportunity('cliente'), contractType: 'Plazo fijo', jornada: 'Tiempo parcial', minimumEducation: 'Secundaria', experienceMonths: 6 };
+  await assertSucceeds(setDoc(doc(db, 'opportunities', 'condiciones'), data));
+  await assertFails(setDoc(doc(db, 'opportunities', 'meses-negativos'), { ...data, experienceMonths: -1 }));
+  await assertFails(setDoc(doc(db, 'opportunities', 'meses-texto'), { ...data, experienceMonths: '6' }));
+  await assertFails(setDoc(doc(db, 'opportunities', 'contradiccion'), { ...data, noExperienceRequired: true }));
+  await assertFails(setDoc(doc(db, 'opportunities', 'jornada-ajena'), { ...data, jornada: 'Cualquiera inventada' }));
+});
+
+
+test('los datos complementarios son privados y validan todos sus elementos', async () => {
+  const ref = doc(user('candidato'), 'users', 'candidato', 'careerMetadata', 'details');
+  const data = { schemaVersion: 1, updatedAt: serverTimestamp(), photoPath: '', languages: [{ id: 'idioma', name: 'Inglés', level: 'B1' }], certifications: [], links: [{ id: 'portafolio', label: 'Portafolio', url: 'https://example.com/portfolio' }] };
+  await assertSucceeds(setDoc(ref, data));
+  await assertFails(getDoc(doc(user('cliente'), 'users', 'candidato', 'careerMetadata', 'details')));
+  await assertFails(setDoc(ref, { ...data, languages: [...data.languages, { id: 'inventado', name: 'Idioma', level: 'Certificado automáticamente' }] }));
+  await assertFails(setDoc(ref, { ...data, links: [{ id: 'inseguro', label: 'Enlace', url: 'javascript:alert(1)' }] }));
+  await assertFails(setDoc(ref, { ...data, photoPath: 'otro/12345678.jpg' }));
+});
+
+const confirmedRequirement = () => ({ schemaVersion: 1, text: 'Puntualidad', kind: 'NICE', category: 'SKILL', evidenceExpected: '', sourceQuote: 'Puntualidad', confirmedByPublisher: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+test('los criterios confirmados se crean con su oferta en un lote y terceros no escriben', async () => {
+  const db = user('cliente');
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'opportunities', 'con-criterios'), opportunity('cliente'));
+  batch.set(doc(db, 'opportunities', 'con-criterios', 'requirements', 'puntualidad'), confirmedRequirement());
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(getDoc(doc(user('otro'), 'opportunities', 'con-criterios', 'requirements', 'puntualidad')));
+  await assertFails(setDoc(doc(user('otro'), 'opportunities', 'con-criterios', 'requirements', 'ajeno'), confirmedRequirement()));
+});
+test('no se aceptan propuestas de IA sin confirmar ni criterios sin actualizar su oferta', async () => {
+  const db = user('cliente');
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'opportunities', 'oferta'), { updatedAt: serverTimestamp() });
+  batch.set(doc(db, 'opportunities', 'oferta', 'requirements', 'sin-confirmar'), { ...confirmedRequirement(), confirmedByPublisher: false });
+  await assertFails(batch.commit());
+  await assertFails(setDoc(doc(db, 'opportunities', 'oferta', 'requirements', 'fuera-de-lote'), confirmedRequirement()));
+});
+
+const screeningQuestion = () => ({ id: 'sabados', prompt: '¿Puedes trabajar los sábados?', type: 'BOOLEAN', required: true, eliminatory: true, expectedAnswer: 'Sí' });
+test('preguntas limitadas a tres y respuestas vinculadas a las preguntas publicadas', async () => {
+  const db = user('cliente');
+  const q = screeningQuestion();
+  await assertSucceeds(setDoc(doc(db, 'opportunities', 'con-preguntas'), { ...opportunity('cliente'), screeningQuestions: [q] }));
+  await assertFails(setDoc(doc(db, 'opportunities', 'demasiadas'), { ...opportunity('cliente'), screeningQuestions: Array.from({ length: 4 }, (_, i) => ({ ...q, id: 'q' + i })) }));
+  const target = doc(user('otro'), 'opportunities', 'con-preguntas', 'applications', 'otro');
+  await assertFails(setDoc(target, application('otro')));
+  await assertFails(setDoc(target, { ...application('otro'), screeningQuestions: [q], screeningAnswers: [{ questionId: q.id, value: 'Tal vez' }] }));
+  await assertSucceeds(setDoc(target, { ...application('otro'), screeningQuestions: [q], screeningAnswers: [{ questionId: q.id, value: 'No' }] }));
+  await assertFails(updateDoc(target, { screeningAnswers: [{ questionId: q.id, value: 'Sí' }] }));
+});
+
+const candidacySnapshot = () => { const job = opportunity('cliente'); return { submissionId: '12345678-1234-1234-1234-123456789012', presentation: 'Puedo apoyar con edición', availabilityConfirmed: true, reviewed: true, cvLabel: '',
+  reviewedConditions: { title: job.title, location: job.location, pay: job.pay, duration: job.duration, requirements: job.requirements, workMode: '', minimumEducation: '', jornada: '' } }; };
+test('la candidatura exige revisión y condiciones actuales y no puede editarse tras enviar', async () => {
+  const target = doc(user('otro'), 'opportunities', 'oferta', 'applications', 'otro');
+  const base = application('otro');
+  await assertFails(setDoc(target, { ...base, candidacy: { ...candidacySnapshot(), reviewed: false } }));
+  const changed = candidacySnapshot(); changed.reviewedConditions.pay = 'S/ 100 por jornada';
+  await assertFails(setDoc(target, { ...base, candidacy: changed }));
+  await assertSucceeds(setDoc(target, { ...base, candidacy: candidacySnapshot() }));
+  await assertFails(updateDoc(target, { 'candidacy.presentation': 'Otro texto' }));
+});
+
+test('CV solicitado requiere adjunto existente y una oferta antigua lo mantiene opcional', async () => {
+  const owner = user('cliente'); const candidate = user('otro');
+  await assertSucceeds(setDoc(doc(owner, 'opportunities', 'requiere-cv'), { ...opportunity('cliente'), cvRequired: true }));
+  const target = doc(candidate, 'opportunities', 'requiere-cv', 'applications', 'otro');
+  await assertFails(setDoc(target, application('otro')));
+  await assertFails(setDoc(target, { ...application('otro'), cvAttached: true }));
+  const batch = writeBatch(candidate);
+  batch.set(target, { ...application('otro'), cvAttached: true });
+  batch.set(doc(candidate, 'opportunities', 'requiere-cv', 'applications', 'otro', 'privateFiles', 'cv'), { data: Bytes.fromUint8Array(new TextEncoder().encode('%PDF-cv')), contentType: 'application/pdf', updatedAt: serverTimestamp() });
+  await assertSucceeds(batch.commit());
+});
+
+test('solo la empresa registra la primera vista y puede pasar a entrevista sin alterar la candidatura', async () => {
+  const candidate = user('candidato'); const owner = user('cliente');
+  const path = ['opportunities', 'oferta', 'applications', 'candidato'];
+  await assertSucceeds(setDoc(doc(candidate, ...path), application('candidato')));
+  await assertFails(updateDoc(doc(candidate, ...path), { viewedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(owner, ...path), { viewedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(owner, ...path), { viewedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(owner, ...path), { status: 'interview', interviewAt: serverTimestamp() }));
+  await assertSucceeds(getDoc(doc(candidate, ...path)));
+  await assertSucceeds(updateDoc(doc(candidate, ...path), { status: 'withdrawn', withdrawnAt: serverTimestamp() }));
+});
+
+test('agenda privada: proponer, aceptar y pedir otro horario sin acceso de terceros', async () => {
+  const owner = user('cliente'); const candidate = user('candidato');
+  const app = ['opportunities', 'oferta', 'applications', 'candidato'];
+  await assertSucceeds(setDoc(doc(candidate, ...app), application('candidato')));
+  const id = '12345678-1234-1234-1234-123456789012';
+  const proposal = { schemaVersion: 1, proposerId: 'cliente', startsAt: Timestamp.fromMillis(Date.now() + 86400000), durationMinutes: 30, mode: 'Presencial', place: 'Oficina acordada', meetingUrl: '', status: 'proposed', responseNote: '', createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+  const batch = writeBatch(owner);
+  batch.update(doc(owner, ...app), { status: 'interview', interviewAt: serverTimestamp(), currentInterviewId: id });
+  batch.set(doc(owner, ...app, 'interviews', id), proposal);
+  batch.set(doc(owner, ...app, 'messages', 'interview-' + id), { senderId: 'cliente', text: 'Propuesta de entrevista', createdAt: serverTimestamp() });
+  await assertSucceeds(batch.commit());
+  await assertFails(getDoc(doc(user('otro'), ...app, 'interviews', id)));
+  await assertSucceeds(updateDoc(doc(candidate, ...app, 'interviews', id), { status: 'accepted', responseBy: 'candidato', responseNote: '', respondedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(candidate, ...app, 'interviews', id), { status: 'reschedule', responseBy: 'candidato', responseNote: 'Disponible por la tarde', respondedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(owner, ...app, 'interviews', id), { startsAt: Timestamp.fromMillis(Date.now() + 172800000), updatedAt: serverTimestamp() }));
+});
+
+test('pipeline mantiene separadas revisión y preselección y el postulante no cambia su etapa', async () => {
+  const owner = user('cliente'); const candidate = user('candidato');
+  const path = ['opportunities', 'oferta', 'applications', 'candidato'];
+  await assertSucceeds(setDoc(doc(candidate, ...path), application('candidato')));
+  await assertFails(updateDoc(doc(candidate, ...path), { status: 'shortlisted', shortlistedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(owner, ...path), { status: 'shortlisted', shortlistedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(owner, ...path), { status: 'reviewing', reviewedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(owner, ...path), { status: 'completed', completedAt: serverTimestamp() }));
+});
+
+test('las notas de candidatos solo pertenecen al dueño de la oportunidad', async () => {
+  const owner = user('cliente'); const candidate = user('candidato'); const other = user('otro');
+  const app = ['opportunities', 'oferta', 'applications', 'candidato'];
+  await assertSucceeds(setDoc(doc(candidate, ...app), application('candidato')));
+  const path = [...app, 'notes', 'current'];
+  const note = { schemaVersion: 1, ownerId: 'cliente', text: 'Revisar proyecto compartido', createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+  await assertSucceeds(setDoc(doc(owner, ...path), note));
+  await assertSucceeds(getDoc(doc(owner, ...path)));
+  await assertFails(getDoc(doc(candidate, ...path)));
+  await assertFails(getDoc(doc(other, ...path)));
+  await assertFails(setDoc(doc(candidate, ...path), { ...note, ownerId: 'candidato' }));
+  await assertFails(getDocs(collection(owner, ...app, 'notes')));
+});
+
+test('tokens de dispositivos son privados y solo el dueño modifica preferencias válidas', async () => {
+  const id = 'a'.repeat(64); const path = ['users', 'candidato', 'devices', id];
+  const data = { schemaVersion: 1, token: 'token-de-dispositivo-de-prueba', enabled: true, messages: true, statuses: false, platform: 'android', updatedAt: serverTimestamp() };
+  await assertSucceeds(setDoc(doc(user('candidato'), ...path), data));
+  await assertFails(getDoc(doc(user('otro'), ...path)));
+  await assertFails(setDoc(doc(user('otro'), ...path), data));
+  await assertFails(setDoc(doc(user('candidato'), ...path), { ...data, enabled: 'sí' }));
+});
+
+test('notification history is private and clients can only acknowledge server events', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'users/trabajador/notifications/evento'), {title:'Mensaje',body:'Abre la app',read:false,createdAt:Timestamp.now()});
+  });
+  const mine=doc(user('trabajador'),'users/trabajador/notifications/evento');
+  await assertSucceeds(getDoc(mine));
+  await assertFails(getDoc(doc(user('tercero'),'users/trabajador/notifications/evento')));
+  await assertSucceeds(updateDoc(mine,{read:true}));
+  await assertFails(updateDoc(mine,{title:'Texto cambiado'}));
+  await assertFails(setDoc(doc(user('trabajador'),'users/trabajador/notifications/falso'),{read:false}));
+});
+
+test('company reviews require a confirmed completed work and cannot be duplicated or edited', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db=context.firestore(); await setDoc(doc(db,'opportunities/trabajo'), {...opportunity('cliente'),createdAt:Timestamp.now(),updatedAt:Timestamp.now()});
+    await setDoc(doc(db,'opportunities/trabajo/applications/trabajador'), {...application('trabajador'),status:'completed',workerConfirmedAt:Timestamp.now(),createdAt:Timestamp.now()});
+  });
+  const review={authorId:'trabajador',opportunityId:'trabajo',overall:4,communication:5,conditions:4,respect:5,createdAt:serverTimestamp()};
+  const ref=doc(user('trabajador'),'companies/cliente/reviews/trabajo_trabajador');
+  await assertSucceeds(setDoc(ref,review));
+  await assertFails(updateDoc(ref,{overall:1}));
+  await assertFails(setDoc(doc(user('tercero'),'companies/cliente/reviews/trabajo_tercero'),{...review,authorId:'tercero'}));
+  await assertFails(setDoc(doc(user('cliente'),'companies/cliente/reviews/trabajo_cliente'),{...review,authorId:'cliente'}));
+});
+
+test('company following is private and cannot be written by another account', async () => {
+  await env.withSecurityRulesDisabled(async context => { await setDoc(doc(context.firestore(),'users/cliente'),profile('cliente')); });
+  const ref=doc(user('trabajador'),'users/trabajador/following/cliente');
+  await assertSucceeds(setDoc(ref,{companyId:'cliente',name:'Empresa',createdAt:serverTimestamp()}));
+  await assertFails(getDoc(doc(user('tercero'),'users/trabajador/following/cliente')));
+  await assertFails(setDoc(doc(user('tercero'),'users/trabajador/following/otra'),{companyId:'otra',name:'Otra',createdAt:serverTimestamp()}));
+  await assertSucceeds(deleteDoc(ref));
+});
+
+test('urgent flag must be boolean and can only be changed by the publisher', async () => {
+  await env.withSecurityRulesDisabled(async context => { await setDoc(doc(context.firestore(),'opportunities/urgente'),{...opportunity('cliente'),createdAt:Timestamp.now(),updatedAt:Timestamp.now()}); });
+  await assertFails(updateDoc(doc(user('trabajador'),'opportunities/urgente'),{urgent:true,updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(doc(user('cliente'),'opportunities/urgente'),{urgent:'yes',updatedAt:serverTimestamp()}));
+});
+
+test('CUL remains owner private and rejects oversized or invalid uploads', async () => {
+  const ref=doc(user('trabajador'),'users/trabajador/privateDocuments/cul');
+  const data={provider:'firestore',storagePath:'',fileName:'CUL.pdf',size:5,contentType:'application/pdf',status:'ready',uploadedAt:serverTimestamp(),data:Bytes.fromUint8Array(new TextEncoder().encode('%PDF-'))};
+  await assertSucceeds(setDoc(ref,data));
+  await assertFails(getDoc(doc(user('cliente'),'users/trabajador/privateDocuments/cul')));
+  await assertFails(updateDoc(ref,{status:'verified'}));
+  await assertSucceeds(deleteDoc(ref));
+  await assertFails(setDoc(ref,{...data,size:700001}));
+  await assertFails(setDoc(ref,{...data,contentType:'image/png'}));
+});
+
+test('inclusive declaration cannot be changed by an applicant or stored with a non boolean value', async () => {
+  await env.withSecurityRulesDisabled(async context => { await setDoc(doc(context.firestore(),'opportunities/inclusiva'),{...opportunity('cliente'),createdAt:Timestamp.now(),updatedAt:Timestamp.now()}); });
+  await assertFails(updateDoc(doc(user('trabajador'),'opportunities/inclusiva'),{inclusive:true,updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(doc(user('cliente'),'opportunities/inclusiva'),{inclusive:'certificada',updatedAt:serverTimestamp()}));
 });

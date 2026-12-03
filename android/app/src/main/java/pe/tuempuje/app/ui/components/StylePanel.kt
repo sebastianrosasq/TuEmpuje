@@ -33,23 +33,10 @@ fun Modifier.stylePanel(style: VisualStyle, accent: Color): Modifier {
                     moveTo(size.width * .68f, 0f); lineTo(size.width, size.height * .46f)
                     lineTo(size.width * .75f, size.height); lineTo(size.width * .9f, 0f)
                 }
-                VisualStyle.PULSO -> {
-                    moveTo(size.width * .35f, size.height)
-                    cubicTo(size.width * .58f, size.height * .35f, size.width * .78f, size.height * 1.2f, size.width, size.height * .35f)
-                }
                 VisualStyle.HORIZONTE -> {
                     moveTo(size.width * .42f, size.height)
                     quadraticTo(size.width * .8f, size.height * .22f, size.width * 1.08f, size.height * .67f)
                 }
-                VisualStyle.PETROLEO -> {
-                    moveTo(size.width * .65f, size.height)
-                    quadraticTo(size.width * .9f, size.height * .45f, size.width, size.height * .55f)
-                }
-                VisualStyle.TINTA -> {
-                    moveTo(size.width * .65f, size.height); lineTo(size.width, size.height * .38f)
-                    moveTo(size.width * .75f, size.height); lineTo(size.width, size.height * .55f)
-                }
-                VisualStyle.ORIGINAL -> Unit
                 VisualStyle.FLUJO -> {
                     moveTo(size.width * .42f, size.height)
                     cubicTo(size.width * .6f, size.height * .35f, size.width * .85f, size.height * 1.1f, size.width, size.height * .2f)
@@ -61,13 +48,6 @@ fun Modifier.stylePanel(style: VisualStyle, accent: Color): Modifier {
             lineTo(size.width, size.height * .22f)
             lineTo(size.width, size.height * .9f)
             close()
-        }
-        val pulseLines = (0..3).map { index ->
-            Path().apply {
-                val offset = index * size.height * .075f
-                moveTo(size.width * .42f, size.height + offset)
-                cubicTo(size.width * .61f, size.height * .24f + offset, size.width * .78f, size.height * 1.05f + offset, size.width, size.height * .28f + offset)
-            }
         }
         onDrawBehind {
             when (interfaceStyle) {
@@ -84,7 +64,6 @@ fun Modifier.stylePanel(style: VisualStyle, accent: Color): Modifier {
                     drawCircle(accent.copy(alpha = if (light) .035f else .09f), size.minDimension * .42f, Offset(size.width * .12f, size.height * .96f))
                     when (style) {
                         VisualStyle.PRISMA -> drawPath(facet, accent.copy(alpha = if (light) .055f else .10f))
-                        VisualStyle.PULSO -> pulseLines.forEach { drawPath(it, accent.copy(alpha = if (light) .09f else .14f), style = Stroke(1f)) }
                         VisualStyle.HORIZONTE -> drawCircle(accent.copy(alpha = if (light) .055f else .10f), radius = size.height * .4f, center = Offset(size.width * .92f, size.height * 1.05f))
                         else -> Unit
                     }

@@ -13,7 +13,9 @@ data class FirebaseServices(
     val auth: FirebaseAuth,
     val firestore: FirebaseFirestore,
     val isLocal: Boolean,
-)
+) {
+    val reportsRepository: ReportsRepository by lazy { ReportsRepository(firestore) }
+}
 
 object FirebaseEnvironment {
     private var services: FirebaseServices? = null

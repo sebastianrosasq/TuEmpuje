@@ -1,5 +1,6 @@
 package pe.tuempuje.app.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import android.content.Context
 import pe.tuempuje.app.data.FirebaseServices
-import pe.tuempuje.app.data.InboxRepository
+import androidx.lifecycle.viewmodel.compose.viewModel
 import pe.tuempuje.app.presentation.OpportunityViewModel
 import pe.tuempuje.app.ui.components.AppEmptyState
 import pe.tuempuje.app.ui.components.EmptyIllustration
@@ -30,79 +31,43 @@ import pe.tuempuje.app.ui.components.EmpuWalkIn
 import pe.tuempuje.app.ui.components.SharedEmpu
 import pe.tuempuje.app.ui.components.stylePanel
 
-private data class InboxEntry(val jobId: String, val applicantId: String, val title: String, val person: String, val readOnly: Boolean)
-
-internal fun conversationReadKey(uid: String, jobId: String, applicantId: String) = "$uid/$jobId/$applicantId"
-
 @Composable
-fun InboxScreen(services: FirebaseServices?, model: OpportunityViewModel, onOpen: (String, String) -> Unit) {
+fun InboxScreen(services: FirebaseServices?, model: OpportunityViewModel, onNotifications: () -> Unit = {}, onExplore: () -> Unit = {}, onOpen: (String, String) -> Unit) {
     val uid = model.userId
-    val repository = services?.firestore?.let { remember(it) { InboxRepository(it) } }
-    val jobs = model.opportunities.toList()
-    val applications = model.applications.toMap()
-    val ownJobs = jobs.filter { it.own }
-    val others = jobs.filter { !it.own && it.id in applications }
-    val entries = remember(uid) { mutableStateMapOf<String, List<InboxEntry>>() }
-    val pending = remember(uid) { mutableStateMapOf<String, Boolean>() }
-    var error by remember(uid) { mutableStateOf<String?>(null) }
-    var retryGeneration by remember(uid) { mutableIntStateOf(0) }
-    DisposableEffect(uid, ownJobs.map { Triple(it.id, it.title, it.status) }, retryGeneration) {
-        entries.clear(); pending.clear(); error = null
-        val listeners = if (uid == null || repository == null) emptyList() else ownJobs.map { job ->
-            pending[job.id] = true
-            repository.observeApplications(job.id) { applications, exception ->
-                pending[job.id] = false
-                if (exception != null) error = "No se pudieron cargar todas las conversaciones, revisa tu conexión"
-                else entries[job.id] = applications.orEmpty().map { application ->
-                    InboxEntry(job.id, application.id, job.title, application.name, job.status !in setOf("published", "closed") || application.status in setOf("withdrawn", "rejected", "cancelled"))
-                }
-            }
-        }
-        onDispose { listeners.forEach { it.remove() } }
+    val context = LocalContext.current
+    val firestore = services?.firestore
+    val factory = remember(firestore, uid, context) {
+        InboxViewModelFactory(firestore, uid.orEmpty(), context.getSharedPreferences("mensajes_leidos", Context.MODE_PRIVATE))
     }
-    val workerEntries = if (uid == null) emptyList() else others.map { job -> InboxEntry(job.id, uid, job.title, job.organization, job.status !in setOf("published", "closed") || applications[job.id] in setOf("withdrawn", "rejected", "cancelled")) }
-    val allEntries = (workerEntries + entries.values.flatten()).sortedWith(compareBy({ it.title }, { it.person }))
+    val inbox: InboxViewModel = viewModel(key = "inbox/${uid.orEmpty()}", factory = factory)
+    val state by inbox.uiState.collectAsStateWithLifecycle()
+    val sources = InboxSources(model.opportunities.toList(), model.applications.toMap(), model.loading || model.applicationsLoading)
+    LaunchedEffect(inbox, sources) { inbox.onEvent(InboxEvent.Sources(sources)) }
+    DisposableEffect(inbox) {
+        inbox.onEvent(InboxEvent.Start)
+        onDispose { inbox.onEvent(InboxEvent.Stop) }
+    }
+    val allEntries = state.entries
+    val error = state.error
     val modelError = model.applicationsError ?: model.ownError ?: model.feedError
+    val empty = !sources.loading && !state.loading && allEntries.isEmpty() && error == null && modelError == null
     LazyColumn(contentPadding = PaddingValues(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item {
-            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)), modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.stylePanel(LocalAppPreferences.current?.visualStyle ?: VisualStyle.FLUJO, MaterialTheme.colorScheme.primary).padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Mensajes", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text("Coordina solo con personas vinculadas a tus oportunidades", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    }
-                    if (LocalAppPreferences.current?.showMascot != false) SharedEmpu(104.dp) { EmpuWalkIn(EmpuMood.MESSAGING, it) }
-                }
-            }
-        }
-        error?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = { retryGeneration++ }) { Text("Reintentar conversaciones") } } }
+        item { ScreenTitle("Mensajes", "Coordina solo con personas vinculadas a tus oportunidades", EmpuMood.MESSAGING) }
+        if (!empty) item { OutlinedButton(onClick = onNotifications, modifier = Modifier.fillMaxWidth()) { Text("Historial de notificaciones") } }
+        error?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = { inbox.onEvent(InboxEvent.Retry) }) { Text("Reintentar conversaciones") } } }
         modelError?.let { message -> item { AppNotice(message, isError = true); TextButton(onClick = model::retry) { Text("Reintentar") } } }
-        if (model.loading || model.applicationsLoading || pending.values.any { it }) item { AppLoadingState("Cargando conversaciones") }
-        if (!model.loading && !model.applicationsLoading && pending.values.none { it } && allEntries.isEmpty() && error == null && modelError == null) {
-            item { AppEmptyState("Aún no tienes conversaciones", "Cuando haya una postulación podrás coordinar los detalles aquí", illustration = EmptyIllustration.Messages) }
+        if (sources.loading || state.loading) item { AppLoadingState("Cargando conversaciones") }
+        if (empty) {
+            item { AppEmptyState("Aún no tienes conversaciones", "Cuando haya una postulación podrás coordinar los detalles aquí", "Explorar oportunidades", EmptyIllustration.Messages, onAction = onExplore) }
+            item { TextButton(onClick = onNotifications, modifier = Modifier.fillMaxWidth()) { Text("Ver historial de notificaciones") } }
         }
         items(allEntries, key = { "${it.jobId}/${it.applicantId}" }) { entry ->
-            val context = LocalContext.current
-            var lastMessage by remember(entry.jobId, entry.applicantId) { mutableStateOf<String?>(null) }
-            var lastMessageId by remember(entry.jobId, entry.applicantId) { mutableStateOf<String?>(null) }
-            var lastSender by remember(entry.jobId, entry.applicantId) { mutableStateOf<String?>(null) }
-            val readKey = uid?.let { conversationReadKey(it, entry.jobId, entry.applicantId) }
-            var lastRead by remember(readKey) { mutableStateOf(if (readKey == null) null else context.getSharedPreferences("mensajes_leidos", Context.MODE_PRIVATE).getString(readKey, null)) }
-            DisposableEffect(readKey) {
-                val preferences = context.getSharedPreferences("mensajes_leidos", Context.MODE_PRIVATE)
-                val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
-                    if (changed == readKey && readKey != null) lastRead = preferences.getString(readKey, null)
-                }
-                preferences.registerOnSharedPreferenceChangeListener(listener)
-                onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+            DisposableEffect(inbox, entry.key) {
+                inbox.onEvent(InboxEvent.ShowRow(entry.key))
+                onDispose { inbox.onEvent(InboxEvent.HideRow(entry.key)) }
             }
-            DisposableEffect(services, entry.jobId, entry.applicantId) {
-                val listener = repository?.observeLastMessage(entry.jobId, entry.applicantId) { message, exception ->
-                    if (exception == null) { lastMessage = message?.text; lastMessageId = message?.id; lastSender = message?.senderId }
-                }
-                onDispose { listener?.remove() }
-            }
-            val unread = lastMessageId != null && lastMessageId != lastRead && lastSender != null && lastSender != uid
+            val lastMessage = entry.lastMessage?.text
+            val unread = entry.unread(uid.orEmpty())
             Surface(modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(entry.jobId, entry.applicantId) }, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, border = androidx.compose.foundation.BorderStroke(1.dp, if (unread) MaterialTheme.colorScheme.primary.copy(alpha = .45f) else MaterialTheme.colorScheme.outlineVariant)) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Surface(shape = MaterialTheme.shapes.medium, color = if (unread) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {

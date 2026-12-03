@@ -24,24 +24,45 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import pe.tuempuje.app.MainActivity
 import pe.tuempuje.app.data.SavedDatabase
+import pe.tuempuje.app.data.SavedOpportunity
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.height
 
 class SavedOpportunitiesWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val total = withContext(Dispatchers.IO) { SavedDatabase.get(context).saved().countAll() }
-        provideContent { SavedOpportunitiesContent(total) }
+        val (total, latest) = withContext(Dispatchers.IO) {
+            val dao = SavedDatabase.get(context).saved()
+            dao.countAll() to dao.latest(3)
+        }
+        provideContent { SavedOpportunitiesContent(total, latest) }
     }
 }
 
+private val Cream = ColorProvider(Color(0xFFF2F6FA))
+private val Mint = ColorProvider(Color(0xFF8AD5C9))
+
+/** Muestra las últimas guardadas con su pago: el widget sirve para retomar una decisión, no solo para contar. */
 @Composable
-private fun SavedOpportunitiesContent(total: Int) {
+private fun SavedOpportunitiesContent(total: Int, latest: List<SavedOpportunity>) {
     Column(
         modifier = GlanceModifier.fillMaxSize().background(ColorProvider(Color(0xFF12352F))).padding(16.dp).clickable(actionStartActivity<MainActivity>()),
-        verticalAlignment = Alignment.Vertical.CenterVertically,
+        verticalAlignment = Alignment.Vertical.Top,
         horizontalAlignment = Alignment.Horizontal.Start,
     ) {
-        Text("TUEMPUJE", style = TextStyle(fontWeight = FontWeight.Bold))
-        Text(if (total == 1) "1 oportunidad guardada" else "$total oportunidades guardadas")
-        Text("Toca para continuar explorando")
+        Text("TUEMPUJE · GUARDADAS", style = TextStyle(fontWeight = FontWeight.Bold, color = Mint))
+        if (latest.isEmpty()) {
+            Text("Guarda oportunidades para retomarlas desde aquí", style = TextStyle(color = Cream))
+        } else {
+            latest.forEach { item ->
+                Spacer(GlanceModifier.height(8.dp))
+                Text(item.title, maxLines = 1, style = TextStyle(fontWeight = FontWeight.Bold, color = Cream))
+                Text(listOf(item.pay, item.location).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1, style = TextStyle(color = Mint))
+            }
+            if (total > latest.size) {
+                Spacer(GlanceModifier.height(8.dp))
+                Text("y ${total - latest.size} más · toca para verlas", style = TextStyle(color = Cream))
+            }
+        }
     }
 }
 

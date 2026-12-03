@@ -15,6 +15,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import pe.tuempuje.app.data.FirebaseEnvironment
 import pe.tuempuje.app.ui.AppPreferences
 import pe.tuempuje.app.ui.darkAppearance
@@ -23,6 +24,7 @@ import pe.tuempuje.app.ui.TuEmpujeApp
 import pe.tuempuje.app.ui.theme.TuEmpujeTheme
 
 class MainActivity : ComponentActivity() {
+    private var appearanceReady = false
     private var resetCode by mutableStateOf<String?>(null)
     private var notificationDestination by mutableStateOf<String?>(null)
     private var notificationRevision by mutableIntStateOf(0)
@@ -51,7 +53,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        splash.setKeepOnScreenCondition { !appearanceReady }
         acceptResetLink(intent)
         acceptNotification(intent)
         val services = FirebaseEnvironment.create(applicationContext)
@@ -62,13 +66,14 @@ class MainActivity : ComponentActivity() {
             val darkTheme = darkAppearance(preferences.visualStyle, preferences.displayMode, systemDark)
             val view = LocalView.current
             SideEffect {
+                appearanceReady = preferences.settingsReady
                 WindowCompat.getInsetsController(window, view).apply {
                     isAppearanceLightStatusBars = !darkTheme
                     isAppearanceLightNavigationBars = !darkTheme
                 }
             }
             CompositionLocalProvider(LocalAppPreferences provides preferences) {
-                TuEmpujeTheme(darkTheme = darkTheme, visualStyle = preferences.visualStyle) { TuEmpujeApp(services = services, resetCode = resetCode, onResetConsumed = { resetCode = null }, notificationDestination = notificationDestination, notificationRevision = notificationRevision) }
+                TuEmpujeTheme(darkTheme = darkTheme, visualStyle = preferences.visualStyle) { if (preferences.settingsReady) TuEmpujeApp(services = services, resetCode = resetCode, onResetConsumed = { resetCode = null }, notificationDestination = notificationDestination, notificationRevision = notificationRevision) }
             }
         }
     }

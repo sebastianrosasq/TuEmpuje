@@ -23,6 +23,13 @@ internal enum class InventedFact(val label: String) {
 
 internal data class GuardedText(val text: String, val removed: List<InventedFact>)
 
+/** Do not extract a positive-looking fragment from a sentence that negates it. */
+internal fun wholeResumeFragment(source: String, quote: String): Boolean {
+    fun normalized(value: String) = normalizedCitation(value.trim().trimStart('•', '-', '*').trim().trimEnd('.', '!', '?'))
+    return source.lines().flatMap { it.split(Regex("(?<=[.!?])\\s+")) }
+        .any { normalized(it) == normalized(quote) }
+}
+
 private val patterns: List<Pair<InventedFact, Regex>> = listOf(
     InventedFact.EMAIL to Regex("""[\w.+-]+@[\w-]+(\.[\w-]+)+"""),
     InventedFact.URL to Regex("""(https?://|www\.)\S+""", RegexOption.IGNORE_CASE),

@@ -36,6 +36,14 @@ Thumbs.db
 /output/
 /tmp/
 
+# Presentaciones: conservar solo la fuente final y la referencia aprobada.
+/.frontend-slides/*
+!/.frontend-slides/README.md
+!/.frontend-slides/tuempuje-final/
+!/.frontend-slides/slide-previews/
+/.frontend-slides/slide-previews/*
+!/.frontend-slides/slide-previews/style-b.html
+
 # Proyectos de referencia que no forman parte de TuEmpuje
 /Grua/
 
@@ -44,3 +52,5 @@ infra/hosting/public/.well-known/
 
 # Caché local de Firebase
 infra/.firebase/
+# Supabase CLI local deployment metadata
+infra/supabase/.temp/

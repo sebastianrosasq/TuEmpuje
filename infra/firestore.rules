@@ -3,7 +3,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
-      return request.auth != null;
+      return request.auth != null && request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'anonymous';
+    }
+
+    function verifiedEmail() {
+      return signedIn() && request.auth.token.get('email_verified', false) == true;
     }
 
     function active(uid) {
@@ -37,7 +41,7 @@ service cloud.firestore {
         && textWithin(data.email, 3, 254)
         && (!('dni' in data) || validIdentity(data))
         && (!('phone' in data) || (data.phone is string && data.phone.matches('9[0-9]{8}')))
-        && (!('nationality' in data) || textWithin(data.nationality, 2, 80))
+        && (!('nationality' in data) || textWithin(data.nationality, 0, 80))
         && (!('skills' in data) || textWithin(data.skills, 0, 500))
         && (!('experience' in data) || textWithin(data.experience, 0, 1500))
         && (!('availability' in data) || textWithin(data.availability, 0, 200))
@@ -56,6 +60,277 @@ service cloud.firestore {
         && (!('businessDescription' in data) || textWithin(data.businessDescription, 0, 500))
         && (!('education' in data) || textWithin(data.education, 0, 500))
         && (!('portfolio' in data) || textWithin(data.portfolio, 0, 500));
+    }
+
+    function careerBase(data) {
+      return data.schemaVersion == 1 && data.createdAt is timestamp && data.updatedAt == request.time;
+    }
+    function careerTexts(items, max) {
+      return items is list && items.size() <= 8
+        && (items.size() <= 0 || meaningfulText(items[0], 1, max))
+        && (items.size() <= 1 || meaningfulText(items[1], 1, max))
+        && (items.size() <= 2 || meaningfulText(items[2], 1, max))
+        && (items.size() <= 3 || meaningfulText(items[3], 1, max))
+        && (items.size() <= 4 || meaningfulText(items[4], 1, max))
+        && (items.size() <= 5 || meaningfulText(items[5], 1, max))
+        && (items.size() <= 6 || meaningfulText(items[6], 1, max))
+        && (items.size() <= 7 || meaningfulText(items[7], 1, max))
+        ;
+    }
+    function careerIds(items) {
+      return careerTexts(items, 160)
+        && (items.size() <= 0 || items[0].matches('[A-Za-z0-9_-]+'))
+        && (items.size() <= 1 || items[1].matches('[A-Za-z0-9_-]+'))
+        && (items.size() <= 2 || items[2].matches('[A-Za-z0-9_-]+'))
+        && (items.size() <= 3 || items[3].matches('[A-Za-z0-9_-]+'))
+        && (items.size() <= 4 || items[4].matches('[A-Za-z0-9_-]+'))
+        && (items.size() <= 5 || items[5].matches('[A-Za-z0-9_-]+'))
+        && (items.size() <= 6 || items[6].matches('[A-Za-z0-9_-]+'))
+        && (items.size() <= 7 || items[7].matches('[A-Za-z0-9_-]+'))
+        ;
+    }
+    function careerSources(uid, items) {
+      return careerIds(items)
+        && (items.size() <= 0 || existsAfter(/databases/$(database)/documents/users/$(uid)/evidence/$(items[0])))
+        && (items.size() <= 1 || existsAfter(/databases/$(database)/documents/users/$(uid)/evidence/$(items[1])))
+        && (items.size() <= 2 || existsAfter(/databases/$(database)/documents/users/$(uid)/evidence/$(items[2])))
+        && (items.size() <= 3 || existsAfter(/databases/$(database)/documents/users/$(uid)/evidence/$(items[3])))
+        && (items.size() <= 4 || existsAfter(/databases/$(database)/documents/users/$(uid)/evidence/$(items[4])))
+        && (items.size() <= 5 || existsAfter(/databases/$(database)/documents/users/$(uid)/evidence/$(items[5])))
+        && (items.size() <= 6 || existsAfter(/databases/$(database)/documents/users/$(uid)/evidence/$(items[6])))
+        && (items.size() <= 7 || existsAfter(/databases/$(database)/documents/users/$(uid)/evidence/$(items[7])))
+        ;
+    }
+    function careerMonth(value) { return value is string && (value == '' || value.matches('[0-9]{4}-(0[1-9]|1[0-2])')); }
+    function careerPeriod(data) {
+      return careerMonth(data.start) && careerMonth(data.end)
+        && (data.start == '' || data.end == '' || data.start <= data.end);
+    }
+    function confirmedCareerWork(uid, source) {
+      return source is string && source.matches('[A-Za-z0-9_-]{1,160}')
+        && exists(/databases/$(database)/documents/opportunities/$(source)/applications/$(uid))
+        && get(/databases/$(database)/documents/opportunities/$(source)/applications/$(uid)).data.status == 'completed'
+        && get(/databases/$(database)/documents/opportunities/$(source)/applications/$(uid)).data.workerConfirmedAt is timestamp;
+    }
+    function validCareerExperience(uid, data) {
+      return data.keys().hasOnly(['schemaVersion', 'createdAt', 'updatedAt', 'role', 'organization', 'start', 'end', 'current', 'tasks', 'achievements', 'skillIds', 'evidenceIds', 'origin', 'sourceId'])
+        && careerBase(data) && meaningfulText(data.role, 2, 120) && textWithin(data.organization, 0, 100)
+        && careerPeriod(data) && data.current is bool && (!data.current || data.end == '')
+        && careerTexts(data.tasks, 500) && careerTexts(data.achievements, 500)
+        && careerIds(data.skillIds) && careerSources(uid, data.evidenceIds) && textWithin(data.sourceId, 0, 160)
+        && (data.origin in ['DECLARED', 'CV']
+          || (data.origin == 'JOURNAL' && data.sourceId.matches('[A-Za-z0-9_-]{1,160}')
+            && exists(/databases/$(database)/documents/users/$(uid)/journal/$(data.sourceId)))
+          || (data.origin == 'CONFIRMED' && confirmedCareerWork(uid, data.sourceId)));
+    }
+    function validCareerEducation(uid, data) {
+      return data.keys().hasOnly(['schemaVersion', 'createdAt', 'updatedAt', 'institution', 'program', 'status', 'start', 'end', 'description', 'evidenceIds', 'origin'])
+        && careerBase(data) && meaningfulText(data.institution, 2, 160) && meaningfulText(data.program, 2, 160)
+        && data.status in ['Sin indicar', 'En curso', 'Completado', 'Incompleto'] && careerPeriod(data)
+        && textWithin(data.description, 0, 1000) && careerSources(uid, data.evidenceIds) && data.origin in ['DECLARED', 'CV'];
+    }
+    function validCareerSkill(uid, data) {
+      return data.keys().hasOnly(['schemaVersion', 'createdAt', 'updatedAt', 'name', 'level', 'evidenceIds', 'origin'])
+        && careerBase(data) && meaningfulText(data.name, 2, 80) && data.level in ['', 'Básico', 'Intermedio', 'Avanzado']
+        && careerSources(uid, data.evidenceIds) && data.origin in ['DECLARED', 'CV', 'JOURNAL'];
+    }
+    function validCareerEvidence(uid, data) {
+      return data.keys().hasOnly(['schemaVersion', 'createdAt', 'updatedAt', 'sourceType', 'sourceId', 'quote', 'sourceHash'])
+        && careerBase(data) && meaningfulText(data.sourceId, 1, 160) && meaningfulText(data.quote, 1, 1000)
+        && data.sourceHash is string && (data.sourceHash == '' || data.sourceHash.matches('[a-f0-9]{64}'))
+        && (data.sourceType in ['DECLARED', 'CV_TEXT']
+          || (data.sourceType == 'JOURNAL' && data.sourceId.matches('[A-Za-z0-9_-]{1,160}')
+            && exists(/databases/$(database)/documents/users/$(uid)/journal/$(data.sourceId)))
+          || (data.sourceType == 'CONFIRMATION' && confirmedCareerWork(uid, data.sourceId)
+            && data.quote == get(/databases/$(database)/documents/opportunities/$(data.sourceId)).data.title)
+          || (data.sourceType == 'REFERENCE' && data.sourceId.matches('[A-Za-z0-9_-]{1,160}')
+            && get(/databases/$(database)/documents/workReferences/$(data.sourceId)).data.workerId == uid
+            && data.quote == get(/databases/$(database)/documents/workReferences/$(data.sourceId)).data.text));
+    }
+
+    function detailsUrl(value, optional) {
+      return (optional && value == '') || (textWithin(value, 9, 500) && value.matches('https://[^/@\\s?#]+([/?#][^\\s]*)?'));
+    }
+    function detailsLanguage(row) {
+      return row is map && row.keys().hasOnly(['id', 'name', 'level']) && row.id.matches('[A-Za-z0-9_-]{1,160}')
+        && meaningfulText(row.name, 2, 80) && row.level in ['Sin indicar', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'Nativo'];
+    }
+    function detailsCertification(row) {
+      return row is map && row.keys().hasOnly(['id', 'title', 'issuer', 'year', 'url']) && row.id.matches('[A-Za-z0-9_-]{1,160}')
+        && meaningfulText(row.title, 2, 160) && textWithin(row.issuer, 0, 160)
+        && row.year is string && (row.year == '' || row.year.matches('[0-9]{4}')) && detailsUrl(row.url, true);
+    }
+    function detailsLink(row) {
+      return row is map && row.keys().hasOnly(['id', 'label', 'url']) && row.id.matches('[A-Za-z0-9_-]{1,160}')
+        && meaningfulText(row.label, 2, 80) && detailsUrl(row.url, false);
+    }
+    function detailsList(rows, kind) {
+      return rows is list && rows.size() <= 8
+        && (rows.size() <= 0 || (kind == 'language' ? detailsLanguage(rows[0]) : (kind == 'certification' ? detailsCertification(rows[0]) : detailsLink(rows[0]))))
+        && (rows.size() <= 1 || (kind == 'language' ? detailsLanguage(rows[1]) : (kind == 'certification' ? detailsCertification(rows[1]) : detailsLink(rows[1]))))
+        && (rows.size() <= 2 || (kind == 'language' ? detailsLanguage(rows[2]) : (kind == 'certification' ? detailsCertification(rows[2]) : detailsLink(rows[2]))))
+        && (rows.size() <= 3 || (kind == 'language' ? detailsLanguage(rows[3]) : (kind == 'certification' ? detailsCertification(rows[3]) : detailsLink(rows[3]))))
+        && (rows.size() <= 4 || (kind == 'language' ? detailsLanguage(rows[4]) : (kind == 'certification' ? detailsCertification(rows[4]) : detailsLink(rows[4]))))
+        && (rows.size() <= 5 || (kind == 'language' ? detailsLanguage(rows[5]) : (kind == 'certification' ? detailsCertification(rows[5]) : detailsLink(rows[5]))))
+        && (rows.size() <= 6 || (kind == 'language' ? detailsLanguage(rows[6]) : (kind == 'certification' ? detailsCertification(rows[6]) : detailsLink(rows[6]))))
+        && (rows.size() <= 7 || (kind == 'language' ? detailsLanguage(rows[7]) : (kind == 'certification' ? detailsCertification(rows[7]) : detailsLink(rows[7]))))
+        ;
+    }
+    match /users/{uid}/careerMetadata/details {
+      function ownsDetails() { return signedIn() && request.auth.uid == uid && active(uid); }
+      function validDetails() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['schemaVersion', 'updatedAt', 'languages', 'certifications', 'links', 'photoPath'])
+          && data.schemaVersion == 1 && data.updatedAt == request.time
+          && detailsList(data.languages, 'language') && detailsList(data.certifications, 'certification') && detailsList(data.links, 'link')
+          && data.photoPath is string && (data.photoPath == '' || (data.photoPath.split('/').size() == 2
+            && data.photoPath.split('/')[0] == uid && data.photoPath.split('/')[1].matches('[A-Za-z0-9-]{8,64}[.]jpg')));
+      }
+      allow get: if ownsDetails();
+      allow list: if false;
+      allow create, update: if ownsDetails() && validDetails();
+      allow delete: if ownsDetails();
+    }
+
+    match /users/{uid}/careerMetadata/legacyMigration {
+      allow get: if signedIn() && request.auth.uid == uid && active(uid);
+      allow list, update, delete: if false;
+      allow create: if signedIn() && request.auth.uid == uid && active(uid)
+        && request.resource.data.keys().hasOnly(['schemaVersion', 'status', 'checkedAt'])
+        && request.resource.data.schemaVersion == 1 && request.resource.data.status in ['imported', 'preserved']
+        && request.resource.data.checkedAt == request.time;
+    }
+
+    match /users/{uid}/{careerCollection}/{entryId} {
+      function ownCareer() { return signedIn() && request.auth.uid == uid && active(uid); }
+      function careerCollectionAllowed() { return careerCollection in ['experiences', 'education', 'skills', 'evidence']; }
+      function validCareer() {
+        let data = request.resource.data;
+        return entryId.matches('[A-Za-z0-9_-]{1,160}') && (
+          (careerCollection == 'experiences' && validCareerExperience(uid, data))
+          || (careerCollection == 'education' && validCareerEducation(uid, data))
+          || (careerCollection == 'skills' && validCareerSkill(uid, data))
+          || (careerCollection == 'evidence' && validCareerEvidence(uid, data)));
+      }
+      allow read: if ownCareer() && careerCollectionAllowed();
+      allow create: if ownCareer() && careerCollectionAllowed() && validCareer() && request.resource.data.createdAt == request.time;
+      allow update: if ownCareer() && careerCollectionAllowed() && validCareer() && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if ownCareer() && careerCollectionAllowed();
+    }
+
+    match /opportunities/{opportunityId}/requirements/{requirementId} {
+      function requirementOwner() {
+        return signedIn() && active(request.auth.uid)
+          && get(/databases/$(database)/documents/opportunities/$(opportunityId)).data.ownerId == request.auth.uid;
+      }
+      function requirementWriter() {
+        let parent = getAfter(/databases/$(database)/documents/opportunities/$(opportunityId)).data;
+        return verifiedEmail() && active(request.auth.uid) && parent.ownerId == request.auth.uid
+          && parent.status in ['published', 'review'] && parent.selectedCount == 0 && parent.updatedAt == request.time;
+      }
+      function validRequirement() {
+        let data = request.resource.data;
+        return requirementId.matches('[A-Za-z0-9_-]{1,160}') && careerBase(data)
+          && data.keys().hasOnly(['schemaVersion', 'createdAt', 'updatedAt', 'text', 'kind', 'category', 'evidenceExpected', 'sourceQuote', 'confirmedByPublisher'])
+          && meaningfulText(data.text, 2, 500) && data.kind in ['MUST', 'NICE']
+          && data.category in ['SKILL', 'EXPERIENCE', 'EDUCATION', 'AVAILABILITY', 'LOCATION', 'DOCUMENT']
+          && textWithin(data.evidenceExpected, 0, 500) && textWithin(data.sourceQuote, 0, 1000)
+          && data.confirmedByPublisher == true;
+      }
+      allow read: if request.auth != null && (get(/databases/$(database)/documents/opportunities/$(opportunityId)).data.status == 'published'
+        || requirementOwner() || (signedIn() && exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(request.auth.uid))));
+      allow create: if requirementWriter() && validRequirement() && request.resource.data.createdAt == request.time;
+      allow update: if requirementWriter() && validRequirement() && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if requirementWriter();
+    }
+
+    match /users/{uid}/privateDocuments/cul {
+      function ownsCul() { return signedIn() && active(uid) && request.auth.uid == uid; }
+      function validCul() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['provider', 'storagePath', 'fileName', 'size', 'contentType', 'status', 'uploadedAt', 'data'])
+          && meaningfulText(d.fileName, 1, 120) && d.contentType == 'application/pdf'
+          && d.size is int && d.size >= 5 && d.uploadedAt == request.time
+          && ((d.provider == 'firestore' && d.storagePath == '' && d.status == 'ready' && d.size <= 700000 && d.data is bytes && d.data.size() == d.size)
+            || (d.provider == 'supabase' && request.auth.token.get('cvStorageEnabled', false) == true
+              && d.storagePath.matches(uid + '/[a-fA-F0-9-]{36}[.]pdf') && d.size <= 5000000 && d.status == 'uploading' && !('data' in d)));
+      }
+      allow read, delete: if ownsCul();
+      allow create: if ownsCul() && validCul();
+      allow update: if ownsCul() && resource.data.provider == 'supabase' && resource.data.status == 'uploading'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status == 'ready';
+    }
+    match /users/{uid}/following/{companyId} {
+      function follower() { return signedIn() && active(uid) && request.auth.uid == uid; }
+      allow read, delete: if follower();
+      allow create: if follower() && active(companyId) && companyId != uid
+        && get(/databases/$(database)/documents/users/$(companyId)).data.accountType == 'company'
+        && request.resource.data.keys().hasOnly(['companyId', 'name', 'createdAt'])
+        && request.resource.data.companyId == companyId
+        && meaningfulText(request.resource.data.name, 1, 100)
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
+    match /users/{uid}/notifications/{notificationId} {
+      function notificationOwner() { return signedIn() && request.auth.uid == uid && active(uid); }
+      allow read: if notificationOwner();
+      allow update: if notificationOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read == true;
+      allow create, delete: if false;
+    }
+    match /users/{uid}/devices/{deviceId} {
+      function ownsDevice() { return signedIn() && active(uid) && request.auth.uid == uid; }
+      allow read: if ownsDevice();
+      allow create, update: if ownsDevice() && deviceId.matches('[a-f0-9]{64}')
+        && request.resource.data.keys().hasAll(['schemaVersion', 'token', 'enabled', 'messages', 'statuses', 'platform', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['schemaVersion', 'token', 'enabled', 'messages', 'statuses', 'platform', 'updatedAt'])
+        && request.resource.data.schemaVersion == 1 && textWithin(request.resource.data.token, 20, 4096)
+        && request.resource.data.enabled is bool && request.resource.data.messages is bool && request.resource.data.statuses is bool
+        && request.resource.data.platform == 'android' && request.resource.data.updatedAt == request.time;
+      allow delete: if ownsDevice();
+    }
+    match /companies/{companyId}/reviews/{reviewId} {
+      function validReviewScore(score) { return score is int && score >= 1 && score <= 5; }
+      allow read: if request.auth != null;
+      allow create: if verifiedEmail() && active(request.auth.uid) && active(companyId)
+        && request.auth.uid != companyId
+        && request.resource.data.keys().hasOnly(['authorId', 'opportunityId', 'overall', 'communication', 'conditions', 'respect', 'createdAt'])
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.opportunityId is string
+        && reviewId == request.resource.data.opportunityId + '_' + request.auth.uid
+        && get(/databases/$(database)/documents/opportunities/$(request.resource.data.opportunityId)).data.ownerId == companyId
+        && confirmedCareerWork(request.auth.uid, request.resource.data.opportunityId)
+        && validReviewScore(request.resource.data.overall) && validReviewScore(request.resource.data.communication)
+        && validReviewScore(request.resource.data.conditions) && validReviewScore(request.resource.data.respect)
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+    match /companyVerifications/{uid} {
+      // This projection contains only reviewed public identity, never the RUC/domain.
+      allow get: if request.auth != null;
+      allow list, write: if false;
+    }
+
+    match /companyVerificationRequests/{uid} {
+      function validRequest() {
+        let data = request.resource.data;
+        let profile = get(/databases/$(database)/documents/users/$(uid)).data;
+        return data.keys().hasOnly(['ownerId', 'organization', 'kind', 'value', 'status', 'requestedAt'])
+          && data.keys().hasAll(['ownerId', 'organization', 'kind', 'value', 'status', 'requestedAt'])
+          && data.ownerId == uid && data.status == 'pending' && data.requestedAt == request.time
+          && profile.get('accountType', '') == 'company' && data.organization == profile.get('organization', '')
+          && textWithin(data.organization, 2, 100)
+          && ((data.kind == 'ruc' && data.value is string && data.value.matches('[0-9]{11}'))
+            || (data.kind == 'domain' && textWithin(data.value, 3, 253)
+              && data.value.matches('[a-z0-9.-]+')
+              && request.auth.token.email.split('@')[1].lower() == data.value));
+      }
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, delete: if false;
+      allow create: if verifiedEmail() && active(uid) && request.auth.uid == uid && validRequest();
+      allow update: if verifiedEmail() && active(uid) && request.auth.uid == uid
+        && resource.data.status != 'pending' && validRequest();
     }
 
     match /deletionRequests/{uid} {
@@ -119,6 +394,63 @@ service cloud.firestore {
         && data.publicBusinessDescription == profile.get('businessDescription', ''));
     }
 
+    function approvedPublisher(uid) {
+      return exists(/databases/$(database)/documents/publisherTrust/$(uid))
+        && get(/databases/$(database)/documents/publisherTrust/$(uid)).data.get('approved', false) == true;
+    }
+
+    match /publisherTrust/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    function validEmploymentConditions(data) {
+      return data.get('contractType', '') in ['', 'Por coordinar', 'Indeterminado', 'Plazo fijo', 'Prácticas preprofesionales', 'Prácticas profesionales', 'Servicios independientes', 'Trabajo por tarea']
+        && data.get('jornada', '') in ['', 'Por coordinar', 'Tiempo completo', 'Tiempo parcial', 'Por horas', 'Por tarea']
+        && data.get('minimumEducation', '') in ['', 'Por coordinar', 'Sin requisito', 'Secundaria', 'Técnica en curso', 'Técnica completa', 'Universitaria en curso', 'Universitaria completa']
+        && (data.get('experienceMonths', null) == null || (data.experienceMonths is int && data.experienceMonths >= 0 && data.experienceMonths <= 600))
+        && (data.get('noExperienceRequired', false) != true || data.get('experienceMonths', null) == null || data.experienceMonths == 0);
+    }
+
+    function screeningNumber(value) {
+      return value is string && value.size() <= 13 && value.matches('[0-9]{1,6}(\\.[0-9]{1,6})?') && float(value) <= 100000;
+    }
+    function validScreeningQuestion(q) {
+      return q is map && q.keys().hasAll(['id', 'prompt', 'type', 'required', 'eliminatory', 'expectedAnswer'])
+        && q.keys().hasOnly(['id', 'prompt', 'type', 'required', 'eliminatory', 'expectedAnswer'])
+        && q.id is string && q.id.matches('[A-Za-z0-9_-]{1,80}') && meaningfulText(q.prompt, 3, 180)
+        && q.type in ['BOOLEAN', 'NUMBER', 'TEXT'] && q.required is bool && q.eliminatory is bool && q.expectedAnswer is string
+        && ((!q.eliminatory && q.expectedAnswer == '') || (q.eliminatory && (
+          (q.type == 'BOOLEAN' && q.expectedAnswer in ['Sí', 'No']) || (q.type == 'NUMBER' && screeningNumber(q.expectedAnswer))
+          || (q.type == 'TEXT' && q.expectedAnswer == ''))));
+    }
+    function validScreeningQuestions(q) {
+      return q is list && q.size() <= 3 && (q.size() < 1 || validScreeningQuestion(q[0]))
+        && (q.size() < 2 || (validScreeningQuestion(q[1]) && q[0].id != q[1].id))
+        && (q.size() < 3 || (validScreeningQuestion(q[2]) && q[0].id != q[2].id && q[1].id != q[2].id));
+    }
+    function validScreeningAnswer(a, q) {
+      return a is map && a.keys().hasAll(['questionId', 'value']) && a.keys().hasOnly(['questionId', 'value'])
+        && a.questionId == q.id && a.value is string && a.value.size() <= 500
+        && ((!q.required && a.value == '') || (a.value.size() > 0 && (
+          (q.type == 'TEXT' && meaningfulText(a.value, 1, 500)) || (q.type == 'BOOLEAN' && a.value in ['Sí', 'No']) || (q.type == 'NUMBER' && screeningNumber(a.value)))));
+    }
+    function validCandidacy(data, offer) {
+      let c = data.get('candidacy', null);
+      return c == null || (c is map && c.keys().hasAll(['submissionId', 'presentation', 'availabilityConfirmed', 'reviewed', 'cvLabel', 'reviewedConditions'])
+        && c.keys().hasOnly(['submissionId', 'presentation', 'availabilityConfirmed', 'reviewed', 'cvLabel', 'reviewedConditions'])
+        && c.submissionId is string && c.submissionId.matches('[a-f0-9-]{36}') && textWithin(c.presentation, 0, 1200)
+        && c.reviewedConditions == { 'title': offer.title, 'location': offer.location, 'pay': offer.pay, 'duration': offer.duration, 'requirements': offer.requirements, 'workMode': offer.get('workMode', ''), 'minimumEducation': offer.get('minimumEducation', ''), 'jornada': offer.get('jornada', '') }
+        && c.availabilityConfirmed == true && c.reviewed == true && textWithin(c.cvLabel, 0, 100));
+    }
+    function validScreeningApplication(data, source) {
+      let q = source.get('screeningQuestions', []);
+      let a = data.get('screeningAnswers', []);
+      return data.get('screeningQuestions', []) == q && a is list && a.size() == q.size()
+        && (a.size() < 1 || validScreeningAnswer(a[0], q[0])) && (a.size() < 2 || validScreeningAnswer(a[1], q[1]))
+        && (a.size() < 3 || validScreeningAnswer(a[2], q[2]));
+    }
+
     function validOpportunity(data) {
       return data.keys().hasAll([
           'ownerId', 'title', 'description', 'location', 'pay', 'duration',
@@ -126,15 +458,20 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'ownerId', 'title', 'description', 'location', 'pay', 'duration',
-          'vacancies', 'status', 'createdAt', 'ownerName', 'category', 'requirements', 'selectedCount', 'noExperienceRequired', 'workMode',
+          'vacancies', 'status', 'createdAt', 'ownerName', 'category', 'requirements', 'selectedCount', 'noExperienceRequired', 'workMode', 'contractType', 'jornada', 'minimumEducation', 'experienceMonths',
           'publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription', 'applicationDeadline',
-          'sourceType', 'sourceLabel', 'applyMode', 'updatedAt'
+          'sourceType', 'sourceLabel', 'applyMode', 'updatedAt', 'screeningQuestions', 'cvRequired', 'urgent', 'inclusive'
         ])
         && data.ownerId == request.auth.uid
         && data.ownerName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
         && textWithin(data.ownerName, 2, 80)
         && meaningfulText(data.category, 2, 40)
         && meaningfulText(data.requirements, 2, 1500)
+        && data.get('inclusive', false) is bool
+        && data.get('urgent', false) is bool
+        && data.get('cvRequired', false) is bool
+        && validScreeningQuestions(data.get('screeningQuestions', []))
+        && validEmploymentConditions(data)
         && (!('noExperienceRequired' in data) || data.noExperienceRequired is bool)
         && (!('workMode' in data) || data.workMode in ['Presencial', 'Híbrido', 'Remoto'])
         && (!('applicationDeadline' in data) || (data.applicationDeadline is timestamp && data.applicationDeadline > request.time))
@@ -145,7 +482,7 @@ service cloud.firestore {
         && meaningfulText(data.pay, 3, 120)
         && meaningfulText(data.duration, 2, 120)
         && data.vacancies is int && data.vacancies >= 1 && data.vacancies <= 99
-        && data.status == 'published'
+        && data.status == (approvedPublisher(request.auth.uid) ? 'published' : 'review')
         && data.selectedCount == 0
         // Las publicaciones creadas desde Android siempre son internas. La
         // procedencia externa solo puede incorporarla el importador autorizado.
@@ -157,10 +494,10 @@ service cloud.firestore {
     }
 
     match /opportunities/{opportunityId} {
-      allow read: if signedIn() && (resource.data.status == 'published'
+      allow read: if (request.auth != null && resource.data.status == 'published') || (signedIn() && (resource.data.status == 'published'
         || resource.data.ownerId == request.auth.uid
-        || exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(request.auth.uid)));
-      allow create: if signedIn() && active(request.auth.uid)
+        || exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(request.auth.uid))));
+      allow create: if verifiedEmail() && active(request.auth.uid)
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('accountType', '') in ['person', 'company']
         && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accountType != 'company'
@@ -175,13 +512,16 @@ service cloud.firestore {
         && request.resource.data.selectedCount <= resource.data.vacancies
         && request.resource.data.lastSelectedApplicantId is string
         && exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(request.resource.data.lastSelectedApplicantId))
-        && get(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(request.resource.data.lastSelectedApplicantId)).data.status in ['pending', 'reviewing']
+        && get(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(request.resource.data.lastSelectedApplicantId)).data.status in ['pending', 'reviewing', 'shortlisted', 'interview']
         && getAfter(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(request.resource.data.lastSelectedApplicantId)).data.status == 'selected';
       allow update: if signedIn() && active(request.auth.uid)
-        && resource.data.ownerId == request.auth.uid && resource.data.status == 'published'
+        && resource.data.ownerId == request.auth.uid && resource.data.status in ['published', 'review']
         && resource.data.selectedCount == 0
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'location', 'pay', 'duration', 'requirements', 'category', 'vacancies', 'updatedAt', 'noExperienceRequired', 'workMode', 'publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription', 'applicationDeadline'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'location', 'pay', 'duration', 'requirements', 'category', 'vacancies', 'updatedAt', 'noExperienceRequired', 'workMode', 'contractType', 'jornada', 'minimumEducation', 'experienceMonths', 'publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription', 'applicationDeadline', 'urgent', 'inclusive'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['applicationDeadline']) || !('applicationDeadline' in request.resource.data) || (request.resource.data.applicationDeadline is timestamp && request.resource.data.applicationDeadline > request.time))
+        && request.resource.data.get('inclusive', false) is bool
+        && request.resource.data.get('urgent', false) is bool
+        && validEmploymentConditions(request.resource.data)
         && (!('noExperienceRequired' in request.resource.data) || request.resource.data.noExperienceRequired is bool)
         && (!('workMode' in request.resource.data) || request.resource.data.workMode in ['Presencial', 'Híbrido', 'Remoto'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription']) || validBusinessSnapshot(request.resource.data))
@@ -214,7 +554,7 @@ service cloud.firestore {
         && !request.resource.data.keys().hasAny(['publicBusinessName', 'publicBusinessSector', 'publicBusinessDescription'])
         && request.resource.data.updatedAt == request.time;
       allow update: if signedIn() && active(request.auth.uid)
-        && resource.data.ownerId == request.auth.uid && resource.data.status == 'published'
+        && resource.data.ownerId == request.auth.uid && resource.data.status in ['published', 'review']
         && resource.data.selectedCount == 0
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'removedAt'])
         && request.resource.data.status == 'removed' && request.resource.data.removedAt == request.time;
@@ -238,7 +578,7 @@ service cloud.firestore {
           allow get: if fileId == 'cv' && signedIn() && active(request.auth.uid)
             && (request.auth.uid == applicantId || (opportunity().data.ownerId == request.auth.uid
               && exists(applicationPath())
-              && get(applicationPath()).data.status in ['pending', 'reviewing', 'selected', 'rejected', 'completed']));
+              && get(applicationPath()).data.status in ['pending', 'reviewing', 'shortlisted', 'interview', 'selected', 'rejected', 'completed']));
           allow list: if false;
           allow create, update: if fileId == 'cv' && signedIn() && active(request.auth.uid)
             && request.auth.uid == applicantId
@@ -267,7 +607,7 @@ service cloud.firestore {
           && (request.auth.uid == applicantId
             || (exists(opportunityPath(opportunityId))
               && opportunity().data.ownerId == request.auth.uid));
-        allow create: if signedIn() && active(request.auth.uid)
+        allow create: if verifiedEmail() && active(request.auth.uid)
           && request.auth.uid == applicantId
           && exists(/databases/$(database)/documents/users/$(request.auth.uid))
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('accountType', '') == 'person'
@@ -282,7 +622,8 @@ service cloud.firestore {
           && opportunity().data.selectedCount < opportunity().data.vacancies
           && opportunity().data.ownerId != request.auth.uid
           && request.resource.data.keys().hasAll(['applicantId', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'status', 'createdAt'])
-          && request.resource.data.keys().hasOnly(['applicantId', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'status', 'createdAt', 'cvAttached'])
+          && request.resource.data.keys().hasOnly(['applicantId', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'status', 'createdAt', 'cvAttached', 'screeningQuestions', 'screeningAnswers', 'candidacy'])
+          && validCandidacy(request.resource.data, opportunity().data) && validScreeningApplication(request.resource.data, opportunity().data)
           && request.resource.data.applicantId == request.auth.uid
           && request.resource.data.applicantName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
           && textWithin(request.resource.data.applicantName, 2, 80)
@@ -294,21 +635,29 @@ service cloud.firestore {
           && request.resource.data.applicantPortfolio == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('portfolio', '')
           && request.resource.data.status == 'pending'
           && request.resource.data.createdAt == request.time
-          && request.resource.data.cvAttached is bool;
+          && request.resource.data.cvAttached is bool
+          && (opportunity().data.get('cvRequired', false) != true || request.resource.data.cvAttached == true)
+          && (!request.resource.data.cvAttached || existsAfter(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/privateFiles/cv));
         allow update: if signedIn() && active(request.auth.uid)
           && opportunity().data.ownerId == request.auth.uid
           && active(applicantId)
           && (
-            (resource.data.status in ['pending', 'reviewing']
+            (resource.data.status in ['pending', 'reviewing', 'shortlisted', 'interview']
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'selectedAt'])
               && request.resource.data.status == 'selected'
               && request.resource.data.selectedAt == request.time
               && getAfter(opportunityPath(opportunityId)).data.selectedCount == opportunity().data.selectedCount + 1
               && getAfter(opportunityPath(opportunityId)).data.lastSelectedApplicantId == applicantId)
-            || (resource.data.status == 'pending'
+            || (resource.data.status in ['pending', 'reviewing', 'interview']
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'shortlistedAt'])
+              && request.resource.data.status == 'shortlisted' && request.resource.data.shortlistedAt == request.time)
+            || (resource.data.status in ['pending', 'reviewing', 'shortlisted']
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'interviewAt'])
+              && request.resource.data.status == 'interview' && request.resource.data.interviewAt == request.time)
+            || (resource.data.status in ['pending', 'shortlisted', 'interview']
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt'])
               && request.resource.data.status == 'reviewing' && request.resource.data.reviewedAt == request.time)
-            || (resource.data.status in ['pending', 'reviewing']
+            || (resource.data.status in ['pending', 'reviewing', 'shortlisted', 'interview']
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decisionAt'])
               && request.resource.data.status == 'rejected' && request.resource.data.decisionAt == request.time)
             || (resource.data.status == 'selected'
@@ -321,6 +670,9 @@ service cloud.firestore {
               && request.resource.data.status == 'completed'
               && request.resource.data.completedAt == request.time)
           );
+        allow update: if signedIn() && active(request.auth.uid) && opportunity().data.ownerId == request.auth.uid
+          && !('viewedAt' in resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedAt'])
+          && request.resource.data.viewedAt == request.time;
         allow update: if signedIn() && active(request.auth.uid) && request.auth.uid == applicantId
           && resource.data.status == 'completed'
           && !('workerConfirmedAt' in resource.data)
@@ -329,11 +681,12 @@ service cloud.firestore {
         allow update: if signedIn() && active(request.auth.uid) && request.auth.uid == applicantId
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'withdrawnAt'])
           && request.resource.data.status == 'withdrawn' && request.resource.data.withdrawnAt == request.time
-          && (resource.data.status in ['pending', 'reviewing'] || (resource.data.status == 'selected'
+          && (resource.data.status in ['pending', 'reviewing', 'shortlisted', 'interview'] || (resource.data.status == 'selected'
             && getAfter(opportunityPath(opportunityId)).data.selectedCount == opportunity().data.selectedCount - 1
             && getAfter(opportunityPath(opportunityId)).data.lastWithdrawnApplicantId == applicantId));
-        allow update: if signedIn() && active(request.auth.uid) && request.auth.uid == applicantId
-          && resource.data.status in ['withdrawn', 'cancelled'] && opportunity().data.status == 'published'
+        allow update: if verifiedEmail() && active(request.auth.uid) && request.auth.uid == applicantId
+          && resource.data.status in ['withdrawn', 'cancelled']
+          && validCandidacy(request.resource.data, opportunity().data) && validScreeningApplication(request.resource.data, opportunity().data) && opportunity().data.status == 'published'
           && (!('applicationDeadline' in opportunity().data) || opportunity().data.applicationDeadline > request.time)
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('accountType', '') == 'person'
           && active(opportunity().data.ownerId) && opportunity().data.ownerId != request.auth.uid
@@ -342,9 +695,9 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('phone', '').matches('9[0-9]{8}')
           && textWithin(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('skills', ''), 2, 500)
           && textWithin(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('availability', ''), 2, 200)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt', 'withdrawnAt', 'selectedAt', 'completedAt', 'reviewedAt', 'decisionAt', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'cvAttached'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt', 'withdrawnAt', 'selectedAt', 'completedAt', 'reviewedAt', 'decisionAt', 'viewedAt', 'interviewAt', 'currentInterviewId', 'shortlistedAt', 'firstEmployerReplyAt', 'firstEmployerReplyMessageId', 'applicantName', 'applicantSkills', 'applicantAvailability', 'applicantExperience', 'applicantDistrict', 'applicantEducation', 'applicantPortfolio', 'cvAttached', 'screeningQuestions', 'screeningAnswers', 'candidacy'])
           && request.resource.data.status == 'pending' && request.resource.data.createdAt == request.time
-          && !('withdrawnAt' in request.resource.data) && !('selectedAt' in request.resource.data) && !('completedAt' in request.resource.data) && !('reviewedAt' in request.resource.data) && !('decisionAt' in request.resource.data)
+          && !('withdrawnAt' in request.resource.data) && !('selectedAt' in request.resource.data) && !('completedAt' in request.resource.data) && !('reviewedAt' in request.resource.data) && !('decisionAt' in request.resource.data) && !('viewedAt' in request.resource.data) && !('interviewAt' in request.resource.data) && !('currentInterviewId' in request.resource.data) && !('shortlistedAt' in request.resource.data) && !('firstEmployerReplyAt' in request.resource.data) && !('firstEmployerReplyMessageId' in request.resource.data)
           && request.resource.data.applicantName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
           && request.resource.data.applicantSkills == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('skills', '')
           && request.resource.data.applicantAvailability == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('availability', '')
@@ -352,8 +705,60 @@ service cloud.firestore {
           && request.resource.data.applicantDistrict == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('district', '')
           && request.resource.data.applicantEducation == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('education', '')
           && request.resource.data.applicantPortfolio == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('portfolio', '')
-          && request.resource.data.cvAttached is bool;
+          && request.resource.data.cvAttached is bool
+          && (opportunity().data.get('cvRequired', false) != true || request.resource.data.cvAttached == true)
+          && (!request.resource.data.cvAttached || existsAfter(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/privateFiles/cv));
         allow delete: if false;
+
+        match /notes/{noteId} {
+          function ownsNote() { return signedIn() && active(request.auth.uid) && active(applicantId) && opportunity().data.ownerId == request.auth.uid
+            && exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)); }
+          function validNote() { return noteId == 'current' && request.resource.data.keys().hasAll(['schemaVersion', 'ownerId', 'text', 'createdAt', 'updatedAt'])
+            && request.resource.data.keys().hasOnly(['schemaVersion', 'ownerId', 'text', 'createdAt', 'updatedAt']) && request.resource.data.schemaVersion == 1
+            && request.resource.data.ownerId == request.auth.uid && textWithin(request.resource.data.text, 0, 2000) && request.resource.data.updatedAt == request.time; }
+          allow get: if ownsNote();
+          allow list: if false;
+          allow create: if ownsNote() && validNote() && request.resource.data.createdAt == request.time;
+          allow update: if ownsNote() && validNote() && request.resource.data.createdAt == resource.data.createdAt;
+          allow delete: if ownsNote();
+        }
+        match /interviews/{interviewId} {
+          function participants() { return signedIn() && active(request.auth.uid) && active(applicantId) && active(opportunity().data.ownerId)
+            && request.auth.uid in [applicantId, opportunity().data.ownerId]; }
+          function unblocked() { return !exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/blocks/$(applicantId))
+            && !exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/blocks/$(opportunity().data.ownerId)); }
+          function application() { return get(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)).data; }
+          function validProposal() {
+            let d = request.resource.data;
+            return interviewId.matches('[a-f0-9-]{36}') && d.keys().hasAll(['schemaVersion', 'proposerId', 'startsAt', 'durationMinutes', 'mode', 'place', 'meetingUrl', 'status', 'responseNote', 'createdAt', 'updatedAt'])
+              && d.keys().hasOnly(['schemaVersion', 'proposerId', 'startsAt', 'durationMinutes', 'mode', 'place', 'meetingUrl', 'status', 'responseNote', 'createdAt', 'updatedAt'])
+              && d.schemaVersion == 1 && d.proposerId == request.auth.uid && d.createdAt == request.time && d.updatedAt == request.time
+              && d.startsAt is timestamp && d.startsAt > request.time && d.startsAt < request.time + duration.value(365, 'd')
+              && d.durationMinutes is int && d.durationMinutes >= 15 && d.durationMinutes <= 240 && d.status == 'proposed' && d.responseNote == ''
+              && ((d.mode == 'Presencial' && meaningfulText(d.place, 5, 200) && d.meetingUrl == '')
+                || (d.mode == 'Videollamada' && d.place == '' && textWithin(d.meetingUrl, 10, 300) && d.meetingUrl.matches('https://[^/@ ]+(/[^ ]*)?')));
+          }
+          allow get: if participants();
+          allow list: if participants() && request.query.limit != null && request.query.limit <= 10;
+          allow create: if participants() && unblocked() && opportunity().data.status in ['published', 'closed'] && request.auth.uid == opportunity().data.ownerId && application().status in ['pending', 'reviewing', 'shortlisted', 'interview']
+            && getAfter(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)).data.currentInterviewId == interviewId && validProposal();
+          allow update: if participants() && unblocked() && opportunity().data.status in ['published', 'closed'] && request.auth.uid == applicantId && application().status == 'interview' && application().currentInterviewId == interviewId
+            && resource.data.status in ['proposed', 'accepted'] && resource.data.startsAt > request.time
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'responseNote', 'responseBy', 'respondedAt', 'updatedAt'])
+            && request.resource.data.status in ['accepted', 'reschedule'] && textWithin(request.resource.data.responseNote, 0, 500)
+            && request.resource.data.responseBy == request.auth.uid && request.resource.data.respondedAt == request.time && request.resource.data.updatedAt == request.time;
+          allow update: if participants() && request.auth.uid == opportunity().data.ownerId && resource.data.status in ['proposed', 'accepted', 'reschedule']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelledAt', 'updatedAt'])
+            && request.resource.data.status == 'cancelled' && request.resource.data.cancelledAt == request.time && request.resource.data.updatedAt == request.time;
+          allow delete: if false;
+        }
+        allow update: if signedIn() && active(request.auth.uid) && active(applicantId) && opportunity().data.ownerId == request.auth.uid
+          && resource.data.status in ['pending', 'reviewing', 'shortlisted', 'interview']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'interviewAt', 'currentInterviewId'])
+          && request.resource.data.status == 'interview' && request.resource.data.interviewAt == request.time
+          && request.resource.data.currentInterviewId.matches('[a-f0-9-]{36}')
+          && getAfter(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/interviews/$(request.resource.data.currentInterviewId)).data.proposerId == request.auth.uid
+          && getAfter(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/interviews/$(request.resource.data.currentInterviewId)).data.createdAt == request.time;
 
         match /blocks/{blockerId} {
           function applicationPath() {
@@ -388,7 +793,7 @@ service cloud.firestore {
             && !exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/blocks/$(applicantId))
             && !exists(/databases/$(database)/documents/opportunities/$(opportunityId)/applications/$(applicantId)/blocks/$(opportunity().data.ownerId))
             && opportunity().data.status in ['published', 'closed']
-            && get(applicationPath()).data.status in ['pending', 'reviewing', 'selected', 'completed']
+            && get(applicationPath()).data.status in ['pending', 'reviewing', 'shortlisted', 'interview', 'selected', 'completed']
             && request.resource.data.keys().hasOnly(['senderId', 'text', 'createdAt'])
             && request.resource.data.keys().hasAll(['senderId', 'text', 'createdAt'])
             && request.resource.data.senderId == request.auth.uid

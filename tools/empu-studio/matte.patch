@@ -1,0 +1,6 @@
+--- artwork.rml
++++ artwork.rml
+@@ -1,1 +1,3 @@
++    <Shape x="260" y="270" name="Export white matte" opacity="0"><DataBindContext sourcePathIds="10:1-10:10" propertyKey="18"/><Rectangle width="540" height="560"/><Fill><SolidColor colorValue="FFFFFFFF"/></Fill></Shape>
++    <Shape x="260" y="270" name="Export black matte"><Rectangle width="540" height="560"/><Fill><SolidColor colorValue="FF000000"/></Fill></Shape>
+     <StateMachine name="EmpuController" id="30:1">

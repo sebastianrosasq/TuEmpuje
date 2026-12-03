@@ -1,0 +1,252 @@
+<Rive version="1" kind="fragment">
+  <ImageAsset file="art/default-work.webp" name="Empu complete dressed rig" id="50:1"/>
+  <ImageAsset file="art/eyes.png" name="Porcelain and iris" id="50:3"/>
+  <ImageAsset file="art/props.png" name="Hand props and footwear" id="50:4"/>
+  <Artboard width="520" height="540" name="Empu" id="0:13" viewModelId="10:1" viewModelInstanceId="10:2" styleId="20:900" defaultStateMachineId="30:1">
+    <LayoutComponentStyle id="20:900" name="Empu artboard style"/>
+    <!-- Image quads select separated atlas pieces; no traced replacement silhouette. -->
+    <Node x="260" y="450" name="BodyRoot" id="20:1">
+      <Node name="Weight over feet">
+      <DataBindContext sourcePathIds="10:1-10:62" propertyKey="15"/>
+      <DataBindContext sourcePathIds="10:1-10:63" propertyKey="17"/>
+      <Node x="-260" y="-450" name="Artwork" id="20:2">
+        <Node x="345" y="175" name="Cap" id="20:3">
+          <Node name="Brim attitude"><DataBindContext sourcePathIds="10:1-10:66" propertyKey="15"/>
+          <Image assetId="50:1" name="Sculpted logo cap">
+            <DataBindContext sourcePathIds="10:1-10:60" propertyKey="206"/>
+            <Mesh triangleIndexBytes="AAECAAID" name="Cap crop">
+              <ContourMeshVertex x="-110" y="-119" u="0.3437" v="0.1715"/>
+              <ContourMeshVertex x="110" y="-119" u="0.6443" v="0.1715"/>
+              <ContourMeshVertex x="110" y="32" u="0.6443" v="0.3796"/>
+              <ContourMeshVertex x="-110" y="32" u="0.3437" v="0.3796"/>
+            </Mesh>
+          </Image>
+          </Node>
+        </Node>
+        <Node name="Face" id="20:26">
+          <Node x="275" y="333" name="Mouth">
+            <Node opacity="0" name="MouthO" id="20:23">
+              <DataBindContext sourcePathIds="10:1-10:59" propertyKey="18"/>
+              <Shape><Ellipse width="19" height="27"/><Fill><SolidColor colorValue="FF172833"/></Fill><Stroke thickness="4"><SolidColor colorValue="FFFFFFFF"/></Stroke></Shape>
+            </Node>
+            <Node opacity="0" name="MouthOpen" id="20:22">
+              <DataBindContext sourcePathIds="10:1-10:58" propertyKey="18"/>
+              <Shape y="13"><Ellipse width="20" height="6"/><Fill><SolidColor colorValue="FFFFB5A3"/></Fill></Shape>
+              <Shape><PointsPath isClosed="true"><CubicDetachedVertex x="-24" y="-7" inRotation="1.51" inDistance="19" outRotation="0.4" outDistance="17"/><CubicDetachedVertex x="24" y="-7" inRotation="2.74" inDistance="17" outRotation="1.61" outDistance="19"/><CubicDetachedVertex x="0" y="18" inRotation="0" inDistance="15" outRotation="3.14" outDistance="15"/></PointsPath><Fill><SolidColor colorValue="FF172833"/></Fill><Stroke thickness="4" join="round"><SolidColor colorValue="FFFFFFFF"/></Stroke></Shape>
+            </Node>
+            <Node name="Smile" id="20:21">
+              <DataBindContext sourcePathIds="10:1-10:56" propertyKey="16"/>
+              <Shape>
+                <PointsPath><CubicDetachedVertex x="-32" y="0"/><CubicDetachedVertex x="0" y="13" inRotation="3.14159" inDistance="14" outRotation="0" outDistance="14"><DataBindContext sourcePathIds="10:1-10:57" propertyKey="25"/></CubicDetachedVertex><CubicDetachedVertex x="32" y="-1"/></PointsPath>
+                <Stroke thickness="7.5" cap="round"><SolidColor colorValue="FFFFFCF5"/></Stroke>
+              </Shape>
+            </Node>
+          </Node>
+          <Shape x="190" y="326" name="CheekLeft"><Ellipse width="13" height="13"/><Fill><SolidColor colorValue="FFFFF6E4"/></Fill></Shape>
+          <Shape x="364" y="319" name="CheekRight"><Ellipse width="13" height="13"/><Fill><SolidColor colorValue="FFFFF6E4"/></Fill></Shape>
+          <Node x="226" y="294" name="EyeLeft" id="20:11">
+            <Shape opacity="0" name="ClosedEyeLeft" id="20:24"><DataBindContext sourcePathIds="10:1-10:51" propertyKey="18"/><PointsPath><CubicDetachedVertex x="-14" y="2" outRotation="-0.75" outDistance="13"/><CubicDetachedVertex x="14" y="2" inRotation="-2.39" inDistance="13"/></PointsPath><Stroke thickness="5" cap="round"><SolidColor colorValue="FF114A49"/></Stroke></Shape>
+            <Node name="BlinkLeft" id="20:15">
+              <DataBindContext sourcePathIds="10:1-10:14" propertyKey="17"/>
+              <Node name="EyeOpenLeft" id="20:13">
+                <DataBindContext sourcePathIds="10:1-10:61" propertyKey="18"/>
+                <DataBindContext sourcePathIds="10:1-10:50" propertyKey="17"/>
+                <Node name="PupilLeft" id="20:17">
+                  <DataBindContext sourcePathIds="10:1-10:12" propertyKey="13"/><DataBindContext sourcePathIds="10:1-10:13" propertyKey="14"/>
+                  <Image assetId="50:3" name="Iris and corneal reflection"><Mesh triangleIndexBytes="AAECAAID"><ContourMeshVertex x="-24" y="-30" u=".5" v="0"/><ContourMeshVertex x="24" y="-30" u="1" v="0"/><ContourMeshVertex x="24" y="30" u="1" v="1"/><ContourMeshVertex x="-24" y="30" u=".5" v="1"/></Mesh></Image>
+                </Node>
+                <Image assetId="50:3" name="Sclera"><Mesh triangleIndexBytes="AAECAAID"><ContourMeshVertex x="-24" y="-30" u="0" v="0"/><ContourMeshVertex x="24" y="-30" u=".5" v="0"/><ContourMeshVertex x="24" y="30" u=".5" v="1"/><ContourMeshVertex x="-24" y="30" u="0" v="1"/></Mesh></Image>
+              </Node>
+            </Node>
+          </Node>
+          <Node x="329" y="286" name="EyeRight" id="20:12">
+            <Shape opacity="0" name="ClosedEyeRight" id="20:25"><DataBindContext sourcePathIds="10:1-10:51" propertyKey="18"/><PointsPath><CubicDetachedVertex x="-14" y="2" outRotation="-0.75" outDistance="13"/><CubicDetachedVertex x="14" y="2" inRotation="-2.39" inDistance="13"/></PointsPath><Stroke thickness="5" cap="round"><SolidColor colorValue="FF114A49"/></Stroke></Shape>
+            <Node name="BlinkRight" id="20:16">
+              <DataBindContext sourcePathIds="10:1-10:14" propertyKey="17"/>
+              <Node name="EyeOpenRight" id="20:14">
+                <DataBindContext sourcePathIds="10:1-10:61" propertyKey="18"/>
+                <DataBindContext sourcePathIds="10:1-10:50" propertyKey="17"/>
+                <Node name="PupilRight" id="20:18">
+                  <DataBindContext sourcePathIds="10:1-10:12" propertyKey="13"/><DataBindContext sourcePathIds="10:1-10:13" propertyKey="14"/>
+                  <Image assetId="50:3" name="Iris and corneal reflection"><Mesh triangleIndexBytes="AAECAAID"><ContourMeshVertex x="-24" y="-30" u=".5" v="0"/><ContourMeshVertex x="24" y="-30" u="1" v="0"/><ContourMeshVertex x="24" y="30" u="1" v="1"/><ContourMeshVertex x="-24" y="30" u=".5" v="1"/></Mesh></Image>
+                </Node>
+                <Image assetId="50:3" name="Sclera"><Mesh triangleIndexBytes="AAECAAID"><ContourMeshVertex x="-24" y="-30" u="0" v="0"/><ContourMeshVertex x="24" y="-30" u=".5" v="0"/><ContourMeshVertex x="24" y="30" u=".5" v="1"/><ContourMeshVertex x="-24" y="30" u="0" v="1"/></Mesh></Image>
+              </Node>
+            </Node>
+          </Node>
+          <Node x="226" y="252" name="BrowLeft" id="20:19"><DataBindContext sourcePathIds="10:1-10:52" propertyKey="14"/><DataBindContext sourcePathIds="10:1-10:54" propertyKey="15"/><Shape><PointsPath><CubicDetachedVertex x="-12" y="2" outRotation="-0.6" outDistance="10"/><CubicDetachedVertex x="12" y="0" inRotation="-2.65" inDistance="10"/></PointsPath><Stroke thickness="7" cap="round"><SolidColor colorValue="FF114A49"/></Stroke></Shape></Node>
+          <Node x="329" y="236" name="BrowRight" id="20:20"><DataBindContext sourcePathIds="10:1-10:53" propertyKey="14"/><DataBindContext sourcePathIds="10:1-10:55" propertyKey="15"/><Shape><PointsPath><CubicDetachedVertex x="-12" y="-2" outRotation="-0.4" outDistance="10"/><CubicDetachedVertex x="12" y="4" inRotation="-2.43" inDistance="10"/></PointsPath><Stroke thickness="7" cap="round"><SolidColor colorValue="FF114A49"/></Stroke></Shape></Node>
+        </Node>
+        <Image assetId="50:1" name="Dressed sculpted torso" id="50:10">
+          <DataBindContext sourcePathIds="10:1-10:60" propertyKey="206"/>
+          <Mesh triangleIndexBytes="AAECAAID" name="Body crop">
+            <ContourMeshVertex x="84" y="145" u=".004167" v=".041667"/>
+            <ContourMeshVertex x="444" y="145" u=".329167" v=".041667"/>
+            <ContourMeshVertex x="444" y="457" u=".329167" v=".325"/>
+            <ContourMeshVertex x="84" y="457" u=".004167" v=".325"/>
+          </Mesh>
+        </Image>
+        <Node x="414" y="348" name="ArmRight" id="20:6">
+          <Node name="Right shoulder posture" scaleX=".84" scaleY=".88"><DataBindContext sourcePathIds="10:1-10:65" propertyKey="15"/>
+          <Image assetId="50:1" name="Right waving hand">
+            <DataBindContext sourcePathIds="10:1-10:60" propertyKey="206"/>
+            <Mesh triangleIndexBytes="AAEEAAQDAQIFAQUE" name="Right elbow mesh">
+              <ContourMeshVertex x="-9" y="-72" u="0.0463" v="0.6053"/>
+              <ContourMeshVertex x="33" y="-72" u=".17945" v=".6053" id="20:80"/>
+              <ContourMeshVertex x="75" y="-72" u="0.3126" v="0.6053"/>
+              <ContourMeshVertex x="-9" y="7" u="0.0463" v="0.8549"/>
+              <ContourMeshVertex x="33" y="7" u=".17945" v=".8549" id="20:81"/>
+              <ContourMeshVertex x="75" y="7" u="0.3126" v="0.8549"/>
+            </Mesh>
+          </Image>
+          <Node x="61" y="-45" rotation="-.5" name="Palm grip">
+            <Node name="CV" opacity="0"><DataBindContext sourcePathIds="10:1-10:30" propertyKey="18"/><Image assetId="50:4"><Mesh triangleIndexBytes="AAECAAID"><ContourMeshVertex x="-22" y="-46" u=".05" v=".055"/><ContourMeshVertex x="25" y="-46" u=".201" v=".055"/><ContourMeshVertex x="25" y="18" u=".201" v=".47"/><ContourMeshVertex x="-22" y="18" u=".05" v=".47"/></Mesh></Image></Node>
+            <Node name="Phone" opacity="0"><DataBindContext sourcePathIds="10:1-10:31" propertyKey="18"/><Image assetId="50:4"><Mesh triangleIndexBytes="AAECAAID"><ContourMeshVertex x="-18" y="-44" u=".31" v=".076"/><ContourMeshVertex x="20" y="-44" u=".436" v=".076"/><ContourMeshVertex x="20" y="14" u=".436" v=".466"/><ContourMeshVertex x="-18" y="14" u=".31" v=".466"/></Mesh></Image></Node>
+            <Node name="Notebook" opacity="0"><DataBindContext sourcePathIds="10:1-10:32" propertyKey="18"/><Image assetId="50:4"><Mesh triangleIndexBytes="AAECAAID"><ContourMeshVertex x="-34" y="-37" u=".514" v=".119"/><ContourMeshVertex x="29" y="-37" u=".733" v=".119"/><ContourMeshVertex x="29" y="9" u=".733" v=".442"/><ContourMeshVertex x="-34" y="9" u=".514" v=".442"/></Mesh></Image></Node>
+            <Node name="Package" opacity="0"><DataBindContext sourcePathIds="10:1-10:33" propertyKey="18"/><Image assetId="50:4"><Mesh triangleIndexBytes="AAECAAID"><ContourMeshVertex x="-29" y="-44" u=".784" v=".115"/><ContourMeshVertex x="31" y="-44" u=".967" v=".115"/><ContourMeshVertex x="31" y="10" u=".967" v=".432"/><ContourMeshVertex x="-29" y="10" u=".784" v=".432"/></Mesh></Image></Node>
+            <Node name="Camera" opacity="0"><DataBindContext sourcePathIds="10:1-10:34" propertyKey="18"/><Image assetId="50:4"><Mesh triangleIndexBytes="AAECAAID"><ContourMeshVertex x="-28" y="-38" u=".032" v=".616"/><ContourMeshVertex x="31" y="-38" u=".223" v=".616"/><ContourMeshVertex x="31" y="11" u=".223" v=".93"/><ContourMeshVertex x="-28" y="11" u=".032" v=".93"/></Mesh></Image></Node>
+            <Node name="Tray" opacity="0"><DataBindContext sourcePathIds="10:1-10:35" propertyKey="18"/><Image assetId="50:4"><Mesh triangleIndexBytes="AAECAAID"><ContourMeshVertex x="-31" y="-50" u=".275" v=".565"/><ContourMeshVertex x="29" y="-50" u=".472" v=".565"/><ContourMeshVertex x="29" y="4" u=".472" v=".925"/><ContourMeshVertex x="-31" y="4" u=".275" v=".925"/></Mesh></Image></Node>
+          </Node>
+        </Node>
+        </Node>
+        <Node x="110" y="359" name="ArmLeft" id="20:5">
+          <Node name="Left shoulder posture" scaleX=".84" scaleY=".88"><DataBindContext sourcePathIds="10:1-10:64" propertyKey="15"/>
+          <Image assetId="50:1" name="Left relaxed hand">
+            <DataBindContext sourcePathIds="10:1-10:60" propertyKey="206"/>
+            <Mesh triangleIndexBytes="AAEEAAQDAQIFAQUE" name="Left elbow mesh">
+              <ContourMeshVertex x="-67" y="-20" u="0.6810" v="0.2153"/>
+              <ContourMeshVertex x="-29.5" y="-20" u=".81695" v=".2153" id="20:82"/>
+              <ContourMeshVertex x="8" y="-20" u="0.9529" v="0.2153"/>
+              <ContourMeshVertex x="-67" y="15" u="0.6810" v="0.3413"/>
+              <ContourMeshVertex x="-29.5" y="15" u=".81695" v=".3413" id="20:83"/>
+              <ContourMeshVertex x="8" y="15" u="0.9529" v="0.3413"/>
+            </Mesh>
+          </Image>
+        </Node>
+        </Node>
+        <Node x="206" y="434" name="LegLeft" id="20:9">
+          <Image assetId="50:1" name="Left foot">
+            <DataBindContext sourcePathIds="10:1-10:60" propertyKey="206"/>
+            <Mesh triangleIndexBytes="AAECAAID" name="Left foot crop">
+              <ContourMeshVertex x="-42" y="-4" u="0.3724" v="0.6340"/>
+              <ContourMeshVertex x="11" y="-4" u="0.6108" v="0.6340"/>
+              <ContourMeshVertex x="11" y="44" u="0.6108" v="0.8278"/>
+              <ContourMeshVertex x="-42" y="44" u="0.3724" v="0.8278"/>
+            </Mesh>
+          </Image>
+        </Node>
+        <Node x="321" y="434" name="LegRight" id="20:10">
+          <Image assetId="50:1" name="Right foot">
+            <DataBindContext sourcePathIds="10:1-10:60" propertyKey="206"/>
+            <Mesh triangleIndexBytes="AAECAAID" name="Right foot crop">
+              <ContourMeshVertex x="-11" y="-4" u="0.7169" v="0.6340"/>
+              <ContourMeshVertex x="42" y="-4" u="0.9522" v="0.6340"/>
+              <ContourMeshVertex x="42" y="44" u="0.9522" v="0.8278"/>
+              <ContourMeshVertex x="-11" y="44" u="0.7169" v="0.8278"/>
+            </Mesh>
+          </Image>
+        </Node>
+      </Node>
+    </Node>
+    </Node>
+    <Node x="259" y="476" scaleY=".085" name="Contact shadow">
+      <Shape><Ellipse width="294" height="294"/><Fill><RadialGradient endX="147"><GradientStop position="0" colorValue="440B2328"/><GradientStop position=".6" colorValue="1E10282B"/><GradientStop position="1" colorValue="0010282B"/></RadialGradient></Fill></Shape>
+    </Node>
+    <StateMachine name="EmpuController" id="30:1">
+      <StateMachineLayer name="Body motion">
+        <AnyState x="-200" y="-160">
+          <StateTransition stateToId="31:1" duration="190" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="10:1-10:11" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="0"/></TransitionViewModelCondition></StateTransition>
+          <StateTransition stateToId="31:2" duration="190" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="10:1-10:11" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="1"/></TransitionViewModelCondition></StateTransition>
+          <StateTransition stateToId="31:3" duration="160" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="10:1-10:11" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="2"/></TransitionViewModelCondition></StateTransition>
+          <StateTransition stateToId="31:4" duration="160" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="10:1-10:11" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="3"/></TransitionViewModelCondition></StateTransition>
+          <StateTransition stateToId="31:5" duration="220" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="10:1-10:11" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="4"/></TransitionViewModelCondition></StateTransition>
+          <StateTransition stateToId="31:6" duration="190" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="10:1-10:11" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="5"/></TransitionViewModelCondition></StateTransition>
+          <StateTransition stateToId="31:7" duration="180" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="10:1-10:11" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="6"/></TransitionViewModelCondition></StateTransition>
+          <StateTransition stateToId="31:8" duration="170" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="10:1-10:11" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="7"/></TransitionViewModelCondition></StateTransition>
+          <StateTransition stateToId="31:9" duration="150" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="10:1-10:11" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="8"/></TransitionViewModelCondition></StateTransition>
+          <StateTransition stateToId="31:10" duration="160" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="10:1-10:11" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="9"/></TransitionViewModelCondition></StateTransition>
+          <StateTransition stateToId="31:11" duration="180" enableEarlyExit="true"><TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyNumber><DataBindContext sourcePathIds="10:1-10:11" propertyKey="636"/></BindablePropertyNumber></TransitionPropertyViewModelComparator><TransitionValueNumberComparator value="10"/></TransitionViewModelCondition></StateTransition>
+        </AnyState>
+        <EntryState x="-200" y="0"><StateTransition stateToId="31:1"/></EntryState>
+        <AnimationState animationId="40:1" id="31:1" x="0" y="0"/>
+        <AnimationState animationId="40:2" id="31:2" x="200" y="0"/>
+        <AnimationState animationId="40:3" id="31:3" x="400" y="0"/>
+        <AnimationState animationId="40:4" id="31:4" x="0" y="160"/>
+        <AnimationState animationId="40:5" id="31:5" x="200" y="160"/>
+        <AnimationState animationId="40:6" id="31:6" x="400" y="160"/>
+        <AnimationState animationId="40:7" id="31:7" x="0" y="300"/>
+        <AnimationState animationId="40:8" id="31:8" x="200" y="300"/>
+        <AnimationState animationId="40:9" id="31:9" x="400" y="300"/>
+        <AnimationState animationId="40:3" speed="1.46" id="31:10" x="0" y="440"/>
+        <AnimationState animationId="40:10" id="31:11" x="200" y="440"/>
+      </StateMachineLayer>
+    </StateMachine>
+    <LinearAnimation name="Rest" id="40:1" fps="60" duration="192" loopValue="loop">
+      <KeyedObject objectId="20:1"><KeyedProperty propertyKey="17"><KeyFrameDouble frame="0" value="1"/><KeyFrameDouble frame="96" value="1.008"/><KeyFrameDouble frame="192" value="1"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:3"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="108" value="0.008"/><KeyFrameDouble frame="192" value="0"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:5"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="96" value="0.025"/><KeyFrameDouble frame="192" value="0"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:6"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0.6"/><KeyFrameDouble frame="96" value="0.63"/><KeyFrameDouble frame="192" value="0.6"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:9"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:10"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+    <LinearAnimation name="Wave" id="40:2" fps="60" duration="54" loopValue="loop">
+      <KeyedObject objectId="20:80"><KeyedProperty propertyKey="25"><KeyFrameDouble frame="0" value="-72"/><KeyFrameDouble frame="13" value="-62"/><KeyFrameDouble frame="25" value="-75"/><KeyFrameDouble frame="38" value="-64"/><KeyFrameDouble frame="54" value="-72"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:81"><KeyedProperty propertyKey="25"><KeyFrameDouble frame="0" value="7"/><KeyFrameDouble frame="13" value="17"/><KeyFrameDouble frame="25" value="4"/><KeyFrameDouble frame="38" value="15"/><KeyFrameDouble frame="54" value="7"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:1"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="12" value="-.057"/><KeyFrameDouble frame="28" value="-.035"/><KeyFrameDouble frame="42" value="-.047"/><KeyFrameDouble frame="54" value="0"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:5"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="-.78"/><KeyFrameDouble frame="21" value="-.44"/><KeyFrameDouble frame="42" value="-.58"/><KeyFrameDouble frame="54" value="-.78"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:6"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="-0.08"/><KeyFrameDouble frame="12" value="-0.45" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="24" value="0.1"/><KeyFrameDouble frame="36" value="-0.38"/><KeyFrameDouble frame="54" value="-0.08"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:3"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="28" value="0.025"/><KeyFrameDouble frame="54" value="0"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+    <LinearAnimation name="Walk" id="40:3" fps="60" duration="42" loopValue="loop">
+      <KeyedObject objectId="20:3"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="-.04"/><KeyFrameDouble frame="13" value=".024"/><KeyFrameDouble frame="24" value="-.036"/><KeyFrameDouble frame="34" value=".019"/><KeyFrameDouble frame="42" value="-.04"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:1"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="-.031"/><KeyFrameDouble frame="21" value=".031"/><KeyFrameDouble frame="42" value="-.031"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:9"><KeyedProperty propertyKey="14"><KeyFrameDouble frame="0" value="434"/><KeyFrameDouble frame="10" value="422"/><KeyFrameDouble frame="21" value="434"/><KeyFrameDouble frame="42" value="434"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:10"><KeyedProperty propertyKey="14"><KeyFrameDouble frame="0" value="434"/><KeyFrameDouble frame="21" value="434"/><KeyFrameDouble frame="31" value="422"/><KeyFrameDouble frame="42" value="434"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:9"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="-0.3"/><KeyFrameDouble frame="21" value="0.3"/><KeyFrameDouble frame="42" value="-0.3"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:10"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0.3"/><KeyFrameDouble frame="21" value="-0.3"/><KeyFrameDouble frame="42" value="0.3"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:5"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0.2"/><KeyFrameDouble frame="21" value="-0.2"/><KeyFrameDouble frame="42" value="0.2"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:6"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0.8"/><KeyFrameDouble frame="21" value="0.3"/><KeyFrameDouble frame="42" value="0.8"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:1"><KeyedProperty propertyKey="14"><KeyFrameDouble frame="0" value="450"/><KeyFrameDouble frame="10" value="446"/><KeyFrameDouble frame="21" value="450"/><KeyFrameDouble frame="31" value="446"/><KeyFrameDouble frame="42" value="450"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+    <LinearAnimation name="Celebrate" id="40:4" fps="60" duration="96" loopValue="oneShot">
+      <KeyedObject objectId="20:82"><KeyedProperty propertyKey="25"><KeyFrameDouble frame="0" value="-20"/><KeyFrameDouble frame="9" value="-13"/><KeyFrameDouble frame="25" value="-26"/><KeyFrameDouble frame="52" value="-15"/><KeyFrameDouble frame="96" value="-20"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:83"><KeyedProperty propertyKey="25"><KeyFrameDouble frame="0" value="15"/><KeyFrameDouble frame="9" value="22"/><KeyFrameDouble frame="25" value="9"/><KeyFrameDouble frame="52" value="20"/><KeyFrameDouble frame="96" value="15"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:1"><KeyedProperty propertyKey="17"><KeyFrameDouble frame="0" value="1"/><KeyFrameDouble frame="7" value=".94"/><KeyFrameDouble frame="19" value="1.035"/><KeyFrameDouble frame="35" value="1"/><KeyFrameDouble frame="47" value=".958"/><KeyFrameDouble frame="60" value="1.012"/><KeyFrameDouble frame="78" value="1"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:9"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="24" value=".31"/><KeyFrameDouble frame="49" value="0"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:10"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="27" value="-.29"/><KeyFrameDouble frame="49" value="0"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:5"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="24" value="1.1"/><KeyFrameDouble frame="70" value="0.9"/><KeyFrameDouble frame="96" value="0"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:6"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0.6"/><KeyFrameDouble frame="24" value="-0.4"/><KeyFrameDouble frame="70" value="-0.5"/><KeyFrameDouble frame="96" value="0.6"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:1"><KeyedProperty propertyKey="14"><KeyFrameDouble frame="0" value="450"/><KeyFrameDouble frame="24" value="436"/><KeyFrameDouble frame="48" value="450"/><KeyFrameDouble frame="66" value="442"/><KeyFrameDouble frame="96" value="450"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:3"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="30" value="0.05"/><KeyFrameDouble frame="54" value="-0.03"/><KeyFrameDouble frame="96" value="0"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+    <LinearAnimation name="Read and think" id="40:5" fps="60" duration="108" loopValue="loop">
+      <KeyedObject objectId="20:6"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="-0.6"/><KeyFrameDouble frame="54" value="-0.52"/><KeyFrameDouble frame="108" value="-0.6"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:5"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="-0.15"/><KeyFrameDouble frame="54" value="-0.25"/><KeyFrameDouble frame="108" value="-0.15"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:3"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="54" value="0.025"/><KeyFrameDouble frame="108" value="0"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+    <LinearAnimation name="Point" id="40:6" fps="60" duration="42" loopValue="oneShot">
+      <KeyedObject objectId="20:6"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0.6"/><KeyFrameDouble frame="15" value="-0.2"/><KeyFrameDouble frame="42" value="-0.1"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:5"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="20" value="0.12"/><KeyFrameDouble frame="42" value="0"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+    <LinearAnimation name="Write in notebook" id="40:7" fps="60" duration="84" loopValue="loop">
+      <KeyedObject objectId="20:6"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="-.15"/><KeyFrameDouble frame="12" value="-.31"/><KeyFrameDouble frame="22" value="-.17"/><KeyFrameDouble frame="33" value="-.28"/><KeyFrameDouble frame="46" value="-.18"/><KeyFrameDouble frame="65" value="-.1"/><KeyFrameDouble frame="84" value="-.15"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:5"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="-.24"/><KeyFrameDouble frame="34" value="-.16"/><KeyFrameDouble frame="84" value="-.24"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:1"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value=".015"/><KeyFrameDouble frame="40" value=".046"/><KeyFrameDouble frame="84" value=".015"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+    <LinearAnimation name="Consult phone" id="40:8" fps="60" duration="48" loopValue="oneShot">
+      <KeyedObject objectId="20:6"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value=".67"/><KeyFrameDouble frame="18" value="-.1"/><KeyFrameDouble frame="27" value="-.21"/><KeyFrameDouble frame="48" value="-.09"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:1"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="22" value=".065"/><KeyFrameDouble frame="48" value=".043"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:3"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="27" value=".05"/><KeyFrameDouble frame="48" value=".02"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+    <LinearAnimation name="Acknowledge" id="40:9" fps="60" duration="27" loopValue="oneShot">
+      <KeyedObject objectId="20:1"><KeyedProperty propertyKey="17"><KeyFrameDouble frame="0" value="1"/><KeyFrameDouble frame="8" value=".955"/><KeyFrameDouble frame="19" value="1.012"/><KeyFrameDouble frame="27" value="1"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:3"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="12" value=".085"/><KeyFrameDouble frame="22" value="-.025"/><KeyFrameDouble frame="27" value="0"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:6"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value=".65"/><KeyFrameDouble frame="12" value="-.31"/><KeyFrameDouble frame="27" value="-.1"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+    <LinearAnimation name="Offer support" id="40:10" fps="60" duration="42" loopValue="oneShot">
+      <KeyedObject objectId="20:1"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="0"/><KeyFrameDouble frame="18" value="-.055"/><KeyFrameDouble frame="42" value="-.026"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:5"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value="-.6"/><KeyFrameDouble frame="28" value=".26"/><KeyFrameDouble frame="42" value=".17"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="20:6"><KeyedProperty propertyKey="15"><KeyFrameDouble frame="0" value=".6"/><KeyFrameDouble frame="26" value=".08"/><KeyFrameDouble frame="42" value=".14"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+</Rive>

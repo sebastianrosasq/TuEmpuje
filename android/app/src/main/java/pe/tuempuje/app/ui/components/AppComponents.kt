@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,12 +40,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -141,11 +140,17 @@ enum class EmptyIllustration { General, Intro, Search, Posts, Applications, Mess
 
 @Composable
 fun AppEmptyState(title: String, message: String, action: String? = null, illustration: EmptyIllustration = EmptyIllustration.General, showMascot: Boolean = true, onAction: (() -> Unit)? = null) {
+    val interfaceStyle = LocalAppPreferences.current?.interfaceStyle ?: InterfaceStyle.IMPULSO
+    val shape = when (interfaceStyle) {
+        InterfaceStyle.EDITORIAL -> RoundedCornerShape(10.dp)
+        InterfaceStyle.IMPULSO -> MaterialTheme.shapes.large
+        InterfaceStyle.PASAPORTE -> RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+    }
     Surface(
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
+        shape = shape,
+        color = if (interfaceStyle == InterfaceStyle.IMPULSO) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(if (interfaceStyle == InterfaceStyle.IMPULSO) Modifier.impulsoGlass(shape) else Modifier),
     ) {
         Column(Modifier.padding(AppSpacing.large), verticalArrangement = Arrangement.spacedBy(AppSpacing.small)) {
             val picture = when (illustration) {
@@ -156,31 +161,18 @@ fun AppEmptyState(title: String, message: String, action: String? = null, illust
                 else -> null
             }
             if (picture != null) {
-                val maxHeight = if (LocalConfiguration.current.fontScale >= 1.5f) 104.dp else 144.dp
-                BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    val illustrationHeight = minOf(maxWidth / 2.1f, maxHeight)
-                    Box(Modifier.fillMaxWidth().height(illustrationHeight)) {
-                        Image(
-                            painterResource(picture),
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        if (showMascot) EmpuEmptyScout(
-                            message = when (illustration) {
-                                EmptyIllustration.Search -> "Probemos otra palabra"
-                                EmptyIllustration.Posts -> "¿Creamos una oportunidad?"
-                                EmptyIllustration.Applications -> "Tu siguiente paso está cerca"
-                                EmptyIllustration.Messages -> "Aquí aparecerán tus conversaciones"
-                                else -> "Sigamos avanzando"
-                            },
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
+                Box(
+                    Modifier.fillMaxWidth().height(if (LocalConfiguration.current.fontScale >= 1.5f) 110.dp else 154.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(painterResource(picture), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                 }
-            } else if (showMascot && LocalAppPreferences.current?.showMascot != false) {
-                Empu(EmpuMood.EMPTY, Modifier.size(96.dp))
-            } else EmptyOpportunityIllustration(illustration, Modifier.size(70.dp))
+            }
+            if (picture == null && showMascot && LocalAppPreferences.current?.showMascot != false) {
+                Box(Modifier.fillMaxWidth().height(132.dp), contentAlignment = Alignment.Center) {
+                    Empu(EmpuMood.EMPTY, Modifier.size(132.dp))
+                }
+            } else if (picture == null) EmptyOpportunityIllustration(illustration, Modifier.size(70.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (action != null && onAction != null) TextButton(onClick = onAction) { Text(action) }

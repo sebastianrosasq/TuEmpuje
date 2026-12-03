@@ -13,6 +13,10 @@ plugins {
 // solicita de forma explícita con -PtuempujeBackend=local para no publicar una
 // APK sin OAuth de Google por accidente.
 val backend = providers.gradleProperty("tuempujeBackend").orElse("cloud").get()
+val demoAbi = providers.gradleProperty("tuempujeDemoAbi").orNull?.trim().orEmpty()
+require(demoAbi.isEmpty() || demoAbi in setOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")) {
+    "tuempujeDemoAbi debe ser una ABI Android válida"
+}
 val conversationReportsEnabled = providers.gradleProperty("tuempujeConversationReports")
     .map { it.toBooleanStrict() }.orElse(backend != "production").get()
 require(backend in setOf("local", "cloud", "production")) {
@@ -92,6 +96,7 @@ android {
         // para conservar el inicio de sesión con Google registrado en Firebase.
         create("demo") {
             initWith(getByName("release"))
+            if (demoAbi.isNotEmpty()) ndk.abiFilters.add(demoAbi)
             buildConfigField("boolean", "NON_PRODUCTION_BUILD", "true")
             isMinifyEnabled = true
             isShrinkResources = true
@@ -136,10 +141,13 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.ui:ui")
+    implementation("app.rive:rive-android:11.17.0")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3:1.5.0-alpha18")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.0")
+    implementation("androidx.datastore:datastore-preferences:1.1.7")
     implementation("androidx.navigation:navigation-compose:2.9.8")
     implementation("androidx.room:room-runtime:2.7.2")
     implementation("androidx.room:room-ktx:2.7.2")
@@ -151,16 +159,21 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:34.10.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-messaging")
     implementation("com.google.firebase:firebase-ai")
     implementation("com.google.firebase:firebase-appcheck-playintegrity")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     debugImplementation("com.google.firebase:firebase-appcheck-debug")
     "demoImplementation"("com.google.firebase:firebase-appcheck-debug")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+    implementation("androidx.core:core-splashscreen:1.0.1")
     "baselineProfile"(project(":baselineprofile"))
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

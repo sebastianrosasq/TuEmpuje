@@ -23,10 +23,16 @@ import pe.tuempuje.app.ui.components.EmpuMood
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel, onBack: () -> Unit) {
-    if (opportunity == null || !opportunity.own || opportunity.status != "published") {
+    if (opportunity == null || !opportunity.own || opportunity.status !in setOf("published", "review")) {
         Column(Modifier.padding(24.dp)) { AppNotice("Esta publicación ya no está disponible"); TextButton(onClick = onBack) { Text("Volver") } }
         return
     }
+    var inclusive by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.inclusive) }
+    var urgent by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.urgent) }
+    var contractType by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.contractType) }
+    var jornada by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.jornada) }
+    var minimumEducation by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.minimumEducation) }
+    var experienceMonths by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.experienceMonths) }
     var title by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.title) }
     var description by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.description) }
     var location by rememberSaveable(opportunity.id) { mutableStateOf(opportunity.location) }
@@ -53,7 +59,7 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
     val compensation = compensationForEdit(opportunity.pay, amount, unit, initialPay != null, initialUnit)
     val valid = title.trim().length in 3..120 && description.trim().length in 10..3000 && location.trim().length in 2..120 &&
         requirements.trim().length in 2..1500 && schedule.trim().length in 2..120 && vacancies.toIntOrNull() in 1..99 && compensation != null && (!includeBusiness || model.profileOrganization.trim().length >= 2) && (deadline == initialDeadline || deadline == null || deadline!! >= todayMillis)
-    val changed = title != opportunity.title || description != opportunity.description || location != opportunity.location ||
+    val changed = inclusive != opportunity.inclusive || urgent != opportunity.urgent || contractType != opportunity.contractType || jornada != opportunity.jornada || minimumEducation != opportunity.minimumEducation || experienceMonths != opportunity.experienceMonths || title != opportunity.title || description != opportunity.description || location != opportunity.location ||
         schedule != opportunity.duration || requirements != opportunity.requirements || vacancies != opportunity.vacancies.toString() ||
         category != opportunity.category || amount != initialAmount || unit != initialUnit || noExperience != opportunity.noExperienceRequired || workMode != opportunity.workMode || includeBusiness != opportunity.publicBusinessName.isNotBlank() || deadline != initialDeadline
     val leave = { if (!model.busy) { if (changed) discard = true else onBack() } }
@@ -67,7 +73,7 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
             model.error?.let { AppNotice(it, isError = true) }
         } },
         confirmButton = { TextButton(enabled = !model.busy, onClick = {
-            model.editOpportunity(opportunity.id, title, description, location, compensation.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience, workMode, includeBusiness, deadline?.let(::deadlineEndMillis), deadline != initialDeadline) { confirm = false; onBack() }
+            model.editOpportunity(opportunity.id, title, description, location, compensation.orEmpty(), schedule, requirements, vacancies.toIntOrNull() ?: 0, category, noExperience, workMode, includeBusiness, deadline?.let(::deadlineEndMillis), deadline != initialDeadline, contractType, jornada, minimumEducation, experienceMonths, urgent, inclusive) { confirm = false; onBack() }
         }) { Text("Guardar") } }, dismissButton = { TextButton(enabled = !model.busy, onClick = { confirm = false }) { Text("Revisar") } })
     if (showDeadlinePicker) {
         val selectable = remember(todayMillis) { object : SelectableDates { override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= todayMillis } }
@@ -85,6 +91,7 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
         OutlinedTextField(title, { title = it.take(120) }, label = { Text("Título") }, modifier = Modifier.fillMaxWidth(), isError = attempted && title.trim().length !in 3..120)
         OutlinedTextField(description, { description = it.take(3000) }, label = { Text("Tareas") }, minLines = 3, modifier = Modifier.fillMaxWidth(), isError = attempted && description.trim().length !in 10..3000)
         OutlinedTextField(requirements, { requirements = it.take(1500) }, label = { Text("Conocimientos y requisitos") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+        Text("Si cambias tareas, requisitos o experiencia previa, se retirarán los criterios estructurados anteriores para evitar comparaciones desactualizadas.", style = MaterialTheme.typography.bodySmall)
         Text("¿Necesita experiencia previa?", style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = noExperience == true, onClick = { noExperience = true }, label = { Text("No es necesaria") })
@@ -114,6 +121,8 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
         }
         OutlinedTextField(location, { location = it.take(120) }, label = { Text("Lugar o modalidad") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(schedule, { schedule = it.take(120) }, label = { Text("Fecha y duración") }, modifier = Modifier.fillMaxWidth())
+        pe.tuempuje.app.ui.publish.EmploymentFields(contractType, jornada, minimumEducation, experienceMonths, noExperience == true,
+            { contractType = it }, { jornada = it }, { minimumEducation = it }, { experienceMonths = it })
         Text("Cierre de postulaciones", style = MaterialTheme.typography.titleMedium)
         OutlinedButton(onClick = { showDeadlinePicker = true }, modifier = Modifier.fillMaxWidth()) { Text(deadline?.let { "Hasta el ${displayWorkDate(it)}" } ?: "Elegir último día · opcional") }
         if (deadline != null) TextButton(onClick = { deadline = null }) { Text("Quitar fecha límite") }
@@ -126,6 +135,8 @@ fun EditOpportunityScreen(opportunity: Opportunity?, model: OpportunityViewModel
             }
         }
         OutlinedTextField(vacancies, { vacancies = it.filter(Char::isDigit).take(2) }, label = { Text("Vacantes") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+        Row { Checkbox(checked = urgent, onCheckedChange = { urgent = it }); Text("Oportunidad urgente") }
+        Row { Checkbox(checked = inclusive, onCheckedChange = { inclusive = it }); Text("Oferta inclusiva: podemos coordinar ajustes en el proceso") }
         AppPrimaryButton("Revisar cambios", enabled = !model.busy && opportunity.selectedCount == 0, onClick = { attempted = true; if (valid) confirm = true })
         if (opportunity.selectedCount > 0) AppNotice("La publicación tiene personas seleccionadas y no puede editarse")
     }

@@ -9,6 +9,7 @@ import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.ListenerRegistration
@@ -25,6 +26,8 @@ data class AccountUiState(
     val loading: Boolean = true,
     val uid: String? = null,
     val email: String = "",
+    val anonymousSession: Boolean = false,
+    val emailVerified: Boolean = false,
     val displayName: String = "",
     val dni: String = "",
     val documentType: String = "DNI",
@@ -60,6 +63,7 @@ class AccountViewModel(
     private var verifiedResetCode: String? = null
     private var recoveryRevision = 0
     private var operationActive = false
+    private var verificationRetryAt = 0L
     private var deletionListener: ListenerRegistration? = null
     private var revision = 0
     private val unconfirmedProfileMessage = "No se confirmó el guardado del perfil, la operación podría completarse al reconectar, revisa tu perfil antes de reintentar"
@@ -70,6 +74,63 @@ class AccountViewModel(
 
     init {
         auth.addAuthStateListener(authListener)
+    }
+
+    fun browseAnonymously() {
+        if (auth.currentUser != null) return
+        runOperation {
+            withTimeout(12_000) { auth.signInAnonymously().await() }
+            mutableState.value = AccountUiState(loading = false, anonymousSession = true)
+        }
+    }
+
+    fun createAccount(email: String, password: String) {
+        val cleanEmail = email.trim()
+        validateCredentials(cleanEmail, password, registering = true)?.let {
+            mutableState.value = mutableState.value.copy(error = it)
+            return
+        }
+        runOperation(timeoutMessage = "No se confirmó el registro. Intenta iniciar sesión antes de repetirlo") {
+            val user = withTimeout(12_000) {
+                val guest = auth.currentUser?.takeIf { it.isAnonymous }
+                if (guest != null) guest.linkWithCredential(EmailAuthProvider.getCredential(cleanEmail, password)).await().user
+                else auth.createUserWithEmailAndPassword(cleanEmail, password).await().user
+            } ?: error("No se creó la cuenta")
+            mutableState.value = signedIn(user).copy(needsProfile = true)
+            try {
+                withTimeout(12_000) { sendVerification(user) }
+                verificationRetryAt = android.os.SystemClock.elapsedRealtime() + 60_000
+                mutableState.value = mutableState.value.copy(message = "Revisa tu correo para verificar tu cuenta")
+            } catch (failure: CancellationException) {
+                if (failure !is TimeoutCancellationException) throw failure
+                mutableState.value = mutableState.value.copy(message = "Tu cuenta está creada. Puedes reenviar el enlace")
+            } catch (_: Exception) {
+                mutableState.value = mutableState.value.copy(message = "Tu cuenta está creada. Puedes reenviar el enlace")
+            }
+        }
+    }
+
+    fun completeRegistration(name: String, phone: String, district: String, interests: Set<String>,
+        availability: String, employer: Boolean, organization: String) {
+        val failure = validateName(name.trim()) ?: identityError("", phone.trim(), "DNI") ?: when {
+            district.trim().length !in 2..100 -> "Selecciona tu distrito"
+            !employer && availability.trim().length !in 2..200 -> "Indica cuándo estás disponible"
+            employer && organization.trim().length !in 2..100 -> "Ingresa el nombre de la empresa"
+            else -> null
+        }
+        if (failure != null) { mutableState.value = mutableState.value.copy(error = failure); return }
+        val user = auth.currentUser?.takeIf { !it.isAnonymous } ?: return
+        if (!user.isEmailVerified) { mutableState.value = mutableState.value.copy(error = "Primero verifica tu correo"); return }
+        runOperation {
+            withTimeout(12_000) {
+                profiles.merge(user.uid, mapOf("uid" to user.uid, "displayName" to name.trim(), "email" to user.email.orEmpty(),
+                    "phone" to phone.trim(), "dni" to "", "documentType" to "DNI", "district" to district.trim(),
+                    "interests" to interests.sorted(), "availability" to availability.trim(),
+                    "role" to if (employer) "employer" else "worker", "accountType" to if (employer) "company" else "person",
+                    "organization" to organization.trim()))
+            }
+            loadProfile(user)
+        }
     }
 
     fun signIn(email: String, password: String) {
@@ -87,6 +148,34 @@ class AccountViewModel(
     }
 
     fun clearFeedback() { mutableState.value = mutableState.value.copy(error = null, message = null) }
+
+    fun resendVerification() {
+        val user = auth.currentUser ?: return
+        val wait = verificationRetryAt - android.os.SystemClock.elapsedRealtime()
+        if (wait > 0) {
+            mutableState.value = mutableState.value.copy(message = "Espera ${(wait / 1000) + 1} segundos antes de reenviar")
+            return
+        }
+        runOperation {
+            withTimeout(12_000) { sendVerification(user) }
+            verificationRetryAt = android.os.SystemClock.elapsedRealtime() + 60_000
+            mutableState.value = mutableState.value.copy(loading = false, message = "Te enviamos el enlace. Revisa también correo no deseado")
+        }
+    }
+
+    fun checkEmailVerification() {
+        val user = auth.currentUser ?: return
+        runOperation {
+            withTimeout(12_000) { user.reload().await(); user.getIdToken(true).await() }
+            loadProfile(user)
+            if (!user.isEmailVerified) mutableState.value = mutableState.value.copy(message = "Abre el enlace de tu correo y vuelve a comprobar")
+        }
+    }
+
+    private suspend fun sendVerification(user: FirebaseUser) {
+        auth.setLanguageCode("es")
+        user.sendEmailVerification().await()
+    }
 
     fun resetPassword(email: String) {
         val cleanEmail = email.trim()
@@ -121,8 +210,8 @@ class AccountViewModel(
 
     fun confirmResetPassword(password: String) {
         val code = verifiedResetCode ?: return
-        if (password.length < 6) {
-            mutableState.value = mutableState.value.copy(error = "La contraseña debe tener al menos 6 caracteres")
+        if (password.length < 8) {
+            mutableState.value = mutableState.value.copy(error = "La contraseña debe tener al menos 8 caracteres")
             return
         }
         val request = recoveryRevision
@@ -155,7 +244,13 @@ class AccountViewModel(
         }
         runOperation {
             val user = withTimeout(12_000) {
-                auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+                val credential = GoogleAuthProvider.getCredential(idToken, null)
+                val guest = auth.currentUser?.takeIf { it.isAnonymous }
+                if (guest == null) auth.signInWithCredential(credential).await()
+                else try { guest.linkWithCredential(credential).await() }
+                catch (_: com.google.firebase.auth.FirebaseAuthUserCollisionException) {
+                    auth.signInWithCredential(credential).await()
+                }
             }.user ?: error("La sesión no se inició")
             val profile = withTimeout(12_000) { profiles.load(user.uid) }
             if (profile.exists()) {
@@ -182,7 +277,7 @@ class AccountViewModel(
             role == "employer" && district.trim().length !in 2..100 -> "Ingresa tu distrito para crear la cuenta"
             else -> null
         }
-        val validation = validateName(cleanName) ?: validateCredentials(emailValue, password) ?: identityError(cleanDni, cleanPhone, documentType) ?: (if (nationality.trim().length !in 2..80) "Ingresa tu nacionalidad" else null) ?: purposeError
+        val validation = validateName(cleanName) ?: validateCredentials(emailValue, password, registering = true) ?: identityError(cleanDni, cleanPhone, documentType) ?: (if (nationality.trim().length > 80) "La nacionalidad admite hasta 80 caracteres" else null) ?: purposeError
         if (validation != null) {
             mutableState.value = mutableState.value.copy(error = validation)
             return
@@ -190,11 +285,25 @@ class AccountViewModel(
         runOperation(
             timeoutMessage = "No se confirmó la creación de la cuenta, intenta iniciar sesión antes de registrarte otra vez",
         ) {
-            val user = withTimeout(12_000) { auth.createUserWithEmailAndPassword(emailValue, password).await() }.user
+            val user = withTimeout(12_000) {
+                val guest = auth.currentUser?.takeIf { it.isAnonymous }
+                if (guest != null) guest.linkWithCredential(EmailAuthProvider.getCredential(emailValue, password)).await()
+                else auth.createUserWithEmailAndPassword(emailValue, password).await()
+            }.user
                 ?: error("No se creó la cuenta")
             try {
                 writeProfile(user, cleanName, cleanDni, cleanPhone, nationality, role, interests, district, organization, documentType, creating = true)
                 mutableState.value = signedIn(user, cleanName).copy(dni = cleanDni, documentType = documentType, phone = cleanPhone, nationality = nationality.trim(), district = district.trim(), organization = organization.trim(), accountType = if (role == "employer") "company" else "person")
+                try {
+                    withTimeout(12_000) { sendVerification(user) }
+                    verificationRetryAt = android.os.SystemClock.elapsedRealtime() + 60_000
+                    mutableState.value = mutableState.value.copy(message = "Revisa tu correo para verificar tu cuenta")
+                } catch (failure: CancellationException) {
+                    if (failure !is TimeoutCancellationException) throw failure
+                    mutableState.value = mutableState.value.copy(message = "Tu cuenta está creada. Pulsa reenviar para recibir el enlace")
+                } catch (_: Exception) {
+                    mutableState.value = mutableState.value.copy(message = "Tu cuenta está creada. Pulsa reenviar para recibir el enlace")
+                }
             } catch (exception: TimeoutCancellationException) {
                 mutableState.value = signedIn(user).copy(
                     displayName = cleanName,
@@ -294,7 +403,7 @@ class AccountViewModel(
         val cleanName = name.trim()
         val cleanDni = dni.trim()
         val cleanPhone = phone.trim()
-        val validation = validateName(cleanName) ?: identityError(cleanDni, cleanPhone, documentType) ?: (if (nationality.trim().length !in 2..80) "Ingresa tu nacionalidad" else null) ?: (if (role == "employer" && district.trim().length !in 2..100) "Ingresa tu distrito" else null) ?: if ((role == "employer" || mutableState.value.businessType == "NEGOCIO") && organization.trim().length !in 2..100) "Ingresa el nombre de la empresa" else null
+        val validation = validateName(cleanName) ?: identityError(cleanDni, cleanPhone, documentType) ?: (if (nationality.trim().length > 80) "La nacionalidad admite hasta 80 caracteres" else null) ?: (if (role == "employer" && district.trim().length !in 2..100) "Ingresa tu distrito" else null) ?: if ((role == "employer" || mutableState.value.businessType == "NEGOCIO") && organization.trim().length !in 2..100) "Ingresa el nombre de la empresa" else null
         if (validation != null) {
             mutableState.value = mutableState.value.copy(error = validation)
             return
@@ -329,17 +438,19 @@ class AccountViewModel(
             try {
                 withTimeout(30_000) { user.reauthenticate(credential).await() }
                 withTimeout(30_000) { user.getIdToken(true).await() }
-                val created = withTimeout(30_000) {
-                    profiles.requestDeletion(user.uid)
+                val completed = pe.tuempuje.app.data.AccountDeletionRepository(auth).delete()
+                if (completed) {
+                    val localCleanup = try { clearLocalData(user.uid); true } catch (exception: CancellationException) { throw exception } catch (_: Exception) { false }
+                    auth.signOut()
+                    mutableState.value = AccountUiState(loading = false, message = if (localCleanup) "Tu cuenta y sus datos fueron eliminados" else "Tu cuenta fue eliminada. Revisa los archivos descargados de este dispositivo")
+                } else {
+                    mutableState.value = previous.copy(loading = false, deletionPending = true, message = "La eliminación continúa pendiente. Pulsa eliminar cuenta para reanudarla; los pasos terminados no se repiten")
                 }
-                val localCleanup = try { clearLocalData(user.uid); true } catch (exception: CancellationException) { throw exception } catch (_: Exception) { false }
-                val message = if (created) "Tu solicitud fue enviada. El equipo eliminará tu cuenta y sus datos" else "Ya tienes una solicitud de eliminación pendiente"
-                mutableState.value = previous.copy(loading = false, error = null, message = if (localCleanup) message else "$message. No se pudieron limpiar todos los datos locales")
             } catch (exception: CancellationException) {
                 if (exception !is TimeoutCancellationException) throw exception
-                mutableState.value = previous.copy(loading = false, error = "No se confirmó la solicitud. Comprueba tu conexión y vuelve a intentarlo")
+                mutableState.value = previous.copy(loading = false, error = "No se confirmó el final. Revisa tu conexión y vuelve a pulsar eliminar cuenta para continuar")
             } catch (exception: Exception) {
-                mutableState.value = previous.copy(loading = false, error = "No se pudo enviar la solicitud. Verifica tu identidad y tu conexión e inténtalo de nuevo")
+                mutableState.value = previous.copy(loading = false, error = "No se confirmó el final. Verifica tu identidad y conexión y vuelve a pulsar eliminar cuenta para reanudar")
             } finally {
                 operationActive = false
             }
@@ -359,10 +470,10 @@ class AccountViewModel(
 
     private fun refresh(user: FirebaseUser?) {
         val request = ++revision
-        if (user == null) {
+        if (user == null || user.isAnonymous) {
             deletionListener?.remove()
             deletionListener = null
-            mutableState.value = AccountUiState(loading = false)
+            mutableState.value = AccountUiState(loading = false, anonymousSession = user?.isAnonymous == true)
             return
         }
         deletionListener?.remove()
@@ -404,6 +515,10 @@ class AccountViewModel(
     }
 
     private suspend fun loadProfile(user: FirebaseUser) {
+        if (user.isAnonymous) {
+            mutableState.value = AccountUiState(loading = false, anonymousSession = true)
+            return
+        }
         val profile = withTimeout(12_000) { profiles.load(user.uid) }
         mutableState.value = if (profile.metadata.hasPendingWrites()) {
             signedIn(user).copy(profileLoadFailed = true, error = unconfirmedProfileMessage)
@@ -458,8 +573,10 @@ class AccountViewModel(
 
     private fun signedIn(user: FirebaseUser, name: String = "") = AccountUiState(
         loading = false,
-        uid = user.uid,
+        uid = user.uid.takeUnless { user.isAnonymous },
+        anonymousSession = user.isAnonymous,
         email = user.email.orEmpty(),
+        emailVerified = user.isEmailVerified,
         displayName = name,
     )
 
@@ -483,9 +600,10 @@ class AccountViewModel(
         deletionPending = mutableState.value.deletionPending,
     )
 
-    private fun validateCredentials(email: String, password: String): String? = when {
+    private fun validateCredentials(email: String, password: String, registering: Boolean = false): String? = when {
         email.length > 254 || !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> "Ingresa un correo válido"
-        password.length < 6 -> "La contraseña debe tener al menos 6 caracteres"
+        registering && password.length < 8 -> "La contraseña debe tener al menos 8 caracteres"
+        password.length < 6 -> "Ingresa tu contraseña completa"
         else -> null
     }
 

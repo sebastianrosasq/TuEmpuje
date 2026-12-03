@@ -1,0 +1,18 @@
+project_id = "tuempuje-pilot"
+
+# These endpoints validate Firebase's RS256 tokens themselves, including project,
+# revocation, disabled accounts and deletion locks. A Supabase API key never authenticates a person.
+[functions.auth-check]
+verify_jwt = false
+
+[functions.summarize-candidates]
+verify_jwt = false
+
+[functions.notify-event]
+verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = false
+
+[functions.moderation]
+verify_jwt = false

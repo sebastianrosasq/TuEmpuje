@@ -16,12 +16,8 @@ fun BrandMark(modifier: Modifier = Modifier) {
     val top = remember { PathParser().parsePathString("M86,107 L86,65 Q86,51 100,46 L185,13 Q198,8 200,0 L200,48 Q200,60 187,65 L100,100 Q92,104 86,107 Z").toPath() }
     val middle = remember { PathParser().parsePathString("M0,170 L0,132 Q0,119 14,114 L86,87 L86,124 Q86,138 72,144 Z").toPath() }
     val base = remember { PathParser().parsePathString("M0,230 L0,193 Q0,178 14,173 L158,119 Q176,112 179,94 L179,145 Q179,163 163,170 Z").toPath() }
-    val accent = when (LocalAppPreferences.current?.visualStyle ?: VisualStyle.ORIGINAL) {
-        VisualStyle.ORIGINAL -> Color(0xFF20B3A0)
+    val accent = when (LocalAppPreferences.current?.visualStyle ?: VisualStyle.FLUJO) {
         VisualStyle.PRISMA -> Color(0xFFA893FF)
-        VisualStyle.PULSO -> Color(0xFF50E3B1)
-        VisualStyle.PETROLEO -> Color(0xFFD28463)
-        VisualStyle.TINTA -> Color(0xFF527CF6)
         VisualStyle.HORIZONTE -> Color(0xFFFF806B)
         VisualStyle.FLUJO -> Color(0xFF20B3A0)
     }

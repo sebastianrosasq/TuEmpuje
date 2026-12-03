@@ -6,4 +6,10 @@
         <item name="android:navigationBarColor">#202B3D</item>
     </style>
     <style name="Theme.TuEmpuje" parent="Theme.TuEmpuje.Base" />
+    <!-- Splash del sistema: aparece mientras arranca el proceso y cede el paso al tema normal. -->
+    <style name="Theme.TuEmpuje.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#F5F7FA</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_mark</item>
+        <item name="postSplashScreenTheme">@style/Theme.TuEmpuje</item>
+    </style>
 </resources>

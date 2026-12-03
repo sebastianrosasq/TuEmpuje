@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -18,6 +19,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import pe.tuempuje.app.domain.model.ApplyToOpportunityCommand
@@ -53,6 +57,8 @@ class OpportunityViewModel(
     val applications = mutableStateMapOf<String, String>()
     val confirmedWork = mutableStateMapOf<String, Boolean>()
     val applicationSubmittedAt = mutableStateMapOf<String, Long>()
+    val applicationChangedAt = mutableStateMapOf<String, Long>()
+    val applicationViewedAt = mutableStateMapOf<String, Long>()
     val applicationHasCv = mutableStateMapOf<String, Boolean>()
     val candidates = mutableStateListOf<Candidate>()
     val publicReferences = mutableStateListOf<WorkReference>()
@@ -61,6 +67,8 @@ class OpportunityViewModel(
     var referencesLoading by mutableStateOf(false)
         private set
     var referencesError by mutableStateOf<String?>(null)
+        private set
+    var isGuest by mutableStateOf(false)
         private set
     var userId by mutableStateOf<String?>(null)
         private set
@@ -121,8 +129,26 @@ class OpportunityViewModel(
         else sessionSubscription = sessionRepository.observeAuthState(::observeUser)
     }
 
+    // One snapshot projection, updated only when observed data changes, never per frame.
+    // Eager observation keeps a signed-out account from retaining stale replayed data.
+    val uiState: StateFlow<OpportunityUiState> = snapshotFlow { snapshotUiState() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, snapshotUiState())
+
+    private fun snapshotUiState() = OpportunityUiState(
+        feed = opportunities.toList(), applications = applications.toMap(), confirmedWork = confirmedWork.toMap(),
+        applicationSubmittedAt = applicationSubmittedAt.toMap(), applicationHasCv = applicationHasCv.toMap(), applicationViewedAt = applicationViewedAt.toMap(), applicationChangedAt = applicationChangedAt.toMap(),
+        candidates = candidates.toList(), publicReferences = publicReferences.toList(), currentReference = currentReference,
+        referencesLoading = referencesLoading, referencesError = referencesError, userId = userId, isGuest = isGuest,
+        profileReady = profileReady, applicationProfile = applicationProfile, profileLoaded = profileLoaded,
+        profileRole = profileRole, profileAccountType = profileAccountType, profileInterests = profileInterests.toSet(),
+        profileOrganization = profileOrganization, profileBusinessSector = profileBusinessSector, profileBusinessDescription = profileBusinessDescription,
+        loading = loading, candidatesLoading = candidatesLoading, applicationsLoading = applicationsLoading, busy = busy,
+        error = error, feedError = feedError, feedFromCache = feedFromCache,
+        applicationsError = applicationsError, ownError = ownError, candidateError = candidateError,
+    )
+
     private fun observeUser(uid: String?) {
-        if (uid == userId && (opportunityListener != null || restFeedJob != null)) return
+        if (uid == userId && isGuest == (sessionRepository?.isAnonymous() == true) && (opportunityListener != null || restFeedJob != null)) return
         opportunityListener?.cancel()
         restFeedJob?.cancel()
         applicationListener?.cancel()
@@ -141,9 +167,12 @@ class OpportunityViewModel(
         applicationListener = null
         candidateListener = null
         userId = uid
+        isGuest = sessionRepository?.isAnonymous() == true
         opportunities.clear()
         applications.clear()
         confirmedWork.clear()
+        applicationChangedAt.clear()
+        applicationViewedAt.clear()
         applicationSubmittedAt.clear()
         applicationHasCv.clear()
         candidates.clear()
@@ -159,6 +188,11 @@ class OpportunityViewModel(
         }
         loading = true
         applicationsLoading = true
+        if (isGuest) {
+            applicationsLoading = false
+            observeFirestoreOpportunityFeed(uid)
+            return
+        }
         profileListener = opportunityRepository.observeProfile(uid) { result ->
             if (uid != userId) return@observeProfile
             result.onFailure { profileLoaded = false; profileReady = false }.onSuccess { profile ->
@@ -189,9 +223,11 @@ class OpportunityViewModel(
                 applicationsError = null
                 applications.clear()
                 confirmedWork.clear()
-                applicationSubmittedAt.clear()
+                applicationChangedAt.clear()
+        applicationViewedAt.clear()
+        applicationSubmittedAt.clear()
                 applicationHasCv.clear()
-                applications.putAll(snapshot.statuses); confirmedWork.putAll(snapshot.confirmedWork); applicationSubmittedAt.putAll(snapshot.submittedAtSeconds); applicationHasCv.putAll(snapshot.cvAttached)
+                applications.putAll(snapshot.statuses); confirmedWork.putAll(snapshot.confirmedWork); applicationSubmittedAt.putAll(snapshot.submittedAtSeconds); applicationHasCv.putAll(snapshot.cvAttached); applicationViewedAt.putAll(snapshot.viewedAtSeconds); applicationChangedAt.putAll(snapshot.changedAtSeconds)
                 syncHistoryListeners(uid)
                 refreshItems()
                 }
@@ -297,17 +333,17 @@ class OpportunityViewModel(
 
     fun clearError() { error = null }
 
-    fun publish(title: String, description: String, location: String, pay: String, duration: String, requirements: String, vacancies: Int, category: String, noExperienceRequired: Boolean, workMode: String, includeBusiness: Boolean, applicationDeadlineMillis: Long?, onSuccess: () -> Unit) {
+    fun publish(title: String, description: String, location: String, pay: String, duration: String, requirements: String, vacancies: Int, category: String, noExperienceRequired: Boolean, workMode: String, includeBusiness: Boolean, applicationDeadlineMillis: Long?, contractType: String = "", jornada: String = "", minimumEducation: String = "", experienceMonths: Int? = null, structuredRequirements: List<pe.tuempuje.app.domain.model.Requirement> = emptyList(), screeningQuestions: List<pe.tuempuje.app.domain.model.ScreeningQuestion> = emptyList(), cvRequired: Boolean = false, urgent: Boolean = false, inclusive: Boolean = false, onSuccess: () -> Unit) {
         if (profileAccountType !in listOf("person", "company")) { error = "Selecciona el tipo de cuenta antes de publicar"; return }
         val uid = userId ?: run { error = "Inicia sesión para publicar"; return }
         val useCase = publishOpportunity ?: return
         operation("No se confirmó la publicación, revisa tu actividad antes de intentarlo otra vez") {
-            useCase(PublishOpportunityCommand(uid, OpportunityDraft(title, description, location, pay, duration, requirements, vacancies, category, noExperienceRequired, workMode, includeBusiness, applicationDeadlineMillis)))
+            useCase(PublishOpportunityCommand(uid, OpportunityDraft(title, description, location, pay, duration, requirements, vacancies, category, noExperienceRequired, workMode, includeBusiness, applicationDeadlineMillis ?: (System.currentTimeMillis() + 30L * 86_400_000), contractType, jornada, minimumEducation, if (noExperienceRequired) 0 else experienceMonths, structuredRequirements, screeningQuestions, cvRequired, urgent, inclusive)))
             onSuccess()
         }
     }
 
-    fun apply(id: String, cv: CvUpload? = null, onSuccess: () -> Unit) {
+    fun apply(id: String, cv: CvUpload? = null, screeningAnswers: List<pe.tuempuje.app.domain.model.ScreeningAnswer> = emptyList(), onSuccess: () -> Unit) {
         if (profileAccountType != "person") { error = "Las postulaciones están disponibles para cuentas personales"; return }
         val uid = userId ?: run { error = "Inicia sesión para postular"; return }
         val useCase = applyToOpportunity ?: return
@@ -320,7 +356,7 @@ class OpportunityViewModel(
             return
         }
         operation("No se confirmó la postulación, revisa tu actividad antes de volver a intentarlo") {
-            useCase(ApplyToOpportunityCommand(uid, id, cv))
+            useCase(ApplyToOpportunityCommand(uid, id, cv, screeningAnswers))
             onSuccess()
         }
     }
@@ -387,10 +423,15 @@ class OpportunityViewModel(
         }
     }
 
+    fun markCandidateViewed(opportunityId: String, candidateId: String) {
+        val uid = userId ?: return
+        if (find(opportunityId)?.own != true || candidates.firstOrNull { it.id == candidateId }?.viewedAtSeconds != 0L) return
+        operation("No se pudo registrar la lectura") { manageOpportunity?.markViewed(uid, opportunityId, candidateId) }
+    }
     fun updateCandidateStatus(opportunityId: String, candidateId: String, status: String) {
         val uid = userId ?: return
         val useCase = manageOpportunity ?: return
-        if (find(opportunityId)?.own != true || status !in setOf("reviewing", "rejected")) return
+        if (find(opportunityId)?.own != true || status !in setOf("reviewing", "rejected", "interview", "shortlisted")) return
         operation("No se confirmó el cambio de la postulación, revisa la lista") {
             useCase.updateCandidate(uid, opportunityId, candidateId, status)
         }
@@ -416,14 +457,14 @@ class OpportunityViewModel(
     }
 
     fun editOpportunity(id: String, title: String, description: String, location: String, pay: String, duration: String,
-        requirements: String, vacancies: Int, category: String, noExperienceRequired: Boolean?, workMode: String?, includeBusiness: Boolean, applicationDeadlineMillis: Long?, deadlineChanged: Boolean, onSuccess: () -> Unit) {
+        requirements: String, vacancies: Int, category: String, noExperienceRequired: Boolean?, workMode: String?, includeBusiness: Boolean, applicationDeadlineMillis: Long?, deadlineChanged: Boolean, contractType: String = "", jornada: String = "", minimumEducation: String = "", experienceMonths: Int? = null, urgent: Boolean = false, inclusive: Boolean = false, onSuccess: () -> Unit) {
         val uid = userId ?: return
         val useCase = editOpportunityUseCase ?: return
         if (find(id)?.own != true) return
         operation("No se confirmó el cambio, revisa la publicación antes de reintentar") {
             useCase(EditOpportunityCommand(uid, id, OpportunityDraft(
                 title, description, location, pay, duration, requirements, vacancies, category,
-                noExperienceRequired ?: false, workMode ?: "Presencial", includeBusiness, applicationDeadlineMillis,
+                noExperienceRequired ?: false, workMode ?: "Presencial", includeBusiness, applicationDeadlineMillis, contractType, jornada, minimumEducation, if (noExperienceRequired == true) 0 else experienceMonths, urgent = urgent, inclusive = inclusive,
             ), deadlineChanged))
             onSuccess()
         }

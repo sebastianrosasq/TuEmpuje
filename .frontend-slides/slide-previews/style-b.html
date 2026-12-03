@@ -1,0 +1,167 @@
+<!DOCTYPE html><html lang="es" ><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TuEmpuje — Empezar también cuenta</title><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;900&family=IBM+Plex+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet"><style>/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES
+   Include this ENTIRE file in every presentation.
+   Slides are authored at 1920×1080 and scaled as a whole.
+   =========================================== */
+
+/* 1. Lock the browser viewport */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 2. Full-window deck viewport */
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 3. Fixed 16:9 design canvas.
+   JavaScript sets transform: translate(...) scale(...). */
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+
+/* 4. Slides stack inside the fixed stage.
+   Content must be laid out at 1920×1080, not reflowed per device. */
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+
+/* 5. Keep media inside authored slide bounds */
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* 6. Presentation chrome stays outside the slide design system */
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+
+/* 7. Print one fixed-size slide per page */
+@media print {
+    html,
+    body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+
+    .deck-controls {
+        display: none !important;
+    }
+}
+
+/* 8. Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+
+*{box-sizing:border-box}h1,h2,h3,p{margin:0}button{font:inherit}body{--stage-bg:#061214;--slide-bg:#0B1C20;font-family:Manrope,sans-serif;color:#f5faf8}
+:root{--mint:#69E5CF;--ink:#0B1C20;--surface:#152E31;--paper:#f5f7f5;--muted:#bad2cd;--ease:cubic-bezier(.16,1,.3,1)}
+.brand{position:absolute;left:96px;top:70px;display:flex;align-items:center;gap:20px;font-size:44px;font-weight:800;letter-spacing:-2px;z-index:3}.brand svg{width:46px;height:53px}.brand span{white-space:nowrap}
+.meta{position:absolute;right:96px;top:88px;font-size:20px;letter-spacing:3px;font-weight:600}footer{position:absolute;bottom:46px;left:96px;right:96px;display:flex;justify-content:space-between;font-size:18px;letter-spacing:2px;z-index:4}.team{font-size:22px;line-height:1.6}
+.eyebrow{font-size:21px;letter-spacing:3px;font-weight:700}.motion-in{opacity:0;transform:translateY(24px)}.visible .motion-in{animation:arrive .75s var(--ease) both;animation-delay:var(--delay,0s)}@keyframes arrive{to{opacity:1;transform:translateY(0)}}
+.ribbon svg{width:100%;height:100%;overflow:visible}.ribbon{transform-origin:center;pointer-events:none}.visible .ribbon{animation:float 9s ease-in-out infinite}@keyframes float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-25px) rotate(-5deg)}}
+.deck-controls{display:flex;gap:8px;align-items:center;padding:6px 12px;border:1px solid #54756b;background:#0b1c20;color:#e8fff8;font:13px Manrope,sans-serif;opacity:0;transition:opacity .2s}.deck-controls:hover,.deck-controls:focus-within{opacity:1}.deck-controls button{border:0;background:transparent;color:inherit;cursor:pointer;min-width:35px;min-height:30px}.deck-controls button:focus-visible{outline:2px solid var(--mint)}
+.edit-hotzone{position:fixed;left:0;top:0;width:65px;height:65px;z-index:1001}.edit-toggle{position:fixed;top:12px;left:12px;z-index:1002;opacity:0;pointer-events:none;background:#0b1c20;color:#69e5cf;border:1px solid #69e5cf;padding:12px}.edit-toggle.show,.edit-toggle.active{opacity:1;pointer-events:auto;cursor:pointer}[contenteditable=true]{outline:2px dashed #187f76;outline-offset:6px}
+body.paused *{animation-play-state:paused!important}@media(prefers-reduced-motion:reduce){.motion-in{opacity:1;transform:none}.ribbon{animation:none!important}}
+
+body{font-family:Barlow,sans-serif}.brand{font-family:Barlow;font-weight:900;font-size:49px}.b-cover{background:var(--ink);color:var(--mint)}.b-cover h1{position:absolute;left:88px;top:207px;font:900 205px/.91 Barlow,sans-serif;letter-spacing:-6px;z-index:2}.b-cover .meta,.b-cover footer{font-family:'IBM Plex Mono',monospace;font-weight:400;letter-spacing:0;font-size:18px}.b-cover .ribbon{position:absolute;right:125px;top:240px;width:390px;height:449px;opacity:.85}.b-cover .ribbon svg path{fill:var(--mint)}.b-cover .sub{position:absolute;left:98px;top:847px;width:870px;font-size:29px;line-height:1.35}.b-cover .side{position:absolute;right:96px;top:797px;max-width:470px;border-top:2px solid var(--mint);padding-top:22px;font-family:'IBM Plex Mono',monospace;font-size:22px;line-height:1.5}.b-cover footer{bottom:38px}.b-cover h1 span{display:block;overflow:hidden}.b-cover h1 span:nth-child(2){padding-left:130px}.b-cover h1 span:nth-child(3){padding-left:340px}.visible.b-cover h1 span{animation:cut .9s var(--ease) both}.visible.b-cover h1 span:nth-child(2){animation-delay:.1s}.visible.b-cover h1 span:nth-child(3){animation-delay:.2s}@keyframes cut{from{clip-path:inset(100% 0 0);transform:translateY(35px)}to{clip-path:inset(0);transform:none}}
+.a-cover h1{line-height:1.17}</style></head><body><div class="deck-viewport"><main class="deck-stage" id="deckStage"><section class="slide b-cover active" data-layout="custom-mass-type" data-title="Empezar también cuenta" data-role="opening" data-theme="dark"><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 230" role="img" aria-label="Símbolo de TuEmpuje">
+  
+  <path fill="#20b3a0" d="M86,107 L86,65 Q86,51 100,46 L185,13 Q198,8 200,0 L200,48 Q200,60 187,65 L100,100 Q92,104 86,107 Z"/>
+  <path fill="#20b3a0" d="M0,170 L0,132 Q0,119 14,114 L86,87 L86,124 Q86,138 72,144 Z"/>
+  <path fill="#d0dbe7" d="M0,230 L0,193 Q0,178 14,173 L158,119 Q176,112 179,94 L179,145 Q179,163 163,170 Z"/>
+</svg>
+<span>TuEmpuje</span></div><div class="meta">PRIMER EMPLEO / TRABAJOS CORTOS / EXPERIENCIA</div><h1><span>EMPEZAR</span><span>TAMBIÉN</span><span>CUENTA.</span></h1><div class="ribbon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 230" role="img" aria-label="Símbolo de TuEmpuje">
+  
+  <path fill="#20b3a0" d="M86,107 L86,65 Q86,51 100,46 L185,13 Q198,8 200,0 L200,48 Q200,60 187,65 L100,100 Q92,104 86,107 Z"/>
+  <path fill="#20b3a0" d="M0,170 L0,132 Q0,119 14,114 L86,87 L86,124 Q86,138 72,144 Z"/>
+  <path fill="#d0dbe7" d="M0,230 L0,193 Q0,178 14,173 L158,119 Q176,112 179,94 L179,145 Q179,163 163,170 Z"/>
+</svg>
+</div><p class="sub motion-in" style="--delay:.3s">Conectamos a quienes buscan su primera experiencia<br>con personas y empresas que necesitan apoyo.</p><div class="side motion-in" style="--delay:.4s">UNA OPORTUNIDAD.<br>UN TRABAJO.<br>UN SIGUIENTE PASO.</div><footer><span>PRIMERAS EXPERIENCIAS · NUEVAS POSIBILIDADES</span><span>SUSTENTACIÓN · 2026</span></footer></section></main></div><nav class="deck-controls" aria-label="Navegación"><button id="prev" aria-label="Anterior">←</button><span id="count"></span><button id="next" aria-label="Siguiente">→</button></nav><div class="edit-hotzone"></div><button class="edit-toggle" id="editToggle" title="Editar (E)">Editar · E</button><script>
+class SlidePresentation{constructor(){this.slides=[...document.querySelectorAll('.slide')];this.currentSlide=0;this.stage=document.querySelector('.deck-stage');this.setupStageScale();this.setupKeyboardNav();this.setupTouchNav();this.showSlide(Number(location.hash.slice(1)||1)-1)}
+setupStageScale(){const resize=()=>{let s=Math.min(innerWidth/1920,innerHeight/1080);this.stage.style.transform='translate('+((innerWidth-1920*s)/2)+'px,'+((innerHeight-1080*s)/2)+'px) scale('+s+')'};resize();addEventListener('resize',resize)}
+setupKeyboardNav(){addEventListener('keydown',e=>{if(e.target.isContentEditable)return;if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();this.showSlide(this.currentSlide+1)}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();this.showSlide(this.currentSlide-1)}if(e.key==='Home')this.showSlide(0);if(e.key==='End')this.showSlide(this.slides.length-1)});let last=0;addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>15&&Date.now()-last>600){this.showSlide(this.currentSlide+Math.sign(e.deltaY));last=Date.now()}},{passive:true})}
+setupTouchNav(){let x=0;addEventListener('touchstart',e=>x=e.changedTouches[0].clientX,{passive:true});addEventListener('touchend',e=>{let d=x-e.changedTouches[0].clientX;if(Math.abs(d)>45)this.showSlide(this.currentSlide+Math.sign(d))},{passive:true})}
+showSlide(n){this.currentSlide=Math.max(0,Math.min(n,this.slides.length-1));this.slides.forEach((s,i)=>{s.classList.toggle('active',i===this.currentSlide);s.classList.toggle('visible',i===this.currentSlide)});document.querySelector('#count').textContent=(this.currentSlide+1)+' / '+this.slides.length}}
+window.deck=new SlidePresentation();document.querySelector('#prev').onclick=()=>deck.showSlide(deck.currentSlide-1);document.querySelector('#next').onclick=()=>deck.showSlide(deck.currentSlide+1);
+let editing=false;const toggle=document.querySelector('#editToggle'),hot=document.querySelector('.edit-hotzone');function edit(){editing=!editing;toggle.classList.toggle('active',editing);document.querySelectorAll('h1,h2,h3,p,.team').forEach(n=>{n.contentEditable=editing?'true':'false'})}toggle.onclick=edit;hot.onclick=edit;let hide;for(const el of [toggle,hot]){el.onmouseenter=()=>{clearTimeout(hide);toggle.classList.add('show')};el.onmouseleave=()=>{hide=setTimeout(()=>toggle.classList.remove('show'),400)}}
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&!e.target.isContentEditable)edit();if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();let source='<!DOCTYPE html>'+document.documentElement.outerHTML;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([source],{type:'text/html'}));a.download='TuEmpuje-editado.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}});document.addEventListener('input',()=>{try{localStorage.setItem(location.pathname,[...document.querySelectorAll('h1,h2,h3,p,.team')].map(x=>x.innerHTML).join('|||'))}catch{}});try{let saved=localStorage.getItem(location.pathname);if(saved)saved.split('|||').forEach((text,i)=>{let n=document.querySelectorAll('h1,h2,h3,p,.team')[i];if(n)n.innerHTML=text})}catch{};document.addEventListener('visibilitychange',()=>document.body.classList.toggle('paused',document.hidden));</script></body></html>

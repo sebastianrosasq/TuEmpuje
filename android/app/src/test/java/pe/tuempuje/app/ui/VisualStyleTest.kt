@@ -12,10 +12,10 @@ class VisualStyleTest {
     }
 
     @Test fun `all styles follow display choice`() {
-        assertFalse(darkAppearance(VisualStyle.ORIGINAL, DisplayMode.SYSTEM, false))
-        assertTrue(darkAppearance(VisualStyle.ORIGINAL, DisplayMode.SYSTEM, true))
-        assertFalse(darkAppearance(VisualStyle.ORIGINAL, DisplayMode.LIGHT, true))
-        assertTrue(darkAppearance(VisualStyle.ORIGINAL, DisplayMode.DARK, false))
+        assertFalse(darkAppearance(VisualStyle.FLUJO, DisplayMode.SYSTEM, false))
+        assertTrue(darkAppearance(VisualStyle.FLUJO, DisplayMode.SYSTEM, true))
+        assertFalse(darkAppearance(VisualStyle.FLUJO, DisplayMode.LIGHT, true))
+        assertTrue(darkAppearance(VisualStyle.FLUJO, DisplayMode.DARK, false))
         VisualStyle.entries.forEach { style ->
             assertFalse(darkAppearance(style, DisplayMode.LIGHT, true))
             assertTrue(darkAppearance(style, DisplayMode.DARK, false))
