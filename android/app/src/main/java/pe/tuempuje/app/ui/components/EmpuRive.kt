@@ -7,6 +7,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +40,10 @@ import pe.tuempuje.app.ui.LocalAppPreferences
 import pe.tuempuje.app.ui.VisualStyle
 import kotlin.random.Random
 
-private data class EmpuResources(val file: RiveFile, val palette: ImageAsset?)
+private class EmpuResources(val file: RiveFile) {
+    val consumers = mutableStateMapOf<Int, Int>()
+    val images = mutableStateMapOf<Int, ImageAsset>()
+}
 private val LocalEmpuResources = staticCompositionLocalOf<EmpuResources?> { null }
 
 /** One worker and decoded file for the app. Individual characters only own their instance. */
@@ -47,46 +53,51 @@ internal fun EmpuArtworkProvider(content: @Composable () -> Unit) {
     val initialized = remember(context) {
         runCatching { app.rive.runtime.kotlin.core.Rive.init(context) }.isSuccess
     }
-    if (!initialized) { content(); return }
-    val worker = rememberRiveWorkerOrNull(remember { mutableStateOf(null) })
-    if (worker == null) { content(); return }
-    val file = rememberRiveFile(RiveFileSource.RawRes.from(R.raw.empu_fiel), worker)
-    val palette = LocalAppPreferences.current?.visualStyle ?: VisualStyle.FLUJO
-    val resource = when (palette) {
-        VisualStyle.FLUJO -> R.raw.empu_flujo
-        VisualStyle.PRISMA -> R.raw.empu_prisma
-        VisualStyle.HORIZONTE -> R.raw.empu_horizonte
+    val worker = if (initialized) rememberRiveWorkerOrNull(remember { mutableStateOf(null) }) else null
+    val file = worker?.let { rememberRiveFile(RiveFileSource.RawRes.from(R.raw.empu_fiel), it) }
+    val resources = (file as? RiveResult.Success)?.value?.let { remember(it) { EmpuResources(it) } }
+    // Keep exactly one call site for the application tree while the renderer starts.
+    CompositionLocalProvider(LocalEmpuResources provides resources, content = content)
+    if (resources == null) return
+    // Shared decode for each visible outfit. Leaving the last consumer disposes
+    // the native image through rememberImage instead of keeping all 24 textures.
+    resources.consumers.keys.toList().forEach { resId ->
+        key(worker, resId) {
+            val bytes by produceState<ByteArray?>(null) {
+                value = withContext(Dispatchers.IO) { context.resources.openRawResource(resId).use { it.readBytes() } }
+            }
+            val decoded = bytes?.let { rememberImage(worker, it) }
+            if (decoded is RiveResult.Success) {
+                DisposableEffect(resources, resId, decoded.value) {
+                    resources.images[resId] = decoded.value
+                    onDispose { resources.images.remove(resId) }
+                }
+            }
+        }
     }
-    // Byte reads happen off the UI thread. Decode runs on the shared Rive worker.
-    val bytes by produceState<ByteArray?>(null, resource) {
-        value = withContext(Dispatchers.IO) { context.resources.openRawResource(resource).use { it.readBytes() } }
-    }
-    val image = bytes?.let { rememberImage(worker, it) }
-    val resolved = if (file is RiveResult.Success) EmpuResources(file.value, (image as? RiveResult.Success)?.value) else null
-    CompositionLocalProvider(LocalEmpuResources provides resolved, content = content)
 }
 
 /** Explicit facial poses; no emotion is inferred from private messages or personal data. */
 internal enum class EmpuExpression(val values: List<Float>) {
-    SERENE(listOf(1f, 0f, 252f, 236f, 0f, 0f, 1f, 1f, 0f, 0f)),
-    ATTENTIVE(listOf(1.07f, 0f, 244f, 227f, -.05f, .04f, .85f, .6f, 0f, 0f)),
-    CURIOUS(listOf(1f, 0f, 243f, 238f, -.15f, .12f, .8f, .55f, 0f, 0f)),
-    FOCUSED(listOf(.8f, 0f, 257f, 241f, .12f, -.12f, .6f, .1f, 0f, 0f)),
-    THINKING(listOf(.9f, 0f, 244f, 239f, -.2f, .13f, .48f, .12f, 0f, 0f)),
-    UNDERSTANDING(listOf(1f, 0f, 246f, 230f, 0f, 0f, .95f, .9f, 0f, 0f)),
-    HAPPY(listOf(.9f, 0f, 248f, 232f, -.07f, .07f, 1.07f, 1.2f, 0f, 0f)),
-    EXCITED(listOf(1.08f, 0f, 242f, 226f, -.1f, .1f, 0f, 1f, 1f, 0f)),
-    PROUD(listOf(.8f, 0f, 249f, 233f, -.08f, .08f, 1.05f, .85f, 0f, 0f)),
-    REASSURING(listOf(.88f, 0f, 249f, 233f, -.12f, .12f, .9f, .6f, 0f, 0f)),
-    UNCERTAIN(listOf(.9f, 0f, 246f, 240f, -.23f, .18f, .48f, -.1f, 0f, 0f)),
-    SURPRISED(listOf(1.14f, 0f, 240f, 224f, -.1f, .1f, 0f, 1f, 0f, 1f)),
-    CONCERNED(listOf(.9f, 0f, 248f, 232f, -.25f, .25f, .6f, -.5f, 0f, 0f)),
-    DISCOURAGED(listOf(.68f, 0f, 250f, 234f, -.2f, .2f, .7f, -.75f, 0f, 0f)),
-    RELIEVED(listOf(.08f, 1f, 252f, 236f, 0f, 0f, .95f, .8f, 0f, 0f)),
-    RESTING(listOf(.04f, 1f, 255f, 239f, 0f, 0f, .7f, .45f, 0f, 0f)),
+    SERENE(listOf(1f, 0f, 259f, 244f, 0f, 0f, 1f, 13f, 0f, 0f)),
+    ATTENTIVE(listOf(1.07f, 0f, 251f, 235f, -.05f, .04f, .85f, 7.8f, 0f, 0f)),
+    CURIOUS(listOf(1f, 0f, 250f, 246f, -.15f, .12f, .8f, 7.15f, 0f, 0f)),
+    FOCUSED(listOf(.8f, 0f, 264f, 249f, .12f, -.12f, .6f, 1.3f, 0f, 0f)),
+    THINKING(listOf(.9f, 0f, 251f, 247f, -.2f, .13f, .48f, 1.56f, 0f, 0f)),
+    UNDERSTANDING(listOf(1f, 0f, 253f, 238f, 0f, 0f, .95f, 11.7f, 0f, 0f)),
+    HAPPY(listOf(.9f, 0f, 255f, 240f, -.07f, .07f, 1.07f, 15.6f, 0f, 0f)),
+    EXCITED(listOf(1.08f, 0f, 249f, 234f, -.1f, .1f, 0f, 13f, 1f, 0f)),
+    PROUD(listOf(.8f, 0f, 256f, 241f, -.08f, .08f, 1.05f, 11.05f, 0f, 0f)),
+    REASSURING(listOf(.88f, 0f, 256f, 241f, -.12f, .12f, .9f, 7.8f, 0f, 0f)),
+    UNCERTAIN(listOf(.9f, 0f, 253f, 248f, -.23f, .18f, .48f, -1.3f, 0f, 0f)),
+    SURPRISED(listOf(1.14f, 0f, 247f, 232f, -.1f, .1f, 0f, 13f, 0f, 1f)),
+    CONCERNED(listOf(.9f, 0f, 255f, 240f, -.25f, .25f, .6f, -6.5f, 0f, 0f)),
+    DISCOURAGED(listOf(.68f, 0f, 257f, 242f, -.2f, .2f, .7f, -9.75f, 0f, 0f)),
+    RELIEVED(listOf(.08f, 1f, 259f, 244f, 0f, 0f, .95f, 10.4f, 0f, 0f)),
+    RESTING(listOf(.04f, 1f, 262f, 247f, 0f, 0f, .7f, 5.85f, 0f, 0f)),
 }
 
-private val faceProperties = listOf("eyeOpen", "closedEyes", "browLeftY", "browRightY", "browLeftAngle", "browRightAngle", "smileX", "smileY", "mouthOpen", "mouthO")
+private val faceProperties = listOf("eyeOpen", "closedEyes", "browLeftY", "browRightY", "browLeftAngle", "browRightAngle", "smileX", "smileDepth", "mouthOpen", "mouthO")
 private val postureProperties = listOf("lean", "height", "leftGesture", "rightGesture", "capTilt")
 
 // Relative to the ankles and shoulders. A held expression still has a readable
@@ -110,9 +121,21 @@ private fun EmpuExpression.posture() = when (this) {
     EmpuExpression.RESTING -> listOf(-.036f, .957f, -.99f, .74f, .08f)
 }
 
-internal enum class EmpuWardrobe(val binding: String) {
-    WORK("workOpacity"), BUSINESS("businessOpacity"), CREATIVE("creativeOpacity"), CAFE("cafeOpacity"),
-    TECH("techOpacity"), LEARNER("learnerOpacity"), LOGISTICS("logisticsOpacity"), ORGANIZER("organizerOpacity");
+internal enum class EmpuWardrobe(private val mint: Int, private val lilac: Int, private val coral: Int) {
+    WORK(R.raw.empu_flujo_work, R.raw.empu_prisma_work, R.raw.empu_horizonte_work),
+    BUSINESS(R.raw.empu_flujo_business, R.raw.empu_prisma_business, R.raw.empu_horizonte_business),
+    CREATIVE(R.raw.empu_flujo_creative, R.raw.empu_prisma_creative, R.raw.empu_horizonte_creative),
+    CAFE(R.raw.empu_flujo_cafe, R.raw.empu_prisma_cafe, R.raw.empu_horizonte_cafe),
+    TECH(R.raw.empu_flujo_tech, R.raw.empu_prisma_tech, R.raw.empu_horizonte_tech),
+    LEARNER(R.raw.empu_flujo_learner, R.raw.empu_prisma_learner, R.raw.empu_horizonte_learner),
+    LOGISTICS(R.raw.empu_flujo_logistics, R.raw.empu_prisma_logistics, R.raw.empu_horizonte_logistics),
+    ORGANIZER(R.raw.empu_flujo_organizer, R.raw.empu_prisma_organizer, R.raw.empu_horizonte_organizer);
+
+    fun atlas(palette: VisualStyle) = when (palette) {
+        VisualStyle.FLUJO -> mint
+        VisualStyle.PRISMA -> lilac
+        VisualStyle.HORIZONTE -> coral
+    }
 
     companion object {
         fun forCategory(category: String): EmpuWardrobe? = when (category.trim().lowercase()) {
@@ -176,7 +199,7 @@ internal fun EmpuRiveArtwork(mood: EmpuMood, accessory: EmpuAccessory, modifier:
     // animate() writes into the Rive model; no per-frame Compose state is read in composition.
     LaunchedEffect(model, expression, motion) {
         val start = face.toList()
-        if (!motion) {
+        if (!motion || !awake || inTransition) {
             faceProperties.forEachIndexed { index, name -> model.setNumber(name, expression.values[index]); face[index] = expression.values[index] }
             model.setNumber("eyeOpacity", 1f - face[1])
         } else animate(0f, 1f, animationSpec = tween(220, easing = FastOutSlowInEasing)) { fraction, _ ->
@@ -187,9 +210,6 @@ internal fun EmpuRiveArtwork(mood: EmpuMood, accessory: EmpuAccessory, modifier:
             }
             model.setNumber("eyeOpacity", 1f - face[1])
         }
-    }
-    LaunchedEffect(model, resources.palette) {
-        resources.palette?.let { model.setImage("atlas", it) }
     }
     val route = director?.screen.orEmpty()
     val outfit = when {
@@ -214,9 +234,17 @@ internal fun EmpuRiveArtwork(mood: EmpuMood, accessory: EmpuAccessory, modifier:
         outfit == EmpuWardrobe.LOGISTICS -> "parcelOpacity"
         else -> null
     }
-    LaunchedEffect(model, outfit, prop) {
-        EmpuWardrobe.entries.forEach { model.setNumber(it.binding, if (it == outfit) 1f else 0f) }
-        model.setNumber("shoesOpacity", 1f)
+    val atlas = outfit.atlas(preferences?.visualStyle ?: VisualStyle.FLUJO)
+    DisposableEffect(resources, atlas) {
+        resources.consumers[atlas] = (resources.consumers[atlas] ?: 0) + 1
+        onDispose {
+            val remaining = (resources.consumers[atlas] ?: 1) - 1
+            if (remaining == 0) resources.consumers.remove(atlas) else resources.consumers[atlas] = remaining
+        }
+    }
+    val image = resources.images[atlas]
+    LaunchedEffect(model, image) { if (image != null) model.setImage("atlas", image) }
+    LaunchedEffect(model, prop) {
         listOf("phoneOpacity", "documentOpacity", "notebookOpacity", "cameraOpacity", "cupOpacity", "parcelOpacity").forEach {
             model.setNumber(it, if (it == prop) 1f else 0f)
         }
@@ -225,8 +253,13 @@ internal fun EmpuRiveArtwork(mood: EmpuMood, accessory: EmpuAccessory, modifier:
         !motion || inTransition -> 0f
         reacting || mood == EmpuMood.CELEBRATING -> 3f
         greeting -> 1f
-        mood == EmpuMood.WALKING || mood == EmpuMood.RUNNING -> 2f
-        mood in setOf(EmpuMood.THINKING, EmpuMood.REVIEWING_CV, EmpuMood.LOADING, EmpuMood.WRITING) -> 4f
+        mood == EmpuMood.RUNNING -> 9f
+        mood == EmpuMood.WALKING -> 2f
+        mood == EmpuMood.WRITING -> 6f
+        mood == EmpuMood.MESSAGING -> 7f
+        mood == EmpuMood.SUCCESS -> 8f
+        mood == EmpuMood.SAD || mood == EmpuMood.ALERT -> 10f
+        mood in setOf(EmpuMood.THINKING, EmpuMood.REVIEWING_CV, EmpuMood.LOADING) -> 4f
         mood == EmpuMood.EXPLAINING -> 5f
         else -> 0f
     }
@@ -234,11 +267,11 @@ internal fun EmpuRiveArtwork(mood: EmpuMood, accessory: EmpuAccessory, modifier:
     LaunchedEffect(model, expression, motion, action, prop) {
         val start = posture.toList()
         val end = expression.posture().toMutableList()
-        if (action == 1f || action == 2f || action == 3f) {
+        if (action == 1f || action == 2f || action == 3f || action == 9f) {
             end[2] = 0f
             end[3] = 0f
         } else if (prop != null) {
-            end[3] = if (action == 4f) .83f else -.39f
+            end[3] = when (action) { 4f -> .83f; 6f, 7f -> .36f; else -> -.39f }
         }
         animate(0f, 1f, animationSpec = tween(if (motion) 245 else 0, easing = FastOutSlowInEasing)) { progress, _ ->
             postureProperties.forEachIndexed { i, field ->
@@ -248,19 +281,33 @@ internal fun EmpuRiveArtwork(mood: EmpuMood, accessory: EmpuAccessory, modifier:
         }
     }
     val gaze = director?.gaze ?: androidx.compose.ui.geometry.Offset.Zero
-    LaunchedEffect(model, gaze, motion, mood) {
+    LaunchedEffect(model, gaze, motion, mood, prop, awake, inTransition) {
         val target = when (mood) {
             EmpuMood.THINKING -> androidx.compose.ui.geometry.Offset(-3f, -4f)
-            EmpuMood.REVIEWING_CV, EmpuMood.WRITING -> androidx.compose.ui.geometry.Offset(-2f, 3f)
-            EmpuMood.MESSAGING -> androidx.compose.ui.geometry.Offset(3f, 2f)
+            EmpuMood.REVIEWING_CV, EmpuMood.WRITING, EmpuMood.MESSAGING -> androidx.compose.ui.geometry.Offset(6f, -1.5f)
+            EmpuMood.PASSWORD -> androidx.compose.ui.geometry.Offset(-5f, -4f)
             else -> androidx.compose.ui.geometry.Offset.Zero
         }
-        val x = if (motion && mood != EmpuMood.PASSWORD) gaze.x * 5f else target.x
-        val y = if (motion && mood != EmpuMood.PASSWORD) gaze.y * 5f else target.y
+        val follow = motion && awake && !inTransition && prop == null && mood != EmpuMood.PASSWORD
+        val x = if (follow) gaze.x * 5f else target.x
+        val y = if (follow) gaze.y * 5f else target.y
         val startX = eyePosition[0]; val startY = eyePosition[1]
         animate(0f, 1f, animationSpec = tween(if (motion) 190 else 0)) { value, _ ->
             eyePosition[0] = startX + (x - startX) * value; eyePosition[1] = startY + (y - startY) * value
             model.setNumber("gazeX", eyePosition[0]); model.setNumber("gazeY", eyePosition[1])
+        }
+        if (!motion || !awake || inTransition) return@LaunchedEffect
+        if (mood == EmpuMood.REVIEWING_CV || mood == EmpuMood.WRITING) {
+            while (true) {
+                for (line in listOf(1f, 3f)) {
+                    animate(0f, 1f, animationSpec = tween(610)) { t, _ ->
+                        eyePosition[0] = 3f + 3.7f*t
+                        eyePosition[1] = line
+                        model.setNumber("gazeX", eyePosition[0]); model.setNumber("gazeY", line)
+                    }
+                    delay(275)
+                }
+            }
         }
         delay(900)
         animate(1f, 0f, animationSpec = tween(if (motion) 190 else 0)) { value, _ ->
@@ -273,8 +320,12 @@ internal fun EmpuRiveArtwork(mood: EmpuMood, accessory: EmpuAccessory, modifier:
         try {
             while (true) {
                 delay(Random.nextLong(3_000, 6_000))
-                animate(1f, .06f, animationSpec = tween(55)) { value, _ -> model.setNumber("blink", value) }
-                animate(.06f, 1f, animationSpec = tween(65)) { value, _ -> model.setNumber("blink", value) }
+                val doubleBlink = Random.nextInt(5) == 0
+                repeat(if (doubleBlink) 2 else 1) { index ->
+                    if (index == 1) delay(125)
+                    animate(1f, .06f, animationSpec = tween(55)) { value, _ -> model.setNumber("blink", value) }
+                    animate(.06f, 1f, animationSpec = tween(65)) { value, _ -> model.setNumber("blink", value) }
+                }
             }
         } finally { model.setNumber("blink", 1f) }
     }

@@ -45,7 +45,8 @@ fun WelcomeIntro(onFinished: () -> Unit) {
     var logoVisible by remember { mutableStateOf(!showMascot) }
     val flip = remember { Animatable(0f) }
     val wave = remember { Animatable(0f) }
-    val fall = remember { Animatable(-380f) }
+    val fall = remember { Animatable(-.72f) }
+    var greeting by remember { mutableStateOf(false) }
     val opacity = remember { Animatable(1f) }
 
     BackHandler { onFinished() }
@@ -56,14 +57,16 @@ fun WelcomeIntro(onFinished: () -> Unit) {
         }
         if (showMascot) {
             coroutineScope {
-                launch { fall.animateTo(0f, keyframes { durationMillis = 650; -380f at 0; 16f at 470; -20f at 545; 0f at 650 }) }
+                launch { fall.animateTo(0f, keyframes { durationMillis = 650; -.72f at 0; .045f at 445; -.035f at 540; 0f at 650 }) }
                 launch { wave.animateTo(360f, tween(650, easing = FastOutSlowInEasing)); wave.snapTo(0f) }
             }
+            greeting = true
             wave.animateTo(-6f, tween(100))
             wave.animateTo(6f, tween(100))
             wave.animateTo(0f, tween(100))
-            delay(100)
+            delay(600)
             flip.animateTo(90f, tween(130, easing = FastOutSlowInEasing))
+            greeting = false
             logoVisible = true
             flip.snapTo(-90f)
             flip.animateTo(0f, tween(130, easing = FastOutSlowInEasing))
@@ -89,7 +92,7 @@ fun WelcomeIntro(onFinished: () -> Unit) {
                 BrandMark(Modifier.size(142.dp))
                 Text("TuEmpuje", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             } else {
-                Empu(EmpuMood.HAPPY, Modifier.size(160.dp).graphicsLayer { translationY = fall.value * density; rotationZ = wave.value })
+                Empu(EmpuMood.HAPPY, Modifier.size(160.dp).graphicsLayer { translationY = fall.value * size.height; rotationZ = wave.value }, greeting = greeting)
                 Text("¡Hola!", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             }
         }

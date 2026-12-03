@@ -185,7 +185,7 @@ fun EmpuEmptyScout(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 EmpuThoughtBubble(message, bubble)
-                Empu(mood, Modifier.size(78.dp), accessory, walkPhase = { if (mood == EmpuMood.WALKING) (x.value / 22f) else 0f })
+                Empu(mood, Modifier.size(78.dp), accessory)
             }
         }
     }

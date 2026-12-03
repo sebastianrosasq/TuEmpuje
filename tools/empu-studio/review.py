@@ -59,28 +59,27 @@ with tempfile.TemporaryDirectory(prefix="empu-proof-") as temp:
     for name in ("artwork.rml","scene.rml","rive.yaml"):
         shutil.copyfile(project/name,work/name)
     (work/"art").mkdir()
-    for name in ("eyes","props","tailored"):
+    for name in ("eyes","props"):
         shutil.copyfile(project/"art"/(name+".png"),work/"art"/(name+".png"))
     for palette in ["flujo","prisma","horizonte"]:
         # Production injects the same resource via the Rive image binding. Native
         # CLI uses its default image, so substitute only that file in this copy.
-        shutil.copyfile(root/"android/app/src/main/res/raw"/("empu_"+palette+".png"),work/"art/parts-flujo.png")
-        batch=["viewport 520x540","fit contain","data shoesOpacity=1","data leftGesture=-.88","data rightGesture=.52"]
         for index,(binding,label) in enumerate(wardrobe):
+            shutil.copyfile(root/"android/app/src/main/res/raw"/f"empu_{palette}_{binding}.webp",work/"art/default-work.webp")
             path=raw/f"{palette}-{binding}.png"
-            batch += [f"data {binding}Opacity=1","advance 15",f"screenshot {path.as_posix()}",f"data {binding}Opacity=0"]
+            render(work,["viewport 520x540","fit contain","data leftGesture=-.88","data rightGesture=.52",
+                         "advance 15",f"screenshot {path.as_posix()}"])
             all_outfits.append((path,label+" · "+palette.capitalize()))
-        render(work,batch)
 
 sheet(all_outfits, 8, output/"vestuario-y-paletas.jpg","Empu  /  Vestuario y paletas")
 faces = root/"tmp/empu-facial-review"
 sheet([(faces/(key+".png"),name) for key,name in expression_names],4,output/"expresiones.jpg","Empu  /  Expresión y postura")
 
-motions=[("Saludo",1,54),("Caminar",2,42),("Celebrar",3,96),("Revisar CV",4,108)]
-batch=["viewport 520x540","fit contain","data shoesOpacity=1","data workOpacity=1"]
+motions=[("Saludo",1,54),("Caminar",2,42),("Celebrar",3,96),("Revisar CV",4,108),("Escribir",6,84),("Consultar",7,48),("Asentir",8,27)]
+batch=["viewport 520x540","fit contain"]
 frames=[]
 for index,(name,action,length) in enumerate(motions):
-    batch.extend([f"data action={action}",f"data documentOpacity={int(action==4)}",
+    batch.extend([f"data action={action}",f"data documentOpacity={int(action==4)}",f"data phoneOpacity={int(action==7)}",f"data notebookOpacity={int(action==6)}",
                   f"data rightGesture={.83 if action==4 else 0}",f"data mouthOpen={int(action==3)}",
                   f"data smileX={0 if action==3 else 1}"])
     for step in range(0,length,3):

@@ -8,7 +8,6 @@
         <ViewModelPropertyNumber name="leftGesture" id="10:64"/>
         <ViewModelPropertyNumber name="rightGesture" id="10:65"/>
         <ViewModelPropertyNumber name="capTilt" id="10:66"/>
-        <ViewModelPropertyNumber name="shoesOpacity" id="10:67"/>
         <ViewModelPropertyAssetImage name="atlas" id="10:60"/>
         <ViewModelPropertyNumber name="gazeX" id="10:12"/>
         <ViewModelPropertyNumber name="gazeY" id="10:13"/>
@@ -21,18 +20,9 @@
         <ViewModelPropertyNumber name="browLeftAngle" id="10:54"/>
         <ViewModelPropertyNumber name="browRightAngle" id="10:55"/>
         <ViewModelPropertyNumber name="smileX" id="10:56"/>
-        <ViewModelPropertyNumber name="smileY" id="10:57"/>
+        <ViewModelPropertyNumber name="smileDepth" id="10:57"/>
         <ViewModelPropertyNumber name="mouthOpen" id="10:58"/>
         <ViewModelPropertyNumber name="mouthO" id="10:59"/>
-        <ViewModelPropertyNumber name="workOpacity" id="10:20"/>
-        <ViewModelPropertyNumber name="businessOpacity" id="10:21"/>
-        <ViewModelPropertyNumber name="creativeOpacity" id="10:22"/>
-        <ViewModelPropertyNumber name="cafeOpacity" id="10:23"/>
-        <ViewModelPropertyNumber name="techOpacity" id="10:24"/>
-        <ViewModelPropertyNumber name="learnerOpacity" id="10:25"/>
-        <ViewModelPropertyNumber name="logisticsOpacity" id="10:26"/>
-        <ViewModelPropertyNumber name="organizerOpacity" id="10:27"/>
-        <ViewModelPropertyNumber name="backpackOpacity" id="10:28"/>
         <ViewModelPropertyNumber name="documentOpacity" id="10:30"/>
         <ViewModelPropertyNumber name="phoneOpacity" id="10:31"/>
         <ViewModelPropertyNumber name="notebookOpacity" id="10:32"/>
@@ -53,7 +43,6 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:64"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:65"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:66"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:67"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:10"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:11"/>
             <ViewModelInstanceAssetImage propertyValue="50:1" viewModelPropertyId="10:60"/>
@@ -63,23 +52,14 @@
             <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="10:50"/>
             <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="10:61"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:51"/>
-            <ViewModelInstanceNumber propertyValue="252" viewModelPropertyId="10:52"/>
-            <ViewModelInstanceNumber propertyValue="236" viewModelPropertyId="10:53"/>
+            <ViewModelInstanceNumber propertyValue="259" viewModelPropertyId="10:52"/>
+            <ViewModelInstanceNumber propertyValue="244" viewModelPropertyId="10:53"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:54"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:55"/>
             <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="10:56"/>
-            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="10:57"/>
+            <ViewModelInstanceNumber propertyValue="13" viewModelPropertyId="10:57"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:58"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:59"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:20"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:21"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:22"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:23"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:24"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:25"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:26"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:27"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:28"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:30"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:31"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="10:32"/>

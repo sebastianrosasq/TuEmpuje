@@ -21,7 +21,7 @@ if len(poses) != 16:
     raise SystemExit("Se esperaban las 16 expresiones de la aplicación")
 output = args.output.resolve()
 output.mkdir(parents=True, exist_ok=True)
-commands = ["viewport 1040x1080", "fit contain", "data workOpacity=1", "data shoesOpacity=1"]
+commands = ["viewport 1040x1080", "fit contain"]
 postures = dict(re.findall(r'EmpuExpression\.([A-Z]+) -> listOf\(([^\n]+)\)', source))
 body_properties = ["lean", "height", "leftGesture", "rightGesture", "capTilt"]
 for name, numbers in poses:

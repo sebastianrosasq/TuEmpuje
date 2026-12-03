@@ -44,8 +44,7 @@ fun Empu(
     mood: EmpuMood,
     modifier: Modifier = Modifier,
     accessory: EmpuAccessory = EmpuAccessory.NONE,
-    walkPhase: () -> Float = { 0f },
-    wave: () -> Float = { -1f },
+    greeting: Boolean = false,
 ) {
     val preferences = LocalAppPreferences.current
     if (preferences?.showMascot == false) {
@@ -78,13 +77,6 @@ fun Empu(
 
     Box(
         modifier.aspectRatio(1f)
-            .graphicsLayer {
-                translationY = vertical.value * density
-                rotationZ = rotation.value
-                scaleX = pressedScale * (1f + squash.value * .08f)
-                scaleY = pressedScale * (1f - squash.value * .10f)
-                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, .88f)
-            }
             .semantics { contentDescription = "Empu, guía de TuEmpuje" }
             .clickable(
                 interactionSource = interaction,
@@ -109,14 +101,14 @@ fun Empu(
                             vertical.animateTo(0f, tween(140, easing = androidx.compose.animation.core.FastOutSlowInEasing))
                         }
                         launch {
-                            rotation.animateTo(8f, spring(stiffness = 500f, dampingRatio = .7f))
-                            rotation.animateTo(-4f, spring(stiffness = 560f, dampingRatio = .68f))
-                            rotation.animateTo(0f, spring(stiffness = 620f, dampingRatio = .78f))
+                            rotation.animateTo(6f, tween(160))
+                            rotation.animateTo(-2f, tween(120))
+                            rotation.animateTo(0f, tween(140))
                         }
                         launch {
-                            squash.animateTo(-.55f, spring(stiffness = 520f, dampingRatio = .66f))
-                            squash.animateTo(.38f, spring(stiffness = 600f, dampingRatio = .6f))
-                            squash.animateTo(0f, spring(stiffness = 680f, dampingRatio = .78f))
+                            squash.animateTo(-.55f, tween(155))
+                            squash.animateTo(.38f, tween(145))
+                            squash.animateTo(0f, tween(135))
                         }
                         launch {
                             sparkle.animateTo(1f, tween(170))
@@ -127,7 +119,13 @@ fun Empu(
                 }
             },
     ) {
-        EmpuRiveArtwork(mood, accessory, Modifier.matchParentSize(), reacting)
+        EmpuRiveArtwork(mood, accessory, Modifier.matchParentSize().graphicsLayer {
+                translationY = vertical.value * density
+                rotationZ = rotation.value
+                scaleX = pressedScale * (1f + squash.value * .08f)
+                scaleY = pressedScale * (1f - squash.value * .10f)
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, .88f)
+            }, reacting, greeting)
         // Read inside draw: particles never subscribe the composition to animation frames.
         Canvas(Modifier.matchParentSize()) {
             val progress = sparkle.value.coerceIn(0f, 1f)

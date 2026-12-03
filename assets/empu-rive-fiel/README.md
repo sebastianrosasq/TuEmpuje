@@ -6,9 +6,9 @@ Proyecto nuevo; `../empu-rive/` conserva el intento rechazado y NO es la fuente 
 
 Referencia definitiva: `../../docs/assets/empu/identidad-aprobada/referencia-definitiva-usuario.png`. Prendas y paletas según las colecciones aprobadas en `../../docs/assets/empu/`.
 
-El cuerpo, gorra, brazos, pies y prendas son piezas raster con iluminación suave generadas con la herramienta integrada `image_gen`, conservando la referencia. Los ojos, cejas, mejillas y bocas son controles vectoriales simples para poder interpolar gestos. No es un modelo 3D con cámara libre, ni una imagen de cuerpo entero que solo se traslada.
+El cuerpo, gorra, brazos, pies y prendas parten de piezas raster con iluminación suave. El estudio local `tools/empu-studio/` ajusta las ocho prendas a la curvatura del cuerpo y hornea una textura única de torso y vestuario para cada una de las tres paletas. Android carga solo la textura del conjunto visible: no superpone prendas planas sobre Empu. Los ojos, cejas y bocas son controles vectoriales que permiten interpolar gestos. Es un rig 2.5D, sin cámara 3D libre.
 
-`artwork.rml` conserva IDs estables, quads UV por pieza, prendas con opacidad y seis animaciones corporales (reposo, saludo, caminar, celebrar, revisar/pensar, señalar). `scene.rml` define el contrato de datos. Android interpola los controles de 16 expresiones y la mirada sin reconstruir paths por cuadro. El catálogo completo de 32 acciones y seis secuencias sigue siendo el criterio de cierre; no se acredita por contar estos presets.
+`artwork.rml` conserva IDs estables, quads UV por pieza y diez líneas de tiempo corporales: reposo, saludo, caminar, celebrar, pensar, señalar, escribir, consultar, asentir y apoyar. Correr reutiliza caminar acelerado. `scene.rml` define el contrato de datos. Android interpola 16 expresiones, postura y mirada sin reconstruir paths por cuadro. El director existente decide prioridad y cancelación. El catálogo conceptual de 32 acciones y seis secuencias no equivale a 32 animaciones implementadas.
 
 ## Prompts y procedencia
 
@@ -17,7 +17,7 @@ El cuerpo, gorra, brazos, pies y prendas son piezas raster con iluminación suav
 - `art/parts-prisma.png`: edición del atlas Flujo, cambiando únicamente material a lavanda `B69AF6`, luces `CBB8FF`, sombras `7655AE`, gorra `8864D6/624A9B`; misma disposición, visor sin cambio.
 - `art/parts-horizonte.png`: edición del atlas Flujo a coral `FF947F`, luces `FFA997`, sombras `C76055`, gorra `FF806B/B75349`; misma disposición, visor sin cambio.
 
-Los PNG originales se copiaron del directorio de imágenes generadas al repositorio; no se referencian rutas temporales en la app. El borde de los atlas y la caída de las prendas requieren revisión ampliada antes de dar por aprobada su calidad final.
+Los PNG originales se conservan como fuentes de arte; no se referencian rutas temporales en la app. `node tools/empu-studio/bake.mjs` reproduce los 24 archivos `android/app/src/main/res/raw/empu_<paleta>_<conjunto>.webp` y `art/default-work.webp`. `review.py` exporta una matriz visual de paletas, atuendos y gestos desde Rive. `export-poses.py` produce cuatro poses transparentes sin incluir su pantalla de calibración en la APK.
 
 ## Compilar y revisar
 
@@ -30,6 +30,6 @@ rive assets/empu-rive-fiel --screenshot=<ruta-absoluta.png> --advance=30
 rive assets/empu-rive-fiel --publish=local --format=json
 ```
 
-`rive assets/empu-rive-fiel` abre la vista previa local. No se abre automáticamente ni se publica en la web. La exportación local usa la sesión ya autorizada, sin compras; Rive informó pantalla de marca del plan gratuito. Conservarla. Los renders CLI actuales llevan fondo del visor; no presentarlos como PNG transparentes exportados de Android.
+`rive assets/empu-rive-fiel` abre la vista previa local. No se abre automáticamente ni se publica en la web. La exportación local usa la sesión ya autorizada, sin compras; Rive informó pantalla de marca del plan gratuito. Conservarla. Las poses transparentes son renders nativos de Rive procesados a partir de dos fondos de calibración, no capturas de Android.
 
 Archivo Android: `android/app/src/main/res/raw/empu_fiel.riv`. Copiarlo después de exportar una revisión; verificar que no quede desfasado respecto a las fuentes. Los atlas de Prisma/Horizonte se cargan localmente sobre el mismo rig, sin red ni claves.

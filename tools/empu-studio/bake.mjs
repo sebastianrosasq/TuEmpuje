@@ -11,7 +11,9 @@ const files = new Map([
   ["/three.module.js", "node_modules/three/build/three.module.js"],
   ["/three.core.js", "node_modules/three/build/three.core.js"],
   ["/fabric.png", "../../assets/empu-rive-fiel/art/garments.png"],
+  ["/props.png", "../../assets/empu-rive-fiel/art/props.png"],
 ]);
+for (const palette of ["flujo","prisma","horizonte"]) files.set("/"+palette+".png","../../assets/empu-rive-fiel/art/parts-"+palette+".png");
 const server = createServer(async (request, response) => {
   if (request.url === "/") {
     response.end('<script type="module">import { bake } from "/model.js"; window.bake = bake;</script>');
@@ -31,7 +33,9 @@ try {
   await page.waitForFunction(() => typeof window.bake === "function");
   const images = await page.evaluate(() => window.bake());
   for (const [name, data] of Object.entries(images)) {
-    await writeFile(path.join(root, "../../assets/empu-rive-fiel/art", name + ".png"), Buffer.from(data.split(",")[1], "base64"));
+    const file=name==="eyes" ? "../../assets/empu-rive-fiel/art/eyes.png" : "../../android/app/src/main/res/raw/empu_"+name+".webp";
+    await writeFile(path.join(root, file), Buffer.from(data.split(",")[1], "base64"));
+    if (name==="flujo_work") await writeFile(path.join(root, "../../assets/empu-rive-fiel/art/default-work.webp"),Buffer.from(data.split(",")[1],"base64"));
   }
 } finally {
   await browser?.close();

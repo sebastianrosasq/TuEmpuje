@@ -118,7 +118,7 @@ internal fun ExploreScreen(model: OpportunityViewModel, onSaved: () -> Unit, onA
         // La portada orienta en las primeras visitas; se oculta al postular o publicar, o a pedido.
         if (heroVisible) item {
             Box {
-                Hero()
+                CompositionLocalProvider(LocalEmpuWardrobe provides EmpuWardrobe.forCategory(selectedCategory)) { Hero() }
                 IconButton(onClick = { preferences?.hideExploreHero() }, modifier = Modifier.align(Alignment.TopEnd)) {
                     Icon(Icons.Rounded.Close, contentDescription = "Ocultar portada")
                 }

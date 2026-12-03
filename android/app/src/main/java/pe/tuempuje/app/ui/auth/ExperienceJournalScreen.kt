@@ -23,6 +23,8 @@ import pe.tuempuje.app.ui.components.AppLoadingState
 import pe.tuempuje.app.ui.components.AppNotice
 import pe.tuempuje.app.ui.components.Empu
 import pe.tuempuje.app.ui.components.EmpuMood
+import pe.tuempuje.app.ui.components.EmpuWardrobe
+import pe.tuempuje.app.ui.components.LocalEmpuWardrobe
 import pe.tuempuje.app.data.JournalEntry
 import pe.tuempuje.app.domain.model.Opportunity
 import pe.tuempuje.app.domain.model.nextStep
@@ -91,7 +93,9 @@ internal fun ExperienceJournalScreen(uid: String, firestore: FirebaseFirestore, 
                         Text(if (editing) "Cuenta lo que hiciste" else "Tu evidencia de progreso", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                         Text("Proyectos, apoyos y aprendizajes pueden convertirse en habilidades visibles para un CV", style = MaterialTheme.typography.bodyMedium)
                     }
-                    Empu(EmpuMood.WRITING, Modifier.size(96.dp))
+                    CompositionLocalProvider(LocalEmpuWardrobe provides EmpuWardrobe.LEARNER) {
+                        Empu(if (editing) EmpuMood.WRITING else EmpuMood.LOOKING, Modifier.size(96.dp))
+                    }
                 }
             }
         }

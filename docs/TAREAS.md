@@ -540,3 +540,9 @@ El usuario eligió el primer personaje verde con cuerpo escalonado. Localizado e
 ## 11.2 · Vestuario ajustado y expresión de cuerpo entero
 
 El render enseñaba el interior de las ocho prendas y dejaba los brazos extendidos en reposo. Se ajustó cada borde delantero sobre una superficie curva en el estudio 3D y se exportaron ojos con pupila, reflejos y blanco independientes. Las 16 expresiones tienen inclinación, altura, gesto de ambos hombros y compensación de gorra. Rive conserva articulaciones, tres paletas y cambio de vestimenta. Se retiró el dibujo humano antiguo. Rive verify sin advertencias ni errores; 16 fotogramas nativos de expresión; compilación demo correcta. Sin pruebas funcionales ni medición en teléfono.
+
+## 11.3 · Acciones, entrada y vestuario contextual
+
+- Rama `codex/11.3`. Ocho vestimentas ajustadas sobre el volumen de Empu y horneadas en una sola textura por conjunto y paleta: 24 combinaciones sin prendas superpuestas en Android. El modelo base sigue la referencia escalonada con gorra del logotipo. Se conserva el rig 2.5D, con extremidades y rostro articulados.
+- Rive tiene diez líneas de movimiento corporal, mirada móvil y parpadeo irregular; Android coordina 16 expresiones, postura, accesorios y vestimenta según pantalla y categoría. Saludo, aterrizaje, caminata de entrada y reacción al toque se acortaron y se pueden interrumpir durante la navegación. El modo de movimiento reducido y la pausa de ciclo de vida siguen respetándose.
+- Revisión visual local exportada para los 24 conjuntos y las 16 expresiones. `rive --verify` y exportación local: cero errores y cero advertencias. `compileDemoKotlin`: correcto. No se ejecutaron baterías de pruebas por preferencia del usuario ni se midió fluidez en teléfono: no hay dispositivo conectado. La pantalla de marca de Rive en el plan gratuito continúa como limitación visible.

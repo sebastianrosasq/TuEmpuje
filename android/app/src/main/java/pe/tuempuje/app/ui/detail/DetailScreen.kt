@@ -154,6 +154,14 @@ internal fun DetailScreen(opportunity: Opportunity?, model: OpportunityViewModel
                             Text(opportunity.publicBusinessName.ifBlank { opportunity.organization }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text(opportunity.category.uppercase(Locale.forLanguageTag("es-PE")), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         }
+                        val sector = remember(opportunity.category, opportunity.title) {
+                            EmpuWardrobe.forOpportunity(opportunity.category, opportunity.title)
+                        }
+                        if (sector != null && preferences?.showMascot != false) {
+                            CompositionLocalProvider(LocalEmpuWardrobe provides sector) {
+                                Empu(EmpuMood.LOOKING, Modifier.size(64.dp))
+                            }
+                        }
                     }
                     Text(opportunity.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
