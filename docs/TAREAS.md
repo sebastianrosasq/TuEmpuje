@@ -546,3 +546,9 @@ El render enseñaba el interior de las ocho prendas y dejaba los brazos extendid
 - Rama `codex/11.3`. Ocho vestimentas ajustadas sobre el volumen de Empu y horneadas en una sola textura por conjunto y paleta: 24 combinaciones sin prendas superpuestas en Android. El modelo base sigue la referencia escalonada con gorra del logotipo. Se conserva el rig 2.5D, con extremidades y rostro articulados.
 - Rive tiene diez líneas de movimiento corporal, mirada móvil y parpadeo irregular; Android coordina 16 expresiones, postura, accesorios y vestimenta según pantalla y categoría. Saludo, aterrizaje, caminata de entrada y reacción al toque se acortaron y se pueden interrumpir durante la navegación. El modo de movimiento reducido y la pausa de ciclo de vida siguen respetándose.
 - Revisión visual local exportada para los 24 conjuntos y las 16 expresiones. `rive --verify` y exportación local: cero errores y cero advertencias. `compileDemoKotlin`: correcto. No se ejecutaron baterías de pruebas por preferencia del usuario ni se midió fluidez en teléfono: no hay dispositivo conectado. La pantalla de marca de Rive en el plan gratuito continúa como limitación visible.
+
+## 11.4 · Poses oficiales del rig
+
+- Rama `codex/11.4`. Cuatro PNG transparentes de 1040 × 1080 exportados con la misma fuente Rive de Android: saluda, piensa, revisa un CV y celebra. La calibración se genera en una copia temporal del proyecto y no queda en la APK.
+- La pose de saludo reemplaza `docs/assets/empu.png` y la imagen estática de respaldo de Android. Así, durante la carga o si el runtime de Rive falla, no reaparece la antigua mascota humana.
+- Comprobación local: los cuatro archivos contienen canal alfa y proceden de poses reproducibles; `compileDemoKotlin` correcto. No son capturas verificadas en un teléfono. Baterías omitidas por preferencia vigente.
